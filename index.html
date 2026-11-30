@@ -8,7 +8,7 @@
 <title>Cockpit CL</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <style>
-:root{--navy:#0B1F3A;--ink:#1A2A44;--gold:#C8A24B;--teal:#2C7A7B;--gray:#5B6677;--rule:#C9D2E0;--pos:#1E7A6B;--neg:#B0413E;--bg:#F4F1EA;--amber:#D08F2C}
+:root{--navy:#0B1F3A;--navy2:#16325C;--ink:#1A2A44;--gold:#C8A24B;--gold-dk:#9E7F38;--teal:#2C7A7B;--gray:#5B6677;--rule:#C9D2E0;--pos:#1E7A6B;--neg:#B0413E;--red:#B0413E;--bg:#F4F1EA;--amber:#D08F2C;--azul:#2E6DA4}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .hdr{background:var(--navy);color:#fff;padding:16px 16px 12px;box-shadow:0 1px 0 var(--gold);display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
@@ -18,28 +18,25 @@ body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe U
 .kick{font:600 10px/1 -apple-system,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
 .ttl{font:700 20px/1.2 Georgia,serif;margin-top:4px}
 .upd{font-size:11px;color:#B9C6DC;margin-top:4px}
-.wrap{padding:0 16px 32px;max-width:640px;margin:0 auto}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.wrap{padding:0 12px 32px;max-width:680px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
 .kpi{background:#fff;border:1px solid var(--rule);border-top:3px solid var(--navy);border-radius:4px;padding:10px 11px}
 .kpi.g{border-top-color:var(--gold)}.kpi.t{border-top-color:var(--teal)}.kpi.a{border-top-color:var(--amber)}
 .kpi .k{font:600 9.5px/1 -apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gray)}
 .kpi .v{font:700 18px/1.15 Georgia,serif;color:var(--navy);margin-top:6px}
 .kpi .d{font-size:11px;color:var(--gray);margin-top:2px}
-.sec h2{font:700 15px/1.2 Georgia,serif;color:var(--navy);margin:16px 0 8px}
+.sec h2{font:700 15px/1.2 Georgia,serif;color:var(--navy);margin:18px 0 4px}
+.sec .dica{font-size:11px;color:var(--gray);margin:0 0 8px}
 .card{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:12px}
 .donutbox{position:relative;height:190px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11.5px}
 .leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.leg .vazio{opacity:.45}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--rule);border-radius:16px;padding:4px 10px;font-size:12.5px;background:#fff}
 .chip b{font-family:Georgia,serif;color:var(--navy);margin-right:5px}
-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-th{background:var(--navy);color:#fff;font:600 10px/1.2 -apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:7px 8px;text-align:right}
-th:first-child,td:first-child{text-align:left}
-td{padding:7px 8px;border-bottom:1px solid #EEEAE0;text-align:right;white-space:nowrap}
-.tk{font:700 13px Georgia,serif;color:var(--navy);display:block}.lay{font-size:10.5px;color:var(--gray)}
 .pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.zero{color:var(--gray)}
-td.nota{white-space:normal;text-align:left;font-size:11.5px;color:#3a4658}
+.mut{color:var(--gray)}
 .state{padding:40px 8px;text-align:center;color:var(--gray)}.err{color:var(--neg)}
 .lock{max-width:360px;margin:40px auto;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:20px}
 .lock h2{font:700 17px Georgia,serif;color:var(--navy);margin:0 0 6px}
@@ -49,29 +46,128 @@ td.nota{white-space:normal;text-align:left;font-size:11.5px;color:#3a4658}
 .lock button,.sair{background:var(--navy);color:#fff;border:none;border-radius:4px;padding:11px 14px;font:600 14px -apple-system,sans-serif;width:100%}
 .sair{background:none;color:var(--gray);width:auto;padding:4px 0;font-size:12px;text-decoration:underline;margin-top:18px}
 .teste{background:#F3EEF8;border:1px solid #7A5C99;border-left:4px solid #7A5C99;border-radius:4px;padding:9px 11px;margin-top:12px;font-size:12px}
+/* réguas e sinais */
+.sdot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#B8C0CC;vertical-align:middle;margin-right:6px}
+.sdot.s-v{background:var(--pos)}.sdot.s-a{background:var(--amber)}.sdot.s-r{background:var(--red)}.sdot.s-o{background:var(--azul)}.sdot.s-z{background:#B8C0CC}
+.reguas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.reg{border:1px solid var(--rule);border-left:4px solid #B8C0CC;border-radius:4px;padding:5px 7px;background:#fff;min-width:0}
+.reg .k{display:block;font:400 10px/1.2 -apple-system,sans-serif;color:var(--gray)}
+.reg .v{display:block;font:700 12px/1.25 Georgia,serif;color:var(--navy);overflow-wrap:anywhere}
+.reg.s-v{border-left-color:var(--pos)}.reg.s-a{border-left-color:var(--amber);background:#FFFBF2}.reg.s-r{border-left-color:var(--red);background:#FDF4F3}
+.reg.s-o{border-left-color:var(--azul);background:#F2F7FC}.reg.s-z{background:#F5F6F8}.reg.s-z .v{color:var(--gray);font:600 11px/1.25 -apple-system,sans-serif;font-style:italic}
+.reg.on{outline:2px solid var(--navy)}
+#reg-det{font-size:11.5px;color:#3a4658;margin-top:8px;min-height:16px}
+.atencao{margin-top:10px;padding-top:9px;border-top:1px dashed var(--rule);font-size:12px;display:flex;flex-wrap:wrap;gap:5px 14px;align-items:center}
+.atencao .lab{flex-basis:100%;font:700 10px/1 -apple-system,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--navy)}
+.atencao b{font-family:Georgia,serif;color:var(--navy)}
+.motivo{font-size:11.5px;color:#3a4658}
+/* linhas de papel */
+.lista{background:#fff;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.lin{padding:9px 11px;border-bottom:1px solid #EEEAE0;cursor:pointer}
+.lin.tenho{background:#FCFAF4}
+.lin.aberta{background:#F2F5FA}
+.l1{display:flex;align-items:baseline;gap:6px}
+.l1 .tk{font:700 14px Georgia,serif;color:var(--navy)}
+.l1 .nm{flex:1;min-width:0;font-size:11px;color:var(--gray);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l1 .px{font:600 13px/1 -apple-system,sans-serif;font-variant-numeric:tabular-nums}
+.l1 .dd{min-width:52px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}
+.l1 .sdot{align-self:center}
+.l2{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:11.5px;color:#2b3648;font-variant-numeric:tabular-nums}
+.nv{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.nv .rt{font-size:10px;color:var(--gray)}
+.nv .n.hit{color:var(--navy);font-weight:700}
+.nv.mref .n{font-style:italic}
+.nv.rot{color:#8A93A0;font-style:italic}
+.trk{position:relative;display:inline-block;width:44px;height:5px;border-radius:3px;background:#E3E7ED}
+.trk i{position:absolute;top:-4px;width:4px;height:13px;border-radius:2px;background:var(--navy);margin-left:-2px}
+.trk i.r{background:var(--red)}.trk i.a{background:var(--amber)}.trk i.o{background:var(--azul)}.trk i.z{background:#9AA3B0}
+.pv{margin-left:auto;white-space:nowrap;color:#2b3648}
+.pv b{font-weight:600}.pv.ab b{color:var(--azul);font-weight:700}.pv.ac b{color:var(--gray)}
+.l3{margin-top:4px;font-size:11.5px;color:var(--gray);font-variant-numeric:tabular-nums}
+.l3 b{color:var(--ink);font-weight:600}
+.l4{margin-top:4px}
+.nota{margin-top:3px;font-size:11px;color:var(--gray);font-style:italic}
+.flag{display:inline-block;font:700 9px/1 -apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a5b16;background:#F3E6C4;border:1px solid #E2CE92;border-radius:3px;padding:2px 5px;margin-left:4px;white-space:normal}
+.flag.cinza,.flag.velho{background:#EEF1F5;border-color:#D5DBE4;color:#5B6677}
+.det{padding:11px 11px 13px;background:#F7F9FC;border-bottom:1px solid var(--rule);font-size:12.5px}
+/* watchlist por layer */
+.filtros{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.fbtn{border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:14px;padding:5px 10px;font:600 11.5px -apple-system,sans-serif}
+.fbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grp{padding:9px 11px;background:#EEF2F7;border-bottom:1px solid var(--rule);border-top:1px solid var(--rule)}
+.grp:first-child{border-top:0}
+.grp .g1{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.grp .g1 b{font:700 14px Georgia,serif;color:var(--navy)}
+.laychip{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.cls{font:600 10.5px -apple-system,sans-serif;color:var(--navy);background:#fff;border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
+.cls.sem{color:var(--gray);font-weight:400}
+.grp .g2{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:5px;font-size:11px;color:var(--gray)}
+.lk{color:var(--gold-dk);font-weight:600;background:none;border:none;padding:0;font-size:11.5px;text-decoration:underline;cursor:pointer}
+.mais{color:var(--navy2);font-weight:600;cursor:pointer}
+/* modelo por layer */
+#mod-layers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mod-layers button{display:block;text-align:left;background:#fff;border:1px solid var(--rule);border-left:5px solid var(--navy);border-radius:4px;padding:9px 11px;color:var(--ink);font:inherit}
+#mod-layers button b{display:block;font:700 14px/1.2 Georgia,serif;color:var(--navy)}
+#mod-layers button span{font-size:11px;color:var(--gray)}
+#mod-layers button .meu{color:var(--gold-dk);font-weight:600}
+#ov{position:fixed;inset:0;z-index:100;background:var(--bg)}
+#ov[hidden]{display:none}
+#ov iframe{width:100%;height:100%;border:0;display:block}
+#ov .espera{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--gray);padding:24px;text-align:center}
+#ov .espera[hidden]{display:none}
+#ov .espera button{background:var(--navy);color:#fff;border:none;border-radius:4px;padding:9px 16px;font:600 13px -apple-system,sans-serif}
+/* cartão do papel */
+.cartao .cab{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cartao .cab .nome{font:700 15px/1.2 Georgia,serif;color:var(--navy)}
+.cartao .cab small{font-size:11px;color:var(--gray)}
+.cartao .resumo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px 12px;margin:9px 0 8px;padding:9px 11px;background:#fff;border:1px solid var(--rule);border-radius:4px}
+.cartao .resumo .k{display:block;font:600 9px/1.15 -apple-system,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--gray);margin-bottom:3px}
+.cartao .resumo .v{font:700 14px/1.1 Georgia,serif;color:var(--navy)}
+.cartao .resumo .v.sec{font-size:13px;font-weight:600}
+.cartao .resumo .larga{grid-column:1/-1}
+.cartao .emb{margin:0 0 4px}.cartao .emb b{color:var(--navy)}
+.cartao .alt{margin:6px 0;padding:6px 10px;background:#F5F8FC;border-left:3px solid var(--navy2);border-radius:3px}
+.cartao h4{font:700 10px/1 -apple-system,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--gray);margin:13px 0 6px}
+.cartao ol.conta{margin:0;padding-left:18px}.cartao ol.conta li{margin:3px 0;line-height:1.5}.cartao ol.conta b{color:var(--navy)}
+.cartao .tor{display:grid;grid-template-columns:minmax(96px,128px) 1fr 92px;gap:5px 8px;align-items:center;font-size:11.5px}
+.cartao .tor .bar{position:relative;height:10px;background:#E6EBF2;border-radius:2px}
+.cartao .tor .bar i{position:absolute;top:0;height:10px;background:var(--navy2);border-radius:2px}
+.cartao .tor .bar u{position:absolute;top:-3px;width:1px;height:16px;background:var(--gold)}
+.cartao .tor .v{color:var(--gray);text-align:right;white-space:nowrap}
+.cartao table.kp{width:100%;border-collapse:collapse;font-size:11.5px}
+.cartao table.kp td{padding:4px 6px;white-space:normal;text-align:left;border-bottom:1px solid #EEEAE0}
+.cartao table.kp td:last-child{text-align:right}
+.cartao .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9AA3B0;margin-right:6px}
+.cartao .pe{margin-top:10px;padding-top:8px;border-top:1px dashed var(--rule);font-size:11px;color:var(--gray)}
+.cartao .abre{display:block;width:100%;margin-top:10px;background:#fff;border:1px solid var(--gold);color:var(--gold-dk);border-radius:4px;padding:9px 10px;font:600 12.5px -apple-system,sans-serif}
 </style>
 </head>
 <body>
 <div class="hdr"><div><div class="kick">Cockpit · Capital Lens</div><div class="ttl">Carteira AI Infra</div><div class="upd" id="upd">—</div></div>
 <button class="btn-upd" id="btn-upd" hidden>↻ Atualizar</button></div>
 <div class="wrap" id="root"><div class="state">Carregando…</div></div>
+<div id="ov" hidden><div class="espera" id="ov-esp"></div></div>
 <script>
 const KEY_STORE='cl_cel_chave_v1';
-const MC={'Memory/HBM':'#C8A24B','Storage NAND':'#D08F2C','Storage HDD':'#D08F2C','Storage Ctrl':'#D08F2C','Custom Silicon':'#2C7A7B','Foundry':'#2C7A7B','Compute':'#2C7A7B',
- 'Hyperscaler':'#0B1F3A','Networking':'#3E6E8E','Networking Opt':'#3E6E8E','Networking Conn':'#3E6E8E','Phys Infra Cooling':'#4FA0A1','Phys Infra Grid':'#4FA0A1',
- 'Financing':'#7A5C99','Industrial':'#5B6677','Industrial Aerospace':'#5B6677','Test/Meas':'#8C8A3E','Test & Measurement':'#8C8A3E','Neocloud':'#8E5572',
- 'Nuclear':'#9E7F38','Quantum':'#B0413E','Caixa USD':'#C9D2E0'};
+const LAYER_COR={demand:'#0B1F3A',memory:'#C8A24B',physical:'#4FA0A1',networking:'#3E6E8E',storage:'#D08F2C',compute:'#2C7A7B',software:'#8C8A3E',financing:'#7A5C99',fora:'#8A93A0'};
+const COR_QUANTUM='#B5668F', COR_FORA='#8A93A0', COR_CAIXA='#C9D2E0';
 const ok=n=>typeof n==='number'&&Number.isFinite(n);
 const fU=n=>ok(n)?'US$ '+n.toLocaleString('en-US',{maximumFractionDigits:0}):'—';
 const fB=n=>ok(n)?'R$ '+n.toLocaleString('pt-BR',{maximumFractionDigits:0}):'—';
 const fP=n=>ok(n)?(n>0?'+':'')+n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
 const fX=n=>ok(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+const f1=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f2=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const cls=n=>!ok(n)||n===0?'zero':(n>0?'pos':'neg');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const to64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const hora=iso=>iso?new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const dm=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'—';
+const dataBr=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 let feed=null, chart=null, chave=null, vivo=null;   // vivo: últimas cotações buscadas pelo botão {q, em}
+let DD=null;                                        // o que está desenhado agora (feed aberto + preços do celular + sinais)
+let wlModo='sinal', regSel=null; const wlAbertos=new Set(), abertos=new Set();
 // Cotação pública da CNBC: aceita pedido direto do navegador (o Yahoo, usado no notebook, não aceita).
 // Sai daqui só a lista de tickers; quantidades e valores nunca saem do aparelho.
 const CNBC='https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&symbols=';
@@ -99,15 +195,84 @@ function aplicar(d,q,em){
     p.price=c.last; p.dday=ok(c.prev)&&c.prev?(c.last/c.prev-1)*100:null; p.val=qtd*c.last;
     if(ok(custo)){p.gp=p.val-custo; p.gpp=custo?p.gp/custo*100:null;}
   }
-  for(const w of n.watch){const c=q[w.tk]; if(!c) continue; w.price=c.last; w.dday=ok(c.prev)&&c.prev?(c.last/c.prev-1)*100:null;}
+  for(const w of n.wl){const c=q[w.tk]; if(!c) continue; w.price=c.last; w.dday=ok(c.prev)&&c.prev?(c.last/c.prev-1)*100:null;}
   n.totUS=n.pos.reduce((s,p)=>s+(ok(p.val)?p.val:0),0)+(n.caixa||0);
   for(const p of n.pos) p.peso=ok(p.val)&&n.totUS?p.val/n.totUS*100:null;
+  const pesoDe=Object.fromEntries(n.pos.map(p=>[p.tk,p.peso]));
+  for(const w of n.wl) if(w.tk in pesoDe) w.tenho=pesoDe[w.tk];
   n.gpTot=n.pos.reduce((s,p)=>s+(ok(p.gp)?p.gp:0),0);
   if(q['BRL=']) n.cambio=q['BRL='].last;
   n.totBRL=ok(n.cambio)?n.totUS*n.cambio:null;
   n.precosEm=em; n.aoVivo=true; n.semCot=semCot;
   return n;
 }
+// ---- sinais: as MESMAS regras do notebook (app\sinais.py), refeitas aqui porque o preço pode ter sido buscado no celular.
+// Os limites chegam no feed (`regras`). Mudou uma regra em sinais.py, muda aqui também.
+const ORD=['r','a','o','z','v'];
+const br=(v,d=1)=>v.toFixed(d).replace('.',',');
+const pct=v=>(v>0?'+':'')+br(v)+'%';
+const cor=(v,lim,maiorPior=true)=>v==null?'v':(maiorPior?(v>=lim[1]?'r':(v>=lim[0]?'a':'v')):(v<=lim[1]?'r':(v<=lim[0]?'a':'v')));
+const pior=l=>ORD.find(c=>l.some(s=>s.c===c))||'v';
+const ordena=l=>l.map((s,i)=>[s,i]).sort((a,b)=>(ORD.indexOf(a[0].c)-ORD.indexOf(b[0].c))||(a[1]-b[1])).map(x=>x[0]);
+function diasAte(iso){
+  if(!iso) return null; const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso); if(!m) return null;
+  const h=new Date(); return Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(h.getFullYear(),h.getMonth(),h.getDate()))/864e5);
+}
+function doNivel(preco,baixo,alto,tenho,R,origem){
+  const s=[]; if(preco==null) return s;
+  const auto=origem==='modelo', piso=auto?'pessimista':'piso', teto=auto?'otimista':'teto', lim=R.nivel_perto/100;
+  if(baixo){
+    const d=(preco/baixo-1)*100;
+    if(preco<=baixo) s.push(tenho?{c:'r',t:auto?'▼ abaixo do pessimista':'▼ tocou o piso'}:{c:'o',t:'na faixa de compra'});
+    else if(preco<=baixo*(1+lim)) s.push({c:'a',t:tenho?`▼ a ${br(d)}% do ${piso}`:`a ${br(d)}% da compra`});
+  }
+  if(alto&&tenho){
+    const d=(alto/preco-1)*100;
+    if(preco>=alto) s.push({c:'o',t:auto?'▲ acima do otimista':'▲ tocou o teto'});
+    else if(preco>=alto/(1+lim)) s.push({c:'a',t:`▲ a ${br(d)}% do ${teto}`});
+  }
+  return s;
+}
+function doResultado(dias,tenho,R){
+  if(dias==null) return [];
+  if(dias<0) return [{c:'z',t:'resultado: data vencida'}];
+  const quando=dias===0?'resultado hoje':`resultado em ${dias} dia${dias===1?'':'s'}`;
+  if(!tenho) return dias<=R.resultado_watchlist?[{c:'a',t:quando}]:[];
+  const c=cor(dias,R.resultado,false); return c==='v'?[]:[{c,t:quando}];
+}
+const doDia=(dday,R)=>{const c=dday!=null?cor(Math.abs(dday),R.dia):'v'; return c==='v'?[]:[{c,t:pct(dday)+' hoje'}];};
+function sinais(d){
+  const R=d.regras||{}; if(!R.peso) { for(const x of d.pos.concat(d.wl)){x.sin=[];x.cor='v';} d.atencao=[]; d.sleeve=null; return d; }
+  const q=d.pos.filter(p=>p.quantum&&p.peso!=null), tot=q.length?q.reduce((a,p)=>a+p.peso,0):null;
+  const slv={peso:tot,n:d.pos.filter(p=>p.quantum).length,cor:cor(tot,R.quantum)};
+  const meu={};
+  for(const p of d.pos){
+    p.dmax=p.price!=null&&p.max52?Math.min(0,(p.price/p.max52-1)*100):null; p.res=diasAte(p.resData);
+    if(p.mod) p.mod.pv=p.mod.base&&p.price!=null?p.price/p.mod.base:null;
+    let s;
+    if(p.quantum) s=slv.cor==='v'?[]:[{c:slv.cor,t:`sleeve Quantum ${br(slv.peso)}%`}];
+    else{
+      s=doNivel(p.price,p.baixo,p.alto,true,R,p.nivelOrigem);
+      let c=cor(p.peso,R.peso); if(c!=='v') s.push({c,t:`peso ${br(p.peso)}%`});
+      s=s.concat(doResultado(p.res,true,R),doDia(p.dday,R));
+      c=cor(p.dmax,R.queda,false); if(c!=='v') s.push({c,t:`${Math.trunc(p.dmax)}% da máxima`});
+      s=ordena(s);
+    }
+    p.sin=s; p.cor=pior(s); meu[p.tk]=p;
+  }
+  for(const w of d.wl){
+    w.dmax=w.price!=null&&w.max52?Math.min(0,(w.price/w.max52-1)*100):null; w.res=diasAte(w.resData);
+    if(w.mod) w.mod.pv=w.mod.base&&w.price!=null?w.price/w.mod.base:null;
+    const m=meu[w.tk];
+    w.sin=m?m.sin.slice():ordena(doNivel(w.price,w.baixo,w.alto,false,R,w.nivelOrigem).concat(doResultado(w.res,false,R),doDia(w.dday,R)));
+    w.cor=pior(w.sin);
+  }
+  let at=d.pos.filter(p=>p.cor!=='v'&&!p.quantum).map(p=>({tk:p.tk,c:p.cor,t:p.sin[0].t}));
+  if(slv.cor!=='v') at.push({tk:'Sleeve Quantum',c:slv.cor,t:br(slv.peso)+'% da carteira'});
+  d.atencao=ordena(at); d.sleeve=slv;
+  return d;
+}
+
 async function atualizar(){
   const b=document.getElementById('btn-upd'); b.disabled=true; b.textContent='Atualizando…';
   const volta=t=>{b.disabled=false; b.textContent='↻ Atualizar'; if(t) document.getElementById('upd').textContent=t;};
@@ -115,9 +280,9 @@ async function atualizar(){
   try{ feed=await baixar(); }   // carteira mais nova que o notebook tiver enviado
   catch(e){ return volta('Sem conexão agora ('+e.message+'). Tente de novo em instantes.'); }
   try{ d=await abrir(chave,feed); }
-  catch(_){ try{ localStorage.removeItem(KEY_STORE); }catch(e){} volta(); return pedirSenha('A senha mudou no notebook. Digite a nova.'); }
+  catch(e){ if(e&&e.cl) { volta(); return semTelaNova(e.cl); } try{ localStorage.removeItem(KEY_STORE); }catch(_){} volta(); return pedirSenha('A senha mudou no notebook. Digite a nova.'); }
   try{
-    const q=await cotacoes([...new Set([...d.pos.map(p=>p.tk),...d.watch.map(w=>w.tk),'BRL='])]);
+    const q=await cotacoes([...new Set([...d.pos.map(p=>p.tk),...d.wl.map(w=>w.tk),'BRL='])]);
     if(!Object.keys(q).length) throw new Error('nenhuma cotação');
     vivo={q,em:new Date().toISOString()}; d=aplicar(d,q,vivo.em);
   }catch(e){ aviso='Não consegui buscar os preços agora ('+e.message+'). Mostrando os últimos que já tinha. Tente de novo em instantes.'; d=comVivo(d); }
@@ -135,9 +300,23 @@ async function chaveDaSenha(senha,f){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:un64(f.sal),iterations:f.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
 }
+async function descompacta(buf){
+  if(typeof DecompressionStream==='undefined') throw {cl:'navegador'};
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+// O feed traz dois blocos trancados com a mesma chave: `dados` (página antiga) e `novo` (esta tela, compactada).
+// Senha errada estoura na primeira linha; feed sem o bloco novo ou navegador sem descompactação estouram com {cl}.
 async function abrir(chave,f){
-  const txt=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(f.iv)},chave,un64(f.dados));
-  return JSON.parse(new TextDecoder().decode(txt));
+  const bloco=f.novo?{iv:f.iv2,dados:f.novo}:{iv:f.iv,dados:f.dados};
+  const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(bloco.iv)},chave,un64(bloco.dados));
+  if(!f.novo) throw {cl:'feed'};
+  return JSON.parse(await descompacta(buf));
+}
+function semTelaNova(por){
+  document.getElementById('btn-upd').hidden=true;
+  document.getElementById('root').innerHTML='<div class="state">'+(por==='navegador'
+    ?'Este navegador não consegue abrir a tela nova do Cockpit. Atualize o navegador do celular e recarregue.'
+    :'O notebook ainda não enviou a tela nova. Abra o Cockpit no notebook, clique em ↻ Atualizar agora e recarregue esta página em alguns minutos.')+'</div>';
 }
 function guardada(f){
   try{const g=JSON.parse(localStorage.getItem(KEY_STORE)||'null'); return g&&g.sal===f.sal?g.k:null;}catch(e){return null;}
@@ -149,57 +328,228 @@ function pedirSenha(msg){
    <label><input type="checkbox" id="lembrar" checked> Lembrar neste aparelho</label><button>Abrir</button></form></div>`;
   document.getElementById('f').addEventListener('submit',async e=>{
     e.preventDefault(); const s=document.getElementById('s').value, lembrar=document.getElementById('lembrar').checked;
-    try{const k=await chaveDaSenha(s,feed); const d=await abrir(k,feed); chave=k;
-      if(lembrar){try{localStorage.setItem(KEY_STORE,JSON.stringify({sal:feed.sal,k:to64(await crypto.subtle.exportKey('raw',k))}));}catch(_){}}
-      render(comVivo(d));
-    }catch(_){pedirSenha('Senha não confere. Tente de novo.');}
+    let k=null, d=null;
+    try{ k=await chaveDaSenha(s,feed); d=await abrir(k,feed); }
+    catch(er){ if(!(er&&er.cl)) return pedirSenha('Senha não confere. Tente de novo.'); }
+    chave=k;
+    if(lembrar){try{localStorage.setItem(KEY_STORE,JSON.stringify({sal:feed.sal,k:to64(await crypto.subtle.exportKey('raw',k))}));}catch(_){}}
+    if(!d) return semTelaNova(feed.novo?'navegador':'feed');
+    render(comVivo(d));
   });
 }
 async function carregar(){
-  try{ feed=await baixar(); }catch(e){ document.getElementById('root').innerHTML='<div class="state err">Não consegui baixar os dados ('+esc(e.message)+'). Confira a conexão e recarregue.</div>'; return; }
+  try{ feed=await baixar(); }catch(e){ if(!DD) document.getElementById('root').innerHTML='<div class="state err">Não consegui baixar os dados ('+esc(e.message)+'). Confira a conexão e recarregue.</div>'; return; }
   const g=guardada(feed);
-  if(g){ try{ const k=await crypto.subtle.importKey('raw',un64(g),{name:'AES-GCM'},false,['decrypt']); const d=await abrir(k,feed); chave=k; return render(comVivo(d)); }catch(_){ } }
+  if(g){ try{ const k=await crypto.subtle.importKey('raw',un64(g),{name:'AES-GCM'},false,['decrypt']); const d=await abrir(k,feed); chave=k; return render(comVivo(d)); }
+         catch(e){ if(e&&e.cl) return semTelaNova(e.cl); } }
   pedirSenha();
 }
 // ao voltar para a aba: se os preços buscados no celular forem mais novos que os do notebook, continuam valendo
 function comVivo(d){ return vivo&&new Date(vivo.em)>new Date(d.precosEm)?aplicar(d,vivo.q,vivo.em):d; }
+
+// ---- desenho
+function nivelHTML(x,tipo,R){
+  const px=x.price, lo=x.baixo, hi=x.alto, auto=x.nivelOrigem==='modelo';
+  if(!ok(lo)&&!ok(hi)&&x.nivelRot) return `<span class="nv rot">${esc(x.nivelRot)}</span>`;
+  if(!ok(px)||(!ok(lo)&&!ok(hi))) return '<span class="nv rot">sem nível</span>';
+  const n=v=>ok(v)?(v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):fX(v)):'—', lim=((R&&R.nivel_perto)||5)/100;
+  const rot=tipo==='pos'?(auto?['pess.','otim.']:['piso','teto']):['compra','evitar'];
+  let pos=50;
+  if(ok(lo)&&ok(hi)) pos=(px-lo)/(hi-lo)*100; else if(ok(lo)) pos=(px/lo-1)/0.4*100; else pos=100-(hi/px-1)/0.4*100;
+  pos=Math.max(0,Math.min(100,pos));
+  const baixo=ok(lo)&&px<=lo, alto=ok(hi)&&px>=hi, pertoB=ok(lo)&&!baixo&&px<=lo*(1+lim), pertoA=ok(hi)&&!alto&&px>=hi/(1+lim);
+  const c=tipo==='pos'?(baixo?'r':(alto?'o':(pertoB||pertoA?'a':''))):(baixo?'o':(pertoB?'a':(alto?'z':'')));
+  return `<span class="nv${auto?' mref':''}"><span class="rt">${rot[0]}</span><span class="n ${baixo||pertoB?'hit':''}">${n(lo)}</span><span class="trk"><i class="${c}" style="left:${pos}%"></i></span><span class="n ${alto||(pertoA&&tipo==='pos')?'hit':''}">${n(hi)}</span><span class="rt">${rot[1]}</span></span>`;
+}
+function pvHTML(x){
+  const m=x.mod; if(!m||!ok(m.pv)) return '';
+  const onde=ok(m.lo)&&ok(m.hi)?(x.price<=m.lo?'ab':(x.price>=m.hi?'ac':'')):'';
+  return `<span class="pv ${onde}">preço ÷ valor <b>${f2(m.pv)}</b></span>`;
+}
+const motivoHTML=x=>(x.sin||[]).length?`<div class="l4 motivo">${x.sin.map(s=>`<span class="sdot s-${s.c}" style="width:7px;height:7px;margin-right:4px"></span>${esc(s.t)}`).join(' &nbsp; ')}</div>`:'';
+function parlaHTML(f){
+  if(!f||!f.tem) return '<div class="mut">Sem relatório da Parla para este papel.</div>';
+  const av=(f.avisos||[]).length?`<span class="flag velho" style="margin:0 6px 0 0">${f.avisos.map(esc).join(' · ')}: conferir</span>`:'';
+  const fatos=(f.fatos||[]).map(x=>`${esc(x.rotulo)}: ${esc(x.valor)}`).join(' · ');
+  return '<div>'+av+`<b>Fatos do relatório da Parla${f.relatorio_em?' de '+dataBr(f.relatorio_em):''}.</b> `+(fatos||'Sem fatos preenchidos.')+
+    (f.muda?` · O relatório mudaria a leitura se ${esc(f.muda)}.`:'')+'</div>';
+}
+function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cartão da tela principal); aqui só se desenha
+  const d=DD, x=d.pos.find(p=>p.tk===tk)||d.wl.find(w=>w.tk===tk), F=(d.fichas||{})[tk], m=F&&F.modelo, P=F&&F.parla;
+  const px=x&&ok(x.price)?x.price:(m&&ok(m.preco)?m.preco:null), us=v=>ok(v)?'US$ '+fX(v):'—';
+  const res=x&&x.resData?`Próximo resultado: <b>${dataBr(x.resData)}</b>${x.resOrigem?' ('+esc(x.resOrigem)+')':''}`:'Próximo resultado: sem data';
+  const nota=x&&x.note?`<div class="nota" style="margin:0 0 6px">Nota do Mapa: ${esc(x.note)}</div>`:'';
+  if(!m) return `<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>fora do modelo de valor</small></div>${nota}<div class="emb">Este papel não está nos oito layers do modelo: não há conta nem nível automático. ${res}.</div>${parlaHTML(P)}</div>`;
+  const av=(m.avisos||[]).map(a=>`<span class="flag velho" style="margin:0">${esc(a)}</span>`).join(' ');
+  const mg=m.margens||{}, tem=ok(m.base), outroPreco=d.aoVivo&&ok(m.preco)&&ok(px)&&Math.abs(px-m.preco)>0.005;
+  let h=`<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>${esc(m.nome||'')} · ${esc(m.sub||'')} · conta: ${esc(m.tipo||'')}</small>${av}</div>${nota}`;
+  if(tem){
+    const dif=ok(px)?(px/m.base-1)*100:null;
+    h+=`<div class="resumo"><div><span class="k">Pessimista</span><span class="v sec">${us(m.pess)}</span></div><div><span class="k">Valor base</span><span class="v">${us(m.base)}</span></div>`+
+       `<div><span class="k">Otimista</span><span class="v sec">${us(m.otim)}</span></div><div><span class="k">Compra até (−${String(mg.compra??'').replace('.',',')}%)</span><span class="v sec">${us(m.compra)}</span></div>`+
+       `<div><span class="k">Evitar acima de (+${String(mg.evitar??'').replace('.',',')}%)</span><span class="v sec">${us(m.evitar)}</span></div><div></div>`+
+       `<div class="larga"><span class="k">Preço de hoje</span><span class="v sec">${us(px)}${ok(dif)?` <span class="${dif>0?'neg':'pos'}" style="font:600 11.5px -apple-system,sans-serif">${f1(Math.abs(dif))}% ${dif>0?'acima':'abaixo'} do valor base</span>`:''}</span></div></div>`;
+    h+=`<div class="emb"><b>O preço ${outroPreco?'do notebook (US$ '+fX(m.preco)+')':'de hoje'} embute:</b> ${m.embute_html||esc(m.embute||'—')}. ${res}.</div>`;
+    if(m.lado_html) h+=m.lado_html.replace(/<button[^>]*>.*?<\/button>/,'<span class="mut">Para trocar de conta, use a página do layer.</span>');
+  }else{
+    h+=`<div class="emb"><b>${m.fora?'A conta do modelo não se aplica a este papel':'A conta do modelo não chega a um valor positivo para a ação'}</b>${m.fora&&m.por?': '+esc(m.por):''}${!m.fora&&m.embute?'. A conta parte de: '+(m.embute_html||esc(m.embute)):''}. Por isso não há nível automático; a conta abaixo mostra onde o valor se perde. Preço de hoje: ${us(px)}. ${res}.</div>`;
+  }
+  if(m.conta_html) h+=`<h4>A conta no cenário base${tem?'':' (não chega a um valor positivo)'}</h4><ol class="conta">${m.conta_html}</ol>`;
+  if(tem&&(m.tornado||[]).length){
+    const amp=Math.max(...m.tornado.map(t=>Math.max(Math.abs(t[1]/m.base-1),Math.abs(t[2]/m.base-1))),0.01), e2=v=>Math.max(0,Math.min(100,50+v/amp*50));
+    h+='<h4>O que mais mexe no valor</h4><div class="tor">'+m.tornado.map(([nome,a,z])=>{const x1=Math.min(a,z)/m.base-1,x2=Math.max(a,z)/m.base-1;
+      return `<span>${esc(nome)}</span><span class="bar"><i style="left:${e2(x1)}%;width:${Math.max(e2(x2)-e2(x1),0.6)}%"></i><u style="left:50%"></u></span><span class="v">${fP(x1*100)} a ${fP(x2*100)}</span>`;}).join('')+'</div>';
+  }
+  h+=`<h4>Saúde da tese · indicadores do trimestre${m.tri?' encerrado em '+dataBr(m.tri):''}</h4><table class="kp"><tbody>${m.kpis_html||'<tr><td class="mut">sem série trimestral</td></tr>'}</tbody></table>`;
+  if((m.kpi_ia||[]).length) h+='<h4>Pontos do sublayer a acompanhar</h4><table class="kp"><tbody>'+m.kpi_ia.map(k=>`<tr><td><span class="dot"></span>${esc(k)}</td><td class="mut">${/Evento grave/.test(k)?'nenhum registrado':'sem leitura'}</td></tr>`).join('')+'</tbody></table>';
+  h+=`<h4>Fatos do relatório</h4>${parlaHTML(P)}`;
+  h+=`<div class="pe">Resultado publicado: <b>${esc(m.fonte_resultado||'—')}</b>${m.ultimo_balanco?', trimestre encerrado em '+dataBr(m.ultimo_balanco):''} · Estimativas: Yahoo${m.tend_fonte?' ('+esc(m.tend_fonte)+', convertida)':''}, lidas em ${dm(m.mercado_em)}${ok(m.juro10)?' · juro de 10 anos: '+f2(m.juro10)+'%':''}${m.proprias?' · com as suas premissas':''} · conta feita no notebook em ${hora(d.geradoEm)}</div>`;
+  h+=`<button class="abre" data-layer="${esc(m.layer)}" data-tk="${esc(tk)}">Abrir a página completa do layer (${esc(m.layerNome||'')}) e testar premissas ▸</button></div>`;
+  return h;
+}
+function linhaHTML(x,tipo,esc_,R,LG){      // esc_: 'p' posições, 'w' watchlist (um papel pode estar aberto numa e fechado na outra)
+  const id=esc_+':'+x.tk, aberta=abertos.has(id), g=LG[x.layerId];
+  const onde=esc_==='p'?(g?g.nome+(x.sub?' · '+x.sub:''):(x.quantum?'Quantum (Mega Sena)':'Fora do mapa')):(x.name||'');
+  let h=`<div class="lin${esc_==='w'&&ok(x.tenho)?' tenho':''}${aberta?' aberta':''}" data-id="${esc(id)}"><div class="l1"><span class="sdot s-${x.cor||'v'}"></span><span class="tk">${esc(x.tk)}</span>`+
+    `<span class="nm">${esc(onde)}${esc_==='w'&&ok(x.tenho)?` <span class="flag">tenho ${f1(x.tenho)}%</span>`:''}</span><span class="px">${fX(x.price)}</span><span class="dd ${cls(x.dday)}">${fP(x.dday)}</span></div>`;
+  h+=`<div class="l2">${x.quantum?'<span class="nv rot">sleeve: só o peso somado avisa</span>':nivelHTML(x,tipo,R)}${x.quantum?'':pvHTML(x)}</div>`;
+  if(esc_==='p') h+=`<div class="l3">peso <b>${ok(x.peso)?f1(x.peso)+'%':'—'}</b> · ${fU(x.val)} · G/P <span class="${cls(x.gpp)}">${fP(x.gpp)}</span>${ok(x.res)&&x.res>=0&&!x.quantum?` · resultado ${x.res===0?'hoje':'em '+x.res+(x.res===1?' dia':' dias')}`:''}</div>`;
+  h+=motivoHTML(x)+'</div>';
+  if(aberta) h+=`<div class="det">${cartaoHTML(x.tk)}</div>`;
+  return h;
+}
+function watchlistHTML(d,LG){
+  const W=d.wl||[]; if(!W.length) return '';
+  const R=d.regras||{}, idDe=w=>w.layerId||'fora';
+  const grupos=(d.layers||[]).concat(W.some(w=>!w.layerId)?[{id:'fora',nome:'Fora do mapa',classOut:null,classJun:null,peso:null,espera:[],fora:true}]:[]);
+  // padrão: com sinal ou na carteira. Demanda é a primeira camada de observação: mostra sempre todos os papéis dela
+  const visivel=w=>wlModo==='todos'||wlAbertos.has(idDe(w))||(wlModo==='meus'?ok(w.tenho):(idDe(w)==='demand'||(w.cor&&w.cor!=='v')||ok(w.tenho)));
+  let h='<div class="sec"><h2>Watchlist por layer</h2><div class="dica">toque no papel para abrir a conta · compra e evitar em itálico: calculados pelo modelo</div><div class="filtros">'+
+    [['sinal','Com sinal ou na carteira'],['meus','Só os que tenho'],['todos',`Todos (${W.length})`]].map(([m,l])=>`<button class="fbtn ${wlModo===m?'on':''}" data-wl="${m}">${l}</button>`).join('')+'</div><div class="lista">';
+  const pag=Object.fromEntries(((d.modelo||{}).paginas||[]).map(p=>[p.layer,p]));
+  for(const g of grupos){
+    const linhas=W.filter(w=>idDe(w)===g.id), escond=linhas.length-linhas.filter(visivel).length;
+    const vis=linhas.filter(visivel).map((w,i)=>[w,i]).sort((a,b)=>(ORD.indexOf(a[0].cor||'v')-ORD.indexOf(b[0].cor||'v'))||(a[1]-b[1])).map(x=>x[0]);
+    const seta=g.classOut==null||g.classJun==null?'':(g.classOut>g.classJun?' ▲':g.classOut<g.classJun?' ▼':'');
+    h+=`<div class="grp"><div class="g1"><span class="laychip" style="background:${LAYER_COR[g.id]||'#5B6677'}"></span><b>${esc(g.nome)}</b>`+
+       (g.fora?'':(g.classOut!=null?`<span class="cls">CLASS ${g.classOut}${seta}</span>`:'<span class="cls sem">sem nota CLASS</span>'))+'</div>'+
+       `<div class="g2">${g.fora?'':`<span>você tem <b>${ok(g.peso)?f1(g.peso):'0,0'}%</b> aqui</span>`}<span>${linhas.length} ${linhas.length===1?'papel':'papéis'}</span>`+
+       (pag[g.id]&&pag[g.id].v?`<button class="lk" data-layer="${g.id}">modelo e premissas ▸</button>`:'')+
+       (escond>0?`<span class="mais" data-l="${g.id}">mostrar mais ${escond} ▸</span>`:(wlModo!=='todos'&&wlAbertos.has(g.id)?`<span class="mais" data-l="${g.id}">recolher ▾</span>`:''))+'</div></div>';
+    for(const w of vis) h+=linhaHTML(w,ok(w.tenho)?'pos':'wl','w',R,LG);
+    if(wlModo!=='meus'||wlAbertos.has(g.id)) for(const e of (g.espera||[]))
+      h+=`<div class="lin" style="cursor:default"><div class="l1"><span class="sdot s-z"></span><span class="tk" style="color:var(--gray)">${esc(e.nome)}</span><span class="nm">${esc(e.sub)} <span class="flag cinza">sem IPO</span></span></div><div class="l3">Ainda fechada. Entra aqui com preço quando fizer IPO.</div></div>`;
+  }
+  return h+'</div></div>';
+}
 function render(d,aviso){
-  const pos=[...d.pos].sort((a,b)=>(b.val||0)-(a.val||0)), tot=d.totUS, maxP=Math.max(...pos.map(p=>p.peso||0));
+  d=sinais(d); DD=d;
+  const pos=[...d.pos].sort((a,b)=>(b.val||0)-(a.val||0)), tot=d.totUS, R=d.regras||{};
   const byD=pos.filter(p=>ok(p.dday)).sort((a,b)=>b.dday-a.dday);
-  const agg={}; for(const p of pos) agg[p.layer]=(agg[p.layer]||0)+(p.val||0); if(d.caixa>0) agg['Caixa USD']=(agg['Caixa USD']||0)+d.caixa;
-  const alloc=Object.entries(agg).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+  const LG=Object.fromEntries((d.layers||[]).map(g=>[g.id,g]));
+  const grupoDe=p=>LG[p.layerId]?p.layerId:(p.quantum?'quantum':'fora');
+  const agg={}; for(const g of (d.layers||[])) agg[g.id]={k:g.nome,cor:LAYER_COR[g.id]||'#5B6677',v:0};
+  agg.quantum={k:'Quantum',cor:COR_QUANTUM,v:0}; agg.fora={k:'Fora do mapa',cor:COR_FORA,v:0}; agg.caixa={k:'Caixa',cor:COR_CAIXA,v:d.caixa>0?d.caixa:0};
+  for(const p of pos) agg[grupoDe(p)].v+=ok(p.val)?p.val:0;
+  for(const g of (d.layers||[])) g.peso=tot?agg[g.id].v/tot*100:null;      // "você tem X% aqui": acompanha o preço buscado no celular
+  const alloc=Object.entries(agg).filter(([id,a])=>a.v>0||id!=='fora').map(([id,a])=>a).sort((a,b)=>b.v-a.v), fatias=alloc.filter(a=>a.v>0);
+  const M=d.modelo||{};
   let h='';
   if(d.sintetico) h+='<div class="teste"><b>Dados de teste.</b> Quantidades e custos inventados; preços reais.</div>';
   if(aviso) h+='<div class="aviso">'+esc(aviso)+'</div>';
   else if(d.aoVivo&&d.semCot) h+='<div class="aviso">'+d.semCot+' posição(ões) sem cotação nova; ficaram com o preço do notebook.</div>';
   h+='<div class="kpis">'+
-    `<div class="kpi"><div class="k">Patrimônio US$</div><div class="v">${fU(tot)}</div><div class="d">câmbio ${ok(d.cambio)?d.cambio.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</div></div>`+
+    `<div class="kpi"><div class="k">Patrimônio US$</div><div class="v">${fU(tot)}</div><div class="d">câmbio ${ok(d.cambio)?f2(d.cambio):'—'}</div></div>`+
     `<div class="kpi g"><div class="k">Patrimônio R$</div><div class="v">${fB(d.totBRL)}</div><div class="d">${pos.length} posições + caixa</div></div>`+
     `<div class="kpi t"><div class="k">G/P aberto</div><div class="v ${cls(d.gpTot)}">${d.gpTot>0?'+':''}${fU(d.gpTot)}</div></div>`+
-    `<div class="kpi a"><div class="k">Caixa US$</div><div class="v">${fU(d.caixa)}</div><div class="d">${tot?(d.caixa/tot*100).toFixed(1)+'% da carteira':''}</div></div></div>`;
+    `<div class="kpi a"><div class="k">Caixa US$</div><div class="v">${fU(d.caixa)}</div><div class="d">${tot?f1(d.caixa/tot*100)+'% da carteira':''}</div></div></div>`;
+  // réguas: vêm prontas do notebook (juro, Fed, PCE, SOX, VIX e as da carteira), com a hora em que foram calculadas
+  const A=d.atencao||[], rg=d.reguas||[], sel=rg.find(r=>r.id===regSel);
+  h+='<div class="card">'+(rg.length?'<div class="reguas">'+rg.map(r=>`<div class="reg s-${r.cor}${r.id===regSel?' on':''}" data-reg="${esc(r.id)}"><span class="k">${esc(r.curto)}</span><span class="v">${esc(r.valor)}</span></div>`).join('')+'</div>'+
+      `<div id="reg-det">${sel?'<b>'+esc(sel.nome)+':</b> '+esc(sel.valor)+' · '+esc(sel.detalhe):'<span class="mut">réguas calculadas no notebook em '+hora(d.geradoEm)+' · toque numa régua para ver o limite</span>'}</div>`:'')+
+    '<div class="atencao"><span class="lab">Pede atenção na carteira</span>'+
+    (A.length?A.map(x=>`<span><span class="sdot s-${x.c}"></span><b>${esc(x.tk)}</b> <span class="motivo">${esc(x.t)}</span></span>`).join(''):'<span class="motivo">nada cruzou os seus limites</span>')+'</div></div>';
   h+='<div class="sec"><h2>Alocação por camada</h2><div class="card"><div class="donutbox"><canvas id="dn"></canvas></div><div class="leg">'+
-    alloc.map(a=>`<span><i style="background:${MC[a.k]||'#5B6677'}"></i>${esc(a.k)} ${(a.v/tot*100).toFixed(0)}%</span>`).join('')+'</div></div></div>';
+    alloc.map(a=>`<span class="${a.v>0?'':'vazio'}"><i style="background:${a.cor}"></i>${esc(a.k)} ${tot?(a.v/tot*100).toFixed(0):0}%</span>`).join('')+'</div></div></div>';
   h+='<div class="sec"><h2>Movimento do dia</h2><div class="card"><div class="chips">'+
     byD.slice(0,3).map(p=>`<div class="chip"><b>${esc(p.tk)}</b><span class="${cls(p.dday)}">${fP(p.dday)}</span></div>`).join('')+
     byD.slice(-3).reverse().map(p=>`<div class="chip"><b>${esc(p.tk)}</b><span class="${cls(p.dday)}">${fP(p.dday)}</span></div>`).join('')+'</div></div></div>';
-  h+='<div class="sec"><h2>Posições</h2><div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Ativo</th><th>Peso</th><th>D dia</th><th>Valor</th><th>G/P %</th></tr></thead><tbody>'+
-    pos.map(p=>`<tr><td><span class="tk">${esc(p.tk)}</span><span class="lay">${esc(p.layer)}</span></td><td>${ok(p.peso)?p.peso.toFixed(1)+'%':'—'}</td><td class="${cls(p.dday)}">${fP(p.dday)}</td><td>${fU(p.val)}</td><td class="${cls(p.gpp)}">${fP(p.gpp)}</td></tr>`).join('')+
-    '</tbody></table></div></div>';
-  if(d.watch.length) h+='<div class="sec"><h2>Watchlist</h2><div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Ativo</th><th>Preço</th><th>D dia</th><th>Nota</th></tr></thead><tbody>'+
-    d.watch.map(w=>`<tr><td><span class="tk">${esc(w.tk)}</span><span class="lay">${esc(w.layer)}</span></td><td>${fX(w.price)}</td><td class="${cls(w.dday)}">${fP(w.dday)}</td><td class="nota">${esc(w.note)}</td></tr>`).join('')+'</tbody></table></div></div>';
+  h+='<div class="sec"><h2>Posições</h2><div class="dica">toque no papel para abrir a conta · nível em itálico: calculado pelo modelo</div><div class="lista">'+
+    pos.map(p=>linhaHTML(p,'pos','p',R,LG)).join('')+'</div></div>';
+  h+=watchlistHTML(d,LG);
+  if((M.paginas||[]).length){
+    h+='<div class="sec"><h2>Modelo por layer</h2><div class="dica">a conta de cada papel, com as premissas para testar</div><div id="mod-layers">'+
+      M.paginas.map(p=>`<button data-layer="${esc(p.layer)}" style="border-left-color:${LAYER_COR[p.layer]||'#5B6677'}"${p.v?'':' disabled'}><b>${esc(p.nome)} ▸</b><span>${p.papeis} ${p.papeis===1?'papel':'papéis'} · ${p.proprias?'<span class="meu">suas premissas</span>':'premissas padrão'}</span></button>`).join('')+'</div>'+
+      `<div class="dica" style="margin-top:8px">Fontes do modelo lidas em ${hora(M.lidoEm)} · ${M.papeis??'—'} papéis, ${M.comValor??'—'} com valor${ok(M.juro10)?' · juro de 10 anos '+f2(M.juro10)+'%':''}. Para reler as fontes, use o Cockpit no notebook.</div></div>`;
+  }
   h+='<button class="sair" id="sair">Esquecer a senha neste aparelho</button>';
-  document.getElementById('root').innerHTML=h;
+  const root=document.getElementById('root'); root.innerHTML=h;
   document.getElementById('upd').textContent=d.aoVivo
-    ?'preços buscados no celular às '+hora(d.precosEm)+' · carteira enviada do notebook em '+hora(d.geradoEm)
+    ?'preços buscados no celular às '+hora(d.precosEm)+' · níveis e réguas do notebook, '+hora(d.geradoEm)
     :'preços de '+hora(d.precosEm)+' · enviado do notebook em '+hora(d.geradoEm);
   const b=document.getElementById('btn-upd'); b.hidden=false; b.onclick=atualizar;
   document.getElementById('sair').onclick=()=>{try{localStorage.removeItem(KEY_STORE);}catch(_){} location.reload();};
-  if(window.Chart){ if(chart) chart.destroy(); chart=new Chart(document.getElementById('dn'),{type:'doughnut',data:{labels:alloc.map(a=>a.k),
-    datasets:[{data:alloc.map(a=>a.v),backgroundColor:alloc.map(a=>MC[a.k]||'#5B6677'),borderColor:'#fff',borderWidth:2}]},
+  if(window.Chart){ if(chart) chart.destroy(); chart=new Chart(document.getElementById('dn'),{type:'doughnut',data:{labels:fatias.map(a=>a.k),
+    datasets:[{data:fatias.map(a=>a.v),backgroundColor:fatias.map(a=>a.cor),borderColor:'#fff',borderWidth:2}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'60%',animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>` ${x.label}: ${fU(x.parsed)}`}}}}}); }
 }
+// toques: um ouvinte só, na raiz
+document.getElementById('root').addEventListener('click',e=>{
+  if(!DD) return;
+  const t=e.target, pega=s=>t.closest?t.closest(s):null;
+  let el;
+  if((el=pega('[data-layer]'))){ e.stopPropagation(); return clAbreLayer(el.dataset.layer,el.dataset.tk||null); }
+  if((el=pega('[data-wl]'))){ wlModo=el.dataset.wl; wlAbertos.clear(); return redesenha(); }
+  if((el=pega('.mais'))){ const l=el.dataset.l; if(wlAbertos.has(l)) wlAbertos.delete(l); else wlAbertos.add(l); return redesenha(); }
+  if((el=pega('[data-reg]'))){ regSel=regSel===el.dataset.reg?null:el.dataset.reg; return redesenha(); }
+  if(pega('.det')) return;      // toque dentro do cartão não o fecha
+  if((el=pega('.lin[data-id]'))){ const id=el.dataset.id; if(abertos.has(id)) abertos.delete(id); else abertos.add(id); return redesenha(el.dataset.id); }
+});
+function redesenha(id){
+  const y=window.scrollY, antes=id?document.querySelector(`.lin[data-id="${CSS.escape(id)}"]`):null, topo=antes?antes.getBoundingClientRect().top:null;
+  render(DD);
+  const depois=id?document.querySelector(`.lin[data-id="${CSS.escape(id)}"]`):null;      // mantém a linha tocada no mesmo lugar da tela
+  window.scrollTo(0, depois&&topo!=null?window.scrollY+depois.getBoundingClientRect().top-topo:y);
+}
+// ---- Modelo por layer: a página completa do layer, trancada num arquivo próprio e aberta por cima da tela
+const pagCache={};
+const ov=document.getElementById('ov'), ovE=document.getElementById('ov-esp');
+// Um quadro novo a cada abertura: trocar a página de um quadro que já existe cria passos no histórico do navegador,
+// e o botão de voltar do celular deixaria de fechar a página do layer no primeiro toque.
+const tiraQuadro=()=>{ const q=document.getElementById('ov-f'); if(q) q.remove(); };
+function ovMsg(t,botao){ tiraQuadro(); ovE.hidden=false; ovE.innerHTML='<div>'+t+'</div>'+(botao?'<button id="ov-x">← Voltar</button>':''); const x=document.getElementById('ov-x'); if(x) x.onclick=()=>clFechaLayer(); }
+async function clAbreLayer(layer,tk){
+  if(!DD||!chave) return;
+  const pg=((DD.modelo||{}).paginas||[]).find(p=>p.layer===layer);
+  const jaAberto=!ov.hidden;
+  ov.hidden=false; document.body.style.overflow='hidden';
+  if(!jaAberto){ try{ history.pushState({clOv:1},''); }catch(_){} }
+  if(!pg||!pg.v) return ovMsg('O notebook ainda não enviou a página deste layer. Clique em ↻ Atualizar agora no Cockpit do notebook.',true);
+  ovMsg('Abrindo o modelo de '+esc(pg.nome)+'…',false);
+  try{
+    const k=layer+':'+pg.v;
+    if(!pagCache[k]){
+      const r=await fetch('modelo_'+encodeURIComponent(layer)+'.enc.json?v='+encodeURIComponent(pg.v));
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const f=await r.json();
+      pagCache[k]=await descompacta(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(f.iv)},chave,un64(f.dados)));
+    }
+    // preço que está na tela (o do celular, se foi buscado) e juro do notebook: a página faz a conta com eles
+    const precos={}; for(const w of DD.wl) if(ok(w.price)) precos[w.tk]=w.price; for(const p of DD.pos) if(ok(p.price)) precos[p.tk]=p.price;
+    window.__CL_OP={precos, juro10:(DD.modelo||{}).juro10, ancora:tk?'p-'+tk:null};
+    tiraQuadro();
+    const q=document.createElement('iframe'); q.id='ov-f'; q.title='Modelo por layer'; q.srcdoc=pagCache[k];
+    ov.appendChild(q); ovE.hidden=true;
+  }catch(e){ ovMsg('Não consegui abrir a página deste layer ('+esc(e&&e.cl?'navegador antigo':(e&&e.message)||'erro')+'). Confira a conexão e tente de novo.',true); }
+}
+function fecha(){ ov.hidden=true; tiraQuadro(); document.body.style.overflow=''; }
+function clFechaLayer(){ if(history.state&&history.state.clOv){ history.back(); } else fecha(); }
+window.addEventListener('popstate',()=>{ if(!ov.hidden) fecha(); });      // o botão de voltar do celular fecha a página do layer
+window.clAbreLayer=clAbreLayer; window.clFechaLayer=clFechaLayer;
+try{ if(history.state&&history.state.clOv) history.replaceState(null,''); }catch(_){}      // página recarregada com um layer aberto
+
 carregar();
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') carregar(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&ov.hidden) carregar(); });
 </script>
 </body>
 </html>
