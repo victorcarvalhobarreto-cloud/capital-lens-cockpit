@@ -87,6 +87,15 @@ body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe U
 .l3 b{color:var(--ink);font-weight:600}
 .l4{margin-top:4px}
 .nota{margin-top:3px;font-size:11px;color:var(--gray);font-style:italic}
+/* ---- Fase 3: perfil do diagnóstico, etiqueta calibrado, blocos novos do cartão ---- */
+.perf{display:inline-block;font:700 8px/1 -apple-system,sans-serif;letter-spacing:.04em;text-transform:uppercase;border:1px solid #B9C2CF;border-radius:8px;padding:2px 5px;margin-left:5px;color:#3a4658;background:#fff;vertical-align:middle}
+.perf.p-core{border-color:var(--navy);color:var(--navy)}.perf.p-tatica{border-color:var(--teal);color:var(--teal)}.perf.p-namira{border-color:#C8A24B;color:#7a5b16}.perf.p-cautela{border-color:#8A93A0;color:#5B6677;background:#EEF1F5}
+.pv .cal{font:700 8px/1 -apple-system,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#7a5b16;margin-left:4px}
+.cartao .diag{margin:6px 0 8px;padding:8px 10px;border-left:3px solid #C8A24B;background:#fff;font-size:12px;line-height:1.5}
+.cartao .diag h4{margin:0 0 4px}.cartao .diag ul,.cartao .gat ul,.cartao details.pts ul{margin:4px 0 0 16px;padding:0}.cartao .diag li,.cartao .gat li,.cartao details.pts li{margin:2px 0}
+.cartao .arm{margin:6px 0;padding:8px 10px;background:#FBEEEE;border:1px solid #E3C1C0;border-radius:4px;font-size:12px;line-height:1.5}.cartao .arm.leve{background:#FBF3E4;border-color:#E9D3A6}
+.cartao .calib{margin:6px 0;padding:8px 10px;background:#FBF6E6;border:1px solid #E2CE92;border-radius:4px;font-size:12px;line-height:1.5}
+.cartao .gat{margin-top:8px}.cartao details.pts{margin-top:10px;font-size:11.5px;color:var(--gray)}
 .flag{display:inline-block;font:700 9px/1 -apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a5b16;background:#F3E6C4;border:1px solid #E2CE92;border-radius:3px;padding:2px 5px;margin-left:4px;white-space:normal}
 .flag.cinza,.flag.velho{background:#EEF1F5;border-color:#D5DBE4;color:#5B6677}
 .det{padding:11px 11px 13px;background:#F7F9FC;border-bottom:1px solid var(--rule);font-size:12.5px}
@@ -241,6 +250,9 @@ function doResultado(dias,tenho,R){
   const c=cor(dias,R.resultado,false); return c==='v'?[]:[{c,t:quando}];
 }
 const doDia=(dday,R)=>{const c=dday!=null?cor(Math.abs(dday),R.dia):'v'; return c==='v'?[]:[{c,t:pct(dday)+' hoje'}];};
+// Etapa 16 no notebook: o limite mais específico vale por cima (papel, depois layer, depois o geral)
+const limPeso=(tk,R)=>(R.peso_por_papel||{})[tk]||R.peso;
+const limLayer=(id,R)=>(R.layer_por_id||{})[id]||R.layer;
 function sinais(d){
   const R=d.regras||{}; if(!R.peso) { for(const x of d.pos.concat(d.wl)){x.sin=[];x.cor='v';} d.atencao=[]; d.sleeve=null; return d; }
   const q=d.pos.filter(p=>p.quantum&&p.peso!=null), tot=q.length?q.reduce((a,p)=>a+p.peso,0):null;
@@ -253,7 +265,7 @@ function sinais(d){
     if(p.quantum) s=slv.cor==='v'?[]:[{c:slv.cor,t:`sleeve Quantum ${br(slv.peso)}%`}];
     else{
       s=doNivel(p.price,p.baixo,p.alto,true,R,p.nivelOrigem);
-      let c=cor(p.peso,R.peso); if(c!=='v') s.push({c,t:`peso ${br(p.peso)}%`});
+      let c=cor(p.peso,limPeso(p.tk,R)); if(c!=='v') s.push({c,t:`peso ${br(p.peso)}%`});
       s=s.concat(doResultado(p.res,true,R),doDia(p.dday,R));
       c=cor(p.dmax,R.queda,false); if(c!=='v') s.push({c,t:`${Math.trunc(p.dmax)}% da máxima`});
       s=ordena(s);
@@ -264,8 +276,15 @@ function sinais(d){
     w.dmax=w.price!=null&&w.max52?Math.min(0,(w.price/w.max52-1)*100):null; w.res=diasAte(w.resData);
     if(w.mod) w.mod.pv=w.mod.base&&w.price!=null?w.price/w.mod.base:null;
     const m=meu[w.tk];
-    w.sin=m?m.sin.slice():ordena(doNivel(w.price,w.baixo,w.alto,false,R,w.nivelOrigem).concat(doResultado(w.res,false,R),doDia(w.dday,R)));
+    // Etapa 18B, trava anti-armadilha (igual a sinais.py): papel que ele não tem, com dívida, queima ou lucro em queda, não mostra "na faixa de compra"
+    const arm=w.mod&&w.mod.arm, nivel=arm?[{c:arm.grave?'r':'a',t:arm.texto||'evitar'}]:doNivel(w.price,w.baixo,w.alto,false,R,w.nivelOrigem);
+    w.sin=m?m.sin.slice():ordena(nivel.concat(doResultado(w.res,false,R),doDia(w.dday,R)));
     w.cor=pior(w.sin);
+  }
+  // peso de cada layer contra o limite dele (a soma é refeita aqui porque o preço pode ter mudado no celular)
+  for(const g of (d.layers||[])){
+    const ps=d.pos.filter(p=>p.layerId===g.id&&p.peso!=null).map(p=>p.peso);
+    g.peso=ps.reduce((a,b)=>a+b,0); g.lim=limLayer(g.id,R); g.cor=R.layer?cor(g.peso||null,g.lim):'v';
   }
   let at=d.pos.filter(p=>p.cor!=='v'&&!p.quantum).map(p=>({tk:p.tk,c:p.cor,t:p.sin[0].t}));
   if(slv.cor!=='v') at.push({tk:'Sleeve Quantum',c:slv.cor,t:br(slv.peso)+'% da carteira'});
@@ -358,31 +377,74 @@ function nivelHTML(x,tipo,R){
   if(ok(lo)&&ok(hi)) pos=(px-lo)/(hi-lo)*100; else if(ok(lo)) pos=(px/lo-1)/0.4*100; else pos=100-(hi/px-1)/0.4*100;
   pos=Math.max(0,Math.min(100,pos));
   const baixo=ok(lo)&&px<=lo, alto=ok(hi)&&px>=hi, pertoB=ok(lo)&&!baixo&&px<=lo*(1+lim), pertoA=ok(hi)&&!alto&&px>=hi/(1+lim);
-  const c=tipo==='pos'?(baixo?'r':(alto?'o':(pertoB||pertoA?'a':''))):(baixo?'o':(pertoB?'a':(alto?'z':'')));
+  const arm=tipo==='wl'&&x.arm;      // Etapa 18B: armadilha não acende a faixa de compra
+  const c=arm?'z':(tipo==='pos'?(baixo?'r':(alto?'o':(pertoB||pertoA?'a':''))):(baixo?'o':(pertoB?'a':(alto?'z':''))));
+  if(arm) return `<span class="nv${auto?' mref':''}" style="opacity:.6"><span class="rt">${rot[0]}</span><span class="n">${n(lo)}</span><span class="trk"><i class="z" style="left:${pos}%"></i></span><span class="n">${n(hi)}</span><span class="rt">${rot[1]}</span></span>`;
   return `<span class="nv${auto?' mref':''}"><span class="rt">${rot[0]}</span><span class="n ${baixo||pertoB?'hit':''}">${n(lo)}</span><span class="trk"><i class="${c}" style="left:${pos}%"></i></span><span class="n ${alto||(pertoA&&tipo==='pos')?'hit':''}">${n(hi)}</span><span class="rt">${rot[1]}</span></span>`;
 }
 function pvHTML(x){
   const m=x.mod; if(!m||!ok(m.pv)) return '';
-  const onde=ok(m.lo)&&ok(m.hi)?(x.price<=m.lo?'ab':(x.price>=m.hi?'ac':'')):'';
-  return `<span class="pv ${onde}">preço ÷ valor <b>${f2(m.pv)}</b></span>`;
+  const onde=ok(m.lo)&&ok(m.hi)?(x.price<=m.lo?(m.arm&&!(ok(x.tenho)||ok(x.peso))?'':'ab'):(x.price>=m.hi?'ac':'')):'';
+  return `<span class="pv ${onde}">preço ÷ valor <b>${f2(m.pv)}</b>${m.calib?'<span class="cal">calibrado</span>':''}</span>`;
 }
 const motivoHTML=x=>(x.sin||[]).length?`<div class="l4 motivo">${x.sin.map(s=>`<span class="sdot s-${s.c}" style="width:7px;height:7px;margin-right:4px"></span>${esc(s.t)}`).join(' &nbsp; ')}</div>`:'';
 function parlaHTML(f){
   if(!f||!f.tem) return '<div class="mut">Sem relatório da Parla para este papel.</div>';
   const av=(f.avisos||[]).length?`<span class="flag velho" style="margin:0 6px 0 0">${f.avisos.map(esc).join(' · ')}: conferir</span>`:'';
-  const fatos=(f.fatos||[]).map(x=>`${esc(x.rotulo)}: ${esc(x.valor)}`).join(' · ');
-  return '<div>'+av+`<b>Fatos do relatório da Parla${f.relatorio_em?' de '+dataBr(f.relatorio_em):''}.</b> `+(fatos||'Sem fatos preenchidos.')+
-    (f.muda?` · O relatório mudaria a leitura se ${esc(f.muda)}.`:'')+'</div>';
+  const lista=(f.fatos||[]).length>4||f.melhor||f.pior||(f.gatilhos||[]).length;
+  if(!lista){
+    const fatos=(f.fatos||[]).map(x=>`${esc(x.rotulo)}: ${esc(x.valor)}`).join(' · ');
+    return '<div>'+av+`<b>Fatos do relatório da Parla${f.relatorio_em?' de '+dataBr(f.relatorio_em):''}.</b> `+(fatos||'Sem fatos preenchidos.')+
+      (f.muda?` · O relatório mudaria a leitura se ${esc(f.muda)}.`:'')+'</div>';
+  }
+  return '<div>'+av+`<b>Fatos do relatório da Parla${f.relatorio_em?' de '+dataBr(f.relatorio_em):''}.</b>`+
+    `<table class="kp"><tbody>${(f.fatos||[]).map(x=>`<tr><td class="mut" style="width:40%">${esc(x.rotulo)}</td><td style="text-align:left">${esc(x.valor)}</td></tr>`).join('')}</tbody></table>`+
+    (f.melhor||f.pior?`<div class="gat"><b>O que mudaria a leitura, segundo o relatório.</b>${f.melhor?` Para melhor: ${esc(f.melhor)}.`:''}${f.pior?` Para pior: ${esc(f.pior)}.`:''}</div>`:(f.muda?`<div class="gat">O relatório mudaria a leitura se ${esc(f.muda)}.</div>`:''))+
+    ((f.gatilhos||[]).length?`<div class="gat"><b>Gatilhos da seção de riscos:</b><ul>${f.gatilhos.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></div>`:'')+'</div>';
+}
+const perfCls=p=>({'Core':'p-core','Tática':'p-tatica','Na mira':'p-namira','Cautela':'p-cautela'})[p]||'';
+const pilula=x=>x&&x.perfil?`<span class="perf ${perfCls(x.perfil)}">${esc(x.perfil)}</span>`:'';
+function diagHTML(g){
+  if(!g) return '';
+  const av=(g.avisos||[]).map(a=>`<span class="flag velho" style="margin:0 0 0 5px">${esc(a)}</span>`).join('');
+  return `<div class="diag"><h4>Diagnóstico Tailor-Made${g.atualizado_em?' · '+dataBr(g.atualizado_em):''}<span class="perf ${perfCls(g.perfilCurto)}">${esc(g.perfil)}</span>${av}</h4>`+
+    (g.leitura_modelo?`<div><b>Como ler o modelo neste papel:</b> ${esc(g.leitura_modelo)}</div>`:'')+
+    ((g.gatilhos||[]).length?`<div style="margin-top:4px"><b>Gatilhos a acompanhar:</b><ul>${g.gatilhos.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'')+
+    (g.peso_regua?`<div class="mut" style="margin-top:4px">Limite de peso deste papel: amarelo a partir de ${g.peso_regua[0]}%, vermelho a partir de ${g.peso_regua[1]}%.</div>`:'')+
+    `<div class="mut" style="margin-top:4px;font-size:11px">Anotação sua${g.atualizado_em?', de '+dataBr(g.atualizado_em):''}. Os números do modelo citados aqui são os daquele dia e mudam a cada Atualizar. Não é recomendação do Cockpit.</div></div>`;
+}
+const ROT_PREM={mult_ref:'múltiplo de referência do ramo',premio:'prêmio de risco',ret:'crescimento do consenso que se mantém',roeN:'retorno normal',pico:'lucro normal como parte do pico',mrg:'margem madura'};
+function calibHTML(m,us){
+  const c=m.calib||{}, pd=c.padrao, n=v=>Array.isArray(v)?v.map(x=>String(x).replace('.',',')).join(' · '):String(v).replace('.',',');
+  const un=k=>k==='mult_ref'?'×':'%';
+  const mud=Object.keys(c.proprio||{}).map(k=>`${ROT_PREM[k]||k}: <b>${n(c.proprio[k])}${un(k)}</b> (no layer: ${n((c.do_layer||{})[k])}${un(k)})`);
+  if(c.conta) mud.push(`conta: <b>${esc(c.conta)}</b> (no layer: ${esc(c.conta_padrao||'')})`);
+  return `<div class="calib"><b>Valor calibrado</b> (é o que vale nos níveis): faixa de ${us(m.pess)} a ${us(m.otim)}, base <b>${us(m.base)}</b>.`+
+    (pd?`<br><b>Modelo padrão do layer</b>, para comparar: faixa de ${us(pd.pess)} a ${us(pd.otim)}, base <b>${us(pd.base)}</b>.`:'')+
+    (mud.length?`<br><span class="mut">O que este papel tem de próprio: ${mud.join('; ')}.</span>`:'')+
+    '<br><span class="mut">Para voltar ao padrão do layer, use o Cockpit no notebook.</span></div>';
+}
+function plHTML(m,px){
+  const p=m.pl; if(!p||!ok(p.lpa)||!(p.lpa>0)) return '';
+  const pl=ok(px)?px/p.lpa:p.pl, um=v=>f1(v).replace(',0','');
+  return `<div class="emb"><b>P/L futuro de hoje:</b> ${f1(pl)}× <span class="mut">(preço ÷ lucro esperado para o ano que vem)</span>`+
+    (ok(p.ref)?` · <b>referência do ramo:</b> ${um(p.ref)}× com o juro a 4%${ok(p.hoje)?`, ${f1(p.hoje)}× com o juro de hoje`:''}`:'')+'.</div>';
+}
+function armHTML(a,meu){
+  if(!a) return '';
+  return `<div class="arm${a.grave?'':' leve'}"><b>${esc(a.texto)}.</b> ${esc((a.motivos||[]).join('; '))}. `+
+    (meu?'Você tem este papel: o aviso fica aqui no cartão e os sinais da posição não mudam.':'Enquanto durar, a Watchlist não mostra este papel como "na faixa de compra".')+
+    ' <span class="mut">Condição objetiva, tirada da própria conta do modelo.</span></div>';
 }
 function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cartão da tela principal); aqui só se desenha
   const d=DD, x=d.pos.find(p=>p.tk===tk)||d.wl.find(w=>w.tk===tk), F=(d.fichas||{})[tk], m=F&&F.modelo, P=F&&F.parla;
   const px=x&&ok(x.price)?x.price:(m&&ok(m.preco)?m.preco:null), us=v=>ok(v)?'US$ '+fX(v):'—';
   const res=x&&x.resData?`Próximo resultado: <b>${dataBr(x.resData)}</b>${x.resOrigem?' ('+esc(x.resOrigem)+')':''}`:'Próximo resultado: sem data';
   const nota=x&&x.note?`<div class="nota" style="margin:0 0 6px">Nota do Mapa: ${esc(x.note)}</div>`:'';
-  if(!m) return `<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>fora do modelo de valor</small></div>${nota}<div class="emb">Este papel não está nos oito layers do modelo: não há conta nem nível automático. ${res}.</div>${parlaHTML(P)}</div>`;
+  if(!m) return `<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>fora do modelo de valor</small></div>${diagHTML(F&&F.diag)}${nota}<div class="emb">Este papel não está nos oito layers do modelo: não há conta nem nível automático. ${res}.</div>${parlaHTML(P)}</div>`;
   const av=(m.avisos||[]).map(a=>`<span class="flag velho" style="margin:0">${esc(a)}</span>`).join(' ');
   const mg=m.margens||{}, tem=ok(m.base), outroPreco=d.aoVivo&&ok(m.preco)&&ok(px)&&Math.abs(px-m.preco)>0.005;
-  let h=`<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>${esc(m.nome||'')} · ${esc(m.sub||'')} · conta: ${esc(m.tipo||'')}</small>${av}</div>${nota}`;
+  let h=`<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>${esc(m.nome||'')} · ${esc(m.sub||'')} · conta: ${esc(m.tipo||'')}</small>${av}</div>${diagHTML(F.diag)}${nota}`;
   if(tem){
     const dif=ok(px)?(px/m.base-1)*100:null;
     h+=`<div class="resumo"><div><span class="k">Pessimista</span><span class="v sec">${us(m.pess)}</span></div><div><span class="k">Valor base</span><span class="v">${us(m.base)}</span></div>`+
@@ -390,9 +452,11 @@ function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cart
        `<div><span class="k">Evitar acima de (+${String(mg.evitar??'').replace('.',',')}%)</span><span class="v sec">${us(m.evitar)}</span></div><div></div>`+
        `<div class="larga"><span class="k">Preço de hoje</span><span class="v sec">${us(px)}${ok(dif)?` <span class="${dif>0?'neg':'pos'}" style="font:600 11.5px -apple-system,sans-serif">${f1(Math.abs(dif))}% ${dif>0?'acima':'abaixo'} do valor base</span>`:''}</span></div></div>`;
     h+=`<div class="emb"><b>O preço ${outroPreco?'do notebook (US$ '+fX(m.preco)+')':'de hoje'} embute:</b> ${m.embute_html||esc(m.embute||'—')}. ${res}.</div>`;
+    h+=plHTML(m,px)+armHTML(m.arm,!!d.pos.find(p=>p.tk===tk));
+    if(m.calib) h+=calibHTML(m,us);
     if(m.lado_html) h+=m.lado_html.replace(/<button[^>]*>.*?<\/button>/,'<span class="mut">Para trocar de conta, use a página do layer.</span>');
   }else{
-    h+=`<div class="emb"><b>${m.fora?'A conta do modelo não se aplica a este papel':'A conta do modelo não chega a um valor positivo para a ação'}</b>${m.fora&&m.por?': '+esc(m.por):''}${!m.fora&&m.embute?'. A conta parte de: '+(m.embute_html||esc(m.embute)):''}. Por isso não há nível automático; a conta abaixo mostra onde o valor se perde. Preço de hoje: ${us(px)}. ${res}.</div>`;
+    h+=`<div class="emb"><b>${m.fora?'A conta do modelo não se aplica a este papel':'A conta do modelo não chega a um valor positivo para a ação'}</b>${m.fora&&m.por?': '+esc(m.por):''}${!m.fora&&m.embute?'. A conta parte de: '+(m.embute_html||esc(m.embute)):''}. Por isso não há nível automático; a conta abaixo mostra onde o valor se perde. Preço de hoje: ${us(px)}. ${res}.</div>`+armHTML(m.arm,!!d.pos.find(p=>p.tk===tk));
   }
   if(m.conta_html) h+=`<h4>A conta no cenário base${tem?'':' (não chega a um valor positivo)'}</h4><ol class="conta">${m.conta_html}</ol>`;
   if(tem&&(m.tornado||[]).length){
@@ -401,8 +465,8 @@ function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cart
       return `<span>${esc(nome)}</span><span class="bar"><i style="left:${e2(x1)}%;width:${Math.max(e2(x2)-e2(x1),0.6)}%"></i><u style="left:50%"></u></span><span class="v">${fP(x1*100)} a ${fP(x2*100)}</span>`;}).join('')+'</div>';
   }
   h+=`<h4>Saúde da tese · indicadores do trimestre${m.tri?' encerrado em '+dataBr(m.tri):''}</h4><table class="kp"><tbody>${m.kpis_html||'<tr><td class="mut">sem série trimestral</td></tr>'}</tbody></table>`;
-  if((m.kpi_ia||[]).length) h+='<h4>Pontos do sublayer a acompanhar</h4><table class="kp"><tbody>'+m.kpi_ia.map(k=>`<tr><td><span class="dot"></span>${esc(k)}</td><td class="mut">${/Evento grave/.test(k)?'nenhum registrado':'sem leitura'}</td></tr>`).join('')+'</tbody></table>';
   h+=`<h4>Fatos do relatório</h4>${parlaHTML(P)}`;
+  if((m.kpi_ia||[]).length) h+=`<details class="pts"><summary>Pontos do sublayer a acompanhar (${m.kpi_ia.length}) · ainda sem leitura registrada</summary><ul>${m.kpi_ia.map(k=>`<li>${esc(k)}${/Evento grave/.test(k)?': nenhum registrado':''}</li>`).join('')}</ul></details>`;
   h+=`<div class="pe">Resultado publicado: <b>${esc(m.fonte_resultado||'—')}</b>${m.ultimo_balanco?', trimestre encerrado em '+dataBr(m.ultimo_balanco):''} · Estimativas: Yahoo${m.tend_fonte?' ('+esc(m.tend_fonte)+', convertida)':''}, lidas em ${dm(m.mercado_em)}${ok(m.juro10)?' · juro de 10 anos: '+f2(m.juro10)+'%':''}${m.proprias?' · com as suas premissas':''} · conta feita no notebook em ${hora(d.geradoEm)}</div>`;
   h+=`<button class="abre" data-layer="${esc(m.layer)}" data-tk="${esc(tk)}">Abrir a página completa do layer (${esc(m.layerNome||'')}) e testar premissas ▸</button></div>`;
   return h;
@@ -410,9 +474,11 @@ function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cart
 function linhaHTML(x,tipo,esc_,R,LG){      // esc_: 'p' posições, 'w' watchlist (um papel pode estar aberto numa e fechado na outra)
   const id=esc_+':'+x.tk, aberta=abertos.has(id), g=LG[x.layerId];
   const onde=esc_==='p'?(g?g.nome+(x.sub?' · '+x.sub:''):(x.quantum?'Quantum (Mega Sena)':'Fora do mapa')):(x.name||'');
-  let h=`<div class="lin${esc_==='w'&&ok(x.tenho)?' tenho':''}${aberta?' aberta':''}" data-id="${esc(id)}"><div class="l1"><span class="sdot s-${x.cor||'v'}"></span><span class="tk">${esc(x.tk)}</span>`+
+  let h=`<div class="lin${esc_==='w'&&ok(x.tenho)?' tenho':''}${aberta?' aberta':''}" data-id="${esc(id)}"><div class="l1"><span class="sdot s-${x.cor||'v'}"></span><span class="tk">${esc(x.tk)}</span>${pilula(x)}`+
     `<span class="nm">${esc(onde)}${esc_==='w'&&ok(x.tenho)?` <span class="flag">tenho ${f1(x.tenho)}%</span>`:''}</span><span class="px">${fX(x.price)}</span><span class="dd ${cls(x.dday)}">${fP(x.dday)}</span></div>`;
-  h+=`<div class="l2">${x.quantum?'<span class="nv rot">sleeve: só o peso somado avisa</span>':nivelHTML(x,tipo,R)}${x.quantum?'':pvHTML(x)}</div>`;
+  const xn=esc_==='w'&&ok(x.tenho)?{price:x.price,baixo:x.wlBaixo,alto:x.wlAlto,nivelOrigem:'modelo',nivelRot:x.wlRot}
+    :(esc_==='w'&&x.mod&&x.mod.arm?Object.assign({},x,{arm:true}):x);      // Etapa 14: na Watchlist, a mesma régua dos vizinhos de layer
+  h+=`<div class="l2">${x.quantum?'<span class="nv rot">sleeve: só o peso somado avisa</span>':nivelHTML(xn,tipo,R)}${x.quantum?'':pvHTML(x)}</div>`;
   if(esc_==='p') h+=`<div class="l3">peso <b>${ok(x.peso)?f1(x.peso)+'%':'—'}</b> · ${fU(x.val)} · G/P <span class="${cls(x.gpp)}">${fP(x.gpp)}</span>${ok(x.res)&&x.res>=0&&!x.quantum?` · resultado ${x.res===0?'hoje':'em '+x.res+(x.res===1?' dia':' dias')}`:''}</div>`;
   h+=motivoHTML(x)+'</div>';
   if(aberta) h+=`<div class="det">${cartaoHTML(x.tk)}</div>`;
@@ -433,10 +499,10 @@ function watchlistHTML(d,LG){
     const seta=g.classOut==null||g.classJun==null?'':(g.classOut>g.classJun?' ▲':g.classOut<g.classJun?' ▼':'');
     h+=`<div class="grp"><div class="g1"><span class="laychip" style="background:${LAYER_COR[g.id]||'#5B6677'}"></span><b>${esc(g.nome)}</b>`+
        (g.fora?'':(g.classOut!=null?`<span class="cls">CLASS ${g.classOut}${seta}</span>`:'<span class="cls sem">sem nota CLASS</span>'))+'</div>'+
-       `<div class="g2">${g.fora?'':`<span>você tem <b>${ok(g.peso)?f1(g.peso):'0,0'}%</b> aqui</span>`}<span>${linhas.length} ${linhas.length===1?'papel':'papéis'}</span>`+
+       `<div class="g2">${g.fora?'':`<span>você tem <b${g.cor==='r'?' style="color:var(--red)"':(g.cor==='a'?' style="color:var(--amber)"':'')}>${ok(g.peso)?f1(g.peso):'0,0'}%</b> aqui${g.lim?` · limite ${g.lim[1]}%`:''}</span>`}<span>${linhas.length} ${linhas.length===1?'papel':'papéis'}</span>`+
        (pag[g.id]&&pag[g.id].v?`<button class="lk" data-layer="${g.id}">modelo e premissas ▸</button>`:'')+
        (escond>0?`<span class="mais" data-l="${g.id}">mostrar mais ${escond} ▸</span>`:(wlModo!=='todos'&&wlAbertos.has(g.id)?`<span class="mais" data-l="${g.id}">recolher ▾</span>`:''))+'</div></div>';
-    for(const w of vis) h+=linhaHTML(w,ok(w.tenho)?'pos':'wl','w',R,LG);
+    for(const w of vis) h+=linhaHTML(w,'wl','w',R,LG);
     if(wlModo!=='meus'||wlAbertos.has(g.id)) for(const e of (g.espera||[]))
       h+=`<div class="lin" style="cursor:default"><div class="l1"><span class="sdot s-z"></span><span class="tk" style="color:var(--gray)">${esc(e.nome)}</span><span class="nm">${esc(e.sub)} <span class="flag cinza">sem IPO</span></span></div><div class="l3">Ainda fechada. Entra aqui com preço quando fizer IPO.</div></div>`;
   }
