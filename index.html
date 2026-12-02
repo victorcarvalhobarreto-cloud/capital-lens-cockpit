@@ -372,7 +372,7 @@ function nivelHTML(x,tipo,R){
   if(!ok(lo)&&!ok(hi)&&x.nivelRot) return `<span class="nv rot">${esc(x.nivelRot)}</span>`;
   if(!ok(px)||(!ok(lo)&&!ok(hi))) return '<span class="nv rot">sem nível</span>';
   const n=v=>ok(v)?(v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):fX(v)):'—', lim=((R&&R.nivel_perto)||5)/100;
-  const rot=tipo==='pos'?(auto?['pess.','otim.']:['piso','teto']):['compra','evitar'];
+  const rot=tipo==='pos'?(auto?['pess.','otim.']:['piso','teto']):['compra','caro'];
   let pos=50;
   if(ok(lo)&&ok(hi)) pos=(px-lo)/(hi-lo)*100; else if(ok(lo)) pos=(px/lo-1)/0.4*100; else pos=100-(hi/px-1)/0.4*100;
   pos=Math.max(0,Math.min(100,pos));
@@ -449,7 +449,7 @@ function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cart
     const dif=ok(px)?(px/m.base-1)*100:null;
     h+=`<div class="resumo"><div><span class="k">Pessimista</span><span class="v sec">${us(m.pess)}</span></div><div><span class="k">Valor base</span><span class="v">${us(m.base)}</span></div>`+
        `<div><span class="k">Otimista</span><span class="v sec">${us(m.otim)}</span></div><div><span class="k">Compra até (−${String(mg.compra??'').replace('.',',')}%)</span><span class="v sec">${us(m.compra)}</span></div>`+
-       `<div><span class="k">Evitar acima de (+${String(mg.evitar??'').replace('.',',')}%)</span><span class="v sec">${us(m.evitar)}</span></div><div></div>`+
+       `<div><span class="k">Caro acima de (+${String(mg.evitar??'').replace('.',',')}%)</span><span class="v sec">${us(m.evitar)}</span></div><div></div>`+
        `<div class="larga"><span class="k">Preço de hoje</span><span class="v sec">${us(px)}${ok(dif)?` <span class="${dif>0?'neg':'pos'}" style="font:600 11.5px -apple-system,sans-serif">${f1(Math.abs(dif))}% ${dif>0?'acima':'abaixo'} do valor base</span>`:''}</span></div></div>`;
     h+=`<div class="emb"><b>O preço ${outroPreco?'do notebook (US$ '+fX(m.preco)+')':'de hoje'} embute:</b> ${m.embute_html||esc(m.embute||'—')}. ${res}.</div>`;
     h+=plHTML(m,px)+armHTML(m.arm,!!d.pos.find(p=>p.tk===tk));
@@ -490,7 +490,7 @@ function watchlistHTML(d,LG){
   const grupos=(d.layers||[]).concat(W.some(w=>!w.layerId)?[{id:'fora',nome:'Fora do mapa',classOut:null,classJun:null,peso:null,espera:[],fora:true}]:[]);
   // padrão: com sinal ou na carteira. Demanda é a primeira camada de observação: mostra sempre todos os papéis dela
   const visivel=w=>wlModo==='todos'||wlAbertos.has(idDe(w))||(wlModo==='meus'?ok(w.tenho):(idDe(w)==='demand'||(w.cor&&w.cor!=='v')||ok(w.tenho)));
-  let h='<div class="sec"><h2>Watchlist por layer</h2><div class="dica">toque no papel para abrir a conta · compra e evitar em itálico: calculados pelo modelo</div><div class="filtros">'+
+  let h='<div class="sec"><h2>Watchlist por layer</h2><div class="dica">toque no papel para abrir a conta · compra e caro em itálico: calculados pelo modelo</div><div class="filtros">'+
     [['sinal','Com sinal ou na carteira'],['meus','Só os que tenho'],['todos',`Todos (${W.length})`]].map(([m,l])=>`<button class="fbtn ${wlModo===m?'on':''}" data-wl="${m}">${l}</button>`).join('')+'</div><div class="lista">';
   const pag=Object.fromEntries(((d.modelo||{}).paginas||[]).map(p=>[p.layer,p]));
   for(const g of grupos){
