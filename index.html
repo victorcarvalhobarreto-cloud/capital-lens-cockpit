@@ -114,6 +114,17 @@ body{background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe U
 .lk{color:var(--gold-dk);font-weight:600;background:none;border:none;padding:0;font-size:11.5px;text-decoration:underline;cursor:pointer}
 .mais{color:var(--navy2);font-weight:600;cursor:pointer}
 /* modelo por layer */
+/* Etapa 24: painel de analista no lugar de compra e caro */
+.l2 .pa{white-space:normal;line-height:1.55;color:#2b3648}.l2 .pa i{color:#B4BBC6;font-style:normal;margin:0 2px}.pq{color:#8A93A0;font-size:10.5px;font-weight:400}
+.cartao .pan{margin:6px 0 8px;border:1px solid var(--rule);border-left:3px solid var(--navy2);border-radius:4px;padding:8px 10px;background:#fff}
+.cartao .pan-t{font-size:12px}.cartao .pan-t b{color:var(--navy)}
+.cartao .pan-l{background:#F4F1EA;padding:6px 9px;margin:6px 0;font-size:12.5px}
+.cartao .pan h4{margin:10px 0 4px}
+.cartao .pl{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:2px 0}
+.cartao .pl .k{color:var(--gray)}.cartao .pl .v{text-align:right;font-variant-numeric:tabular-nums;max-width:58%}
+.cartao .trv{background:#F7E3E1;border:1px solid #E3B7B3;color:#7a2320;border-radius:3px;padding:1px 7px;font-weight:600}
+.cartao details.mdl{margin:8px 0;border:1px solid var(--rule);border-radius:4px;padding:6px 9px;background:#FBFAF6}
+.cartao details.mdl>summary{font-weight:600;color:var(--navy);font-size:12px}.cartao details.mdl[open]>summary{margin-bottom:6px}
 #mod-layers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #mod-layers button{display:block;text-align:left;background:#fff;border:1px solid var(--rule);border-left:5px solid var(--navy);border-radius:4px;padding:9px 11px;color:var(--ink);font:inherit}
 #mod-layers button b{display:block;font:700 14px/1.2 Georgia,serif;color:var(--navy)}
@@ -205,6 +216,7 @@ function aplicar(d,q,em){
     if(ok(custo)){p.gp=p.val-custo; p.gpp=custo?p.gp/custo*100:null;}
   }
   for(const w of n.wl){const c=q[w.tk]; if(!c) continue; w.price=c.last; w.dday=ok(c.prev)&&c.prev?(c.last/c.prev-1)*100:null;}
+  n.mercadoVivo=Object.fromEntries(Object.entries(MQ).map(([k,s])=>[k,q[s]?q[s].last:null]));      // Etapa 27: juro, SOX e VIX para as réguas
   n.totUS=n.pos.reduce((s,p)=>s+(ok(p.val)?p.val:0),0)+(n.caixa||0);
   for(const p of n.pos) p.peso=ok(p.val)&&n.totUS?p.val/n.totUS*100:null;
   const pesoDe=Object.fromEntries(n.pos.map(p=>[p.tk,p.peso]));
@@ -276,8 +288,9 @@ function sinais(d){
     w.dmax=w.price!=null&&w.max52?Math.min(0,(w.price/w.max52-1)*100):null; w.res=diasAte(w.resData);
     if(w.mod) w.mod.pv=w.mod.base&&w.price!=null?w.price/w.mod.base:null;
     const m=meu[w.tk];
-    // Etapa 18B, trava anti-armadilha (igual a sinais.py): papel que ele não tem, com dívida, queima ou lucro em queda, não mostra "na faixa de compra"
-    const arm=w.mod&&w.mod.arm, nivel=arm?[{c:arm.grave?'r':'a',t:arm.texto||'evitar'}]:doNivel(w.price,w.baixo,w.alto,false,R,w.nivelOrigem);
+    // Etapa 24 (igual a sinais.py): sem régua de compra e caro. A trava do modelo aparece como aviso de risco ("trava: ...").
+    // Só um nível de compra digitado por ele ainda acende a faixa de compra.
+    const arm=w.mod&&w.mod.arm, nivel=arm?[{c:arm.grave?'r':'a',t:'trava: '+travaTxt(arm)}]:doNivel(w.price,w.baixo,w.alto,false,R,w.nivelOrigem);
     w.sin=m?m.sin.slice():ordena(nivel.concat(doResultado(w.res,false,R),doDia(w.dday,R)));
     w.cor=pior(w.sin);
   }
@@ -292,6 +305,70 @@ function sinais(d){
   return d;
 }
 
+// ---- Etapa 27: as réguas do topo se refazem no celular, com a data de hoje e o preço buscado aqui.
+// Antes vinham prontas do notebook e ficavam paradas até o próximo envio (o Fed e o resultado contavam dias de outra data).
+// Juro, SOX e VIX vêm da mesma fonte dos preços; sem eles, valem os do último envio do notebook. PCE e data do Fed vêm da agenda do notebook.
+const MQ={juro:'US10Y',sox:'.SOX',vix:'.VIX'};
+const limTxt=v=>Number.isInteger(+v)?String(v):br(+v);
+const corFaixa=(v,F)=>v==null?'z':((v<F.fora[0]||v>F.fora[1])?'r':((v<F.faixa[0]||v>F.faixa[1])?'a':'v'));
+const diaUTC=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null;};
+const dmUTC=t=>{const x=new Date(t); return String(x.getUTCDate()).padStart(2,'0')+'/'+String(x.getUTCMonth()+1).padStart(2,'0');};
+function maisApertado(L,pesoDe,limDe){ return L.map(x=>[x,ORD.indexOf(cor(pesoDe(x),limDe(x))),-pesoDe(x)/limDe(x)[1]]).sort((a,b)=>(a[1]-b[1])||(a[2]-b[2]))[0][0]; }
+function reguasVivas(d){
+  const R=d.regras||{}, B=d.reguasBase; if(!B||!R.juro||!R.velho) return d.reguas||[];
+  const out=[], poe=(id,nome,curto,valor,detalhe,c)=>out.push({id,nome,curto,valor,detalhe,cor:c}), falta=(id,nome,curto,por)=>poe(id,nome,curto,'—',por,'z');
+  const M=B.mercado||{}, V=d.mercadoVivo||{}, h=(()=>{const x=new Date(); return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate());})();
+  const lido=(m,vivo)=>vivo?' · lido no celular em '+hora(d.precosEm):(m&&m.quando?' · lido no notebook em '+dm(m.quando):'');
+  // juro de 10 anos
+  let m=M.juro10||{}, v=ok(V.juro)?V.juro:m.valor;
+  if(!ok(v)) falta('juro','Juro de 10 anos','Juro 10a','sem leitura: clique em Atualizar no notebook');
+  else{
+    const pb=ok(m.ref30)?Math.round((v-m.ref30)*100):null, c=pior([{c:cor(v,R.juro.nivel)},{c:cor(pb,R.juro.pb30)}]);
+    poe('juro','Juro de 10 anos','Juro 10a',br(v,2)+'%'+(pb!=null?` · ${pb>0?'+':''}${pb} pb`:''),
+      `nível: amarelo a partir de ${br(R.juro.nivel[0],2)}%, vermelho a partir de ${br(R.juro.nivel[1],2)}% · variação em 30 dias, em pontos-base: amarelo +${R.juro.pb30[0]}, vermelho +${R.juro.pb30[1]}${lido(m,ok(V.juro))}`,c);
+  }
+  // agenda macro: Fed e PCE
+  const A=B.agenda||{}, at=diaUTC(A.atualizado_em), idade=at!=null?Math.round((h-at)/864e5):null, velha=idade!=null&&idade>R.velho.agenda;
+  const porVelha=velha?`agenda macro de ${dmUTC(at)}, com ${idade} dias`:'';
+  const fed=A.fed||{}, reun=diaUTC(fed.proxima_reuniao);
+  if(reun==null) falta('fed','Fed','Fed','agenda macro sem a data da próxima reunião');
+  else if(velha) poe('fed','Fed','Fed','atualizar',porVelha,'z');
+  else if(reun<h) poe('fed','Fed','Fed','atualizar',`a reunião de ${dmUTC(reun)} já passou: clique em Atualizar no notebook`,'z');
+  else{ const dias=Math.round((reun-h)/864e5); poe('fed','Fed','Fed',dias===0?'hoje':`${dias} dia${dias===1?'':'s'}`,`decisão em ${dmUTC(reun)}`+(fed.taxa?` · taxa ${fed.taxa}`:''),cor(dias,R.fed,false)); }
+  const pce=A.pce||{}, prox=diaUTC(pce.proxima_divulgacao);
+  if(!ok(pce.valor)) falta('pce','PCE núcleo','PCE','agenda macro sem o valor do PCE');
+  else if(velha) poe('pce','PCE núcleo','PCE','atualizar',porVelha,'z');
+  else if(prox!=null&&prox<h) poe('pce','PCE núcleo','PCE','atualizar',`a divulgação de ${dmUTC(prox)} já passou: ${br(pce.valor)}% é o número anterior`,'z');
+  else poe('pce','PCE núcleo','PCE',br(pce.valor)+'%','em 12 meses'+(prox!=null?' · próximo em '+dmUTC(prox):''),cor(pce.valor,R.pce));
+  // semicondutores e VIX
+  m=M.sox||{}; v=ok(V.sox)?V.sox:m.valor;
+  if(!ok(v)||!m.max52) falta('sox','Semicondutores (SOX)','SOX','sem leitura: clique em Atualizar no notebook');
+  else{ const q=Math.min(0,(v/Math.max(m.max52,v)-1)*100); poe('sox','Semicondutores (SOX)','SOX',Math.trunc(q)+'%','queda desde a máxima de 52 semanas'+lido(m,ok(V.sox)),cor(q,R.queda,false)); }
+  m=M.vix||{}; v=ok(V.vix)?V.vix:m.valor;
+  if(!ok(v)) falta('vix','VIX','VIX','sem leitura: clique em Atualizar no notebook');
+  else poe('vix','VIX','VIX',br(v),'medo do mercado'+lido(m,ok(V.vix)),cor(v,R.vix));
+  // carteira, com o preço que estiver na tela
+  const cp=d.pos.filter(p=>ok(p.peso));
+  if(cp.length){
+    const maior=cp.reduce((a,b)=>b.peso>a.peso?b:a), top=maisApertado(cp,p=>p.peso,p=>limPeso(p.tk,R)), lim=limPeso(top.tk,R), proprio=top.tk in (R.peso_por_papel||{});
+    poe('posicao',maior.tk===top.tk?'Maior posição':'Posição mais perto do limite','Posição',`${top.tk} ${br(top.peso)}%`,
+      `limite ${proprio?'próprio do papel':'geral'}: amarelo a partir de ${limTxt(lim[0])}%, vermelho a partir de ${limTxt(lim[1])}%`+(maior.tk===top.tk?'':` · a maior posição é ${maior.tk}, com ${br(maior.peso)}%, mais longe do limite dela`),cor(top.peso,lim));
+  }else falta('posicao','Maior posição','Posição','sem posição com cotação');
+  const gs=(d.layers||[]).filter(g=>g.peso);
+  if(gs.length){
+    const maior=gs.reduce((a,b)=>b.peso>a.peso?b:a), g=maisApertado(gs,x=>x.peso,x=>limLayer(x.id,R)), lim=limLayer(g.id,R);
+    poe('layer',maior.id===g.id?'Maior layer':'Layer mais perto do limite','Layer',`${g.nome} ${br(g.peso)}%`,
+      `limite deste layer: amarelo a partir de ${limTxt(lim[0])}%, vermelho a partir de ${limTxt(lim[1])}%`+(maior.id===g.id?'':` · o maior layer é ${maior.nome}, com ${br(maior.peso)}%, mais longe do limite dele`),cor(g.peso,lim));
+  }else falta('layer','Maior layer','Layer','nenhuma posição dentro do mapa de layers');
+  const cx=ok(d.caixa)&&d.totUS?d.caixa/d.totUS*100:null;
+  if(cx==null) falta('caixa','Caixa','Caixa','sem total da carteira');
+  else poe('caixa','Caixa','Caixa',br(cx)+'%',`% da carteira · faixa de ${R.caixa.faixa[0]}% a ${R.caixa.faixa[1]}% (vermelho abaixo de ${R.caixa.fora[0]}% ou acima de ${R.caixa.fora[1]}%)`,corFaixa(cx,R.caixa));
+  const cd=d.pos.filter(p=>p.res!=null&&!p.quantum), fu=cd.filter(p=>p.res>=0);
+  if(fu.length){ const px=fu.reduce((a,b)=>b.res<a.res?b:a); poe('resultado','Próximo resultado da carteira','Resultado',px.res?`${px.tk} em ${px.res} d`:`${px.tk} hoje`,'dias até a divulgação',cor(px.res,R.resultado,false)); }
+  else if(cd.length) poe('resultado','Próximo resultado da carteira','Resultado','atualizar','todas as datas de resultado gravadas já passaram','z');
+  else falta('resultado','Próximo resultado da carteira','Resultado','nenhuma data de resultado preenchida no notebook');
+  return out;
+}
 async function atualizar(){
   const b=document.getElementById('btn-upd'); b.disabled=true; b.textContent='Atualizando…';
   const volta=t=>{b.disabled=false; b.textContent='↻ Atualizar'; if(t) document.getElementById('upd').textContent=t;};
@@ -301,7 +378,7 @@ async function atualizar(){
   try{ d=await abrir(chave,feed); }
   catch(e){ if(e&&e.cl) { volta(); return semTelaNova(e.cl); } try{ localStorage.removeItem(KEY_STORE); }catch(_){} volta(); return pedirSenha('A senha mudou no notebook. Digite a nova.'); }
   try{
-    const q=await cotacoes([...new Set([...d.pos.map(p=>p.tk),...d.wl.map(w=>w.tk),'BRL='])]);
+    const q=await cotacoes([...new Set([...d.pos.map(p=>p.tk),...d.wl.map(w=>w.tk),'BRL=',...Object.values(MQ)])]);
     if(!Object.keys(q).length) throw new Error('nenhuma cotação');
     vivo={q,em:new Date().toISOString()}; d=aplicar(d,q,vivo.em);
   }catch(e){ aviso='Não consegui buscar os preços agora ('+e.message+'). Mostrando os últimos que já tinha. Tente de novo em instantes.'; d=comVivo(d); }
@@ -367,12 +444,53 @@ async function carregar(){
 function comVivo(d){ return vivo&&new Date(vivo.em)>new Date(d.precosEm)?aplicar(d,vivo.q,vivo.em):d; }
 
 // ---- desenho
+// ---- Etapa 24: painel de analista no lugar de compra e caro. A conta vem pronta do notebook; aqui só se desenha
+const fr=(x,d=0)=>!ok(x)?'—':(Math.abs(x*100)<0.5/Math.pow(10,d)?'0%':(x>0?'+':'−')+Math.abs(x*100).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%');
+const frFaixa=v=>!v?'—':(Math.round(v[0]*100)===Math.round(v[1]*100)?fr(v[0]):fr(v[0])+' a '+fr(v[1]));
+const paSeta=x=>!ok(x)?'':(x>0.005?'<span class="pos">▲</span> ':(x<-0.005?'<span class="neg">▼</span> ':''));
+const n1=v=>ok(v)?f1(v):'n/d', pct1=v=>ok(v)?f1(v*100)+'%':'n/d';
+const travaTxt=a=>{let t=String((a&&a.texto)||''); if(t.startsWith('evitar:')) t=t.slice(7).trim(); return t.replace('dívida/queima','dívida ou queima de caixa')||'risco';};
+function paLinhaHTML(x){      // a linha da Watchlist: o que o preço exige · lucro previsto em 90 dias · múltiplo de receita na história
+  const a=x.pa; if(!a) return '<span class="nv rot">fora do painel</span>';
+  const ex=a.dep?'exige <b>'+frFaixa(a.dep)+'</b> a.a.':(a.ex?'exige <b>'+frFaixa(a.ex)+'</b> a.a. <span class="pq">sem consenso</span>':'<span class="pq">sem base para a conta</span>');
+  const rev=ok(a.rev)?'lucro previsto '+paSeta(a.rev)+fr(a.rev,1):'';
+  const hist=ok(a.pos)?`receita ${f1(a.mult)}× · maior que <b>${Math.round(a.pos*100)}%</b> da história`:(ok(a.mult)?`receita ${f1(a.mult)}× <span class="pq">sem história</span>`:'');
+  return `<span class="pa">${[ex,rev,hist].filter(Boolean).join(' <i>·</i> ')}</span>`;
+}
+function painelHTML(p){      // os quatro blocos no cartão do papel
+  if(!p) return '';
+  const e=p.exp||{}, b=e.base, r=p.rev||{}, c=p.ciclo||{}, k=p.risco||{};
+  const mesAno=s=>s?['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+s.slice(5,7)-1]+'/'+s.slice(0,4):'';
+  const li=(a,v)=>`<div class="pl"><span class="k">${a}</span><span class="v">${v}</span></div>`;
+  let x1=b?'':`<div class="mut">${p.modo==='fora'?'Empresa ainda sem receita relevante: a conta não se aplica.':(p.modo==='caixa'?'Sem caixa da operação lido: a conta não se aplica.':'Sem lucro que sirva de base: a conta pelo lucro não se aplica.')}</div>`;
+  if(e.cons) x1+=li('Consenso prevê (lucro até '+mesAno(e.cons.ate)+')',fr(e.cons.g)+' a.a.');
+  else if(ok(e.cons_rec)) x1+=li('Consenso prevê para a receita (ano seguinte)',fr(e.cons_rec)+' a.a.');
+  if(e.depois) x1+=li(b&&b.tipo==='ano1'?'O preço exige, depois do lucro previsto para '+mesAno(b.fim):'Depois disso, o preço exige',`<b>${frFaixa(e.depois)} a.a.</b>`);
+  if(e.exigido) x1+=li((e.cons?'Sem o consenso, o preço exige':'O preço exige')+' · '+({real12:'5 anos, a partir do lucro de hoje',ano0:'5 anos, a partir do lucro previsto do ano corrente',caixa:'5 anos, a partir do caixa da operação de hoje'}[b&&b.tipo]||'5 anos'),`<b>${frFaixa(e.exigido)} a.a.</b>`);
+  if(e.feito) x1+=li('A receita fez ('+esc(e.feito.como)+')',fr(e.feito.g)+' a.a.');
+  x1+=b&&b.tipo==='caixa'?li('Preço ÷ caixa da operação por ação',n1(e.p_caixa)):li('Preço ÷ lucro: 12 meses · ano corrente · ano seguinte',[e.pl12,e.pl0,e.pl1].map(n1).join(' · '));
+  if(b&&b.tipo==='ano1') x1+='<div class="mut" style="font-size:11px">O lucro recente está acima do previsto para o ano seguinte, sinal de ganho fora do comum no período.</div>';
+  const x2=ok(r.r1)||ok(r.r0)?li('Lucro previsto do ano seguinte, em 90 dias',`<b>${paSeta(r.r1)}${fr(r.r1,1)}</b>`)+li('Ano corrente',paSeta(r.r0)+fr(r.r0,1))+
+    li('Analistas · distância entre o mais baixo e o mais alto',(r.n??'n/d')+' · '+(ok(r.disp)?Math.round(r.disp*100)+'% do lucro previsto':'n/d')):'<div class="mut">Sem lucro previsto positivo hoje e 90 dias atrás para comparar.</div>';
+  const x3=li(esc(c.medida||'Múltiplo de receita')+', hoje',n1(c.hoje))+
+    (ok(c.pos)?li('Mediana desde '+esc(c.desde)+' · mínimo · máximo',n1(c.med)+' · '+n1(c.min)+' · '+n1(c.max))+li('Datas da própria história abaixo de hoje',`<b>${Math.round(c.pos*100)}%</b> de ${c.n}`):'<div class="mut">Sem história própria suficiente (papel novo na bolsa ou balanço em outra moeda).</div>')+
+    (ok(c.mb)?li('Margem bruta hoje'+(ok(c.mb_med)?' · mediana':''),pct1(c.mb)+(ok(c.mb_med)?' · '+pct1(c.mb_med):'')):'');
+  const x4=(k.trava?`<div class="pl"><span class="trv">⚠ Trava do modelo: ${esc(k.trava)}</span></div>`:'<div class="mut">Sem trava do modelo.</div>')+
+    (!k.usd?'<div class="mut">Dívida e diluição não lidas: balanço em outra moeda.</div>':
+      li('Dívida',k.fin?'não se compara em financeira':(k.queima?'<span class="neg">a operação queima caixa</span>':(k.caixa_liq?'caixa maior que a dívida':(ok(k.dl_ocf)?'líquida de '+n1(k.dl_ocf)+' vez(es) o caixa da operação de um ano':'caixa da operação não lido'))))+
+      (ok(k.sbc_mc)?li('Diluição: ações pagas a funcionários',pct1(k.sbc_mc)+' do valor de mercado ao ano'):''))+
+    li('Desde a máxima de 52 semanas',fr(k.queda52)+(ok(k.beta)?' · beta '+n1(k.beta):''));
+  return `<div class="pan"><div class="pan-t"><b>Painel de analista</b> <span class="mut">· sem veredito: quatro réguas, que podem discordar</span></div>`+
+    (p.leitura?`<div class="pan-l">${esc(p.leitura)}</div>`:'')+
+    `<h4>1 · Expectativa: o que o preço exige</h4>${x1}<h4>2 · Revisão: para onde vai o consenso</h4>${x2}<h4>3 · Ciclo: contra a própria história</h4>${x3}<h4>4 · Risco</h4>${x4}`+
+    `<div class="mut" style="font-size:11px;margin-top:6px">Apoio de análise, não recomendação. Conta feita no notebook${p.lido_em?', com fontes lidas em '+esc(String(p.lido_em).slice(0,10).split('-').reverse().join('/')):''}.</div></div>`;
+}
 function nivelHTML(x,tipo,R){
   const px=x.price, lo=x.baixo, hi=x.alto, auto=x.nivelOrigem==='modelo';
   if(!ok(lo)&&!ok(hi)&&x.nivelRot) return `<span class="nv rot">${esc(x.nivelRot)}</span>`;
   if(!ok(px)||(!ok(lo)&&!ok(hi))) return '<span class="nv rot">sem nível</span>';
   const n=v=>ok(v)?(v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):fX(v)):'—', lim=((R&&R.nivel_perto)||5)/100;
-  const rot=tipo==='pos'?(auto?['pess.','otim.']:['piso','teto']):['compra','caro'];
+  const rot=auto?['pess.','otim.']:['piso','teto'];      // Etapa 24: a régua só existe na posição
   let pos=50;
   if(ok(lo)&&ok(hi)) pos=(px-lo)/(hi-lo)*100; else if(ok(lo)) pos=(px/lo-1)/0.4*100; else pos=100-(hi/px-1)/0.4*100;
   pos=Math.max(0,Math.min(100,pos));
@@ -419,7 +537,7 @@ function calibHTML(m,us){
   const un=k=>k==='mult_ref'?'×':'%';
   const mud=Object.keys(c.proprio||{}).map(k=>`${ROT_PREM[k]||k}: <b>${n(c.proprio[k])}${un(k)}</b> (no layer: ${n((c.do_layer||{})[k])}${un(k)})`);
   if(c.conta) mud.push(`conta: <b>${esc(c.conta)}</b> (no layer: ${esc(c.conta_padrao||'')})`);
-  return `<div class="calib"><b>Valor calibrado</b> (é o que vale nos níveis): faixa de ${us(m.pess)} a ${us(m.otim)}, base <b>${us(m.base)}</b>.`+
+  return `<div class="calib"><b>Valor calibrado</b>: faixa de ${us(m.pess)} a ${us(m.otim)}, base <b>${us(m.base)}</b>.`+
     (pd?`<br><b>Modelo padrão do layer</b>, para comparar: faixa de ${us(pd.pess)} a ${us(pd.otim)}, base <b>${us(pd.base)}</b>.`:'')+
     (mud.length?`<br><span class="mut">O que este papel tem de próprio: ${mud.join('; ')}.</span>`:'')+
     '<br><span class="mut">Para voltar ao padrão do layer, use o Cockpit no notebook.</span></div>';
@@ -432,8 +550,8 @@ function plHTML(m,px){
 }
 function armHTML(a,meu){
   if(!a) return '';
-  return `<div class="arm${a.grave?'':' leve'}"><b>${esc(a.texto)}.</b> ${esc((a.motivos||[]).join('; '))}. `+
-    (meu?'Você tem este papel: o aviso fica aqui no cartão e os sinais da posição não mudam.':'Enquanto durar, a Watchlist não mostra este papel como "na faixa de compra".')+
+  return `<div class="arm${a.grave?'':' leve'}"><b>Trava: ${esc(travaTxt(a))}.</b> ${esc((a.motivos||[]).join('; '))}. `+
+    (meu?'Você tem este papel: o aviso fica aqui no cartão e os sinais da posição não mudam.':'Na Watchlist ele aparece como aviso de risco, com a palavra “trava”.')+
     ' <span class="mut">Condição objetiva, tirada da própria conta do modelo.</span></div>';
 }
 function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cartão da tela principal); aqui só se desenha
@@ -441,15 +559,17 @@ function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cart
   const px=x&&ok(x.price)?x.price:(m&&ok(m.preco)?m.preco:null), us=v=>ok(v)?'US$ '+fX(v):'—';
   const res=x&&x.resData?`Próximo resultado: <b>${dataBr(x.resData)}</b>${x.resOrigem?' ('+esc(x.resOrigem)+')':''}`:'Próximo resultado: sem data';
   const nota=x&&x.note?`<div class="nota" style="margin:0 0 6px">Nota do Mapa: ${esc(x.note)}</div>`:'';
-  if(!m) return `<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>fora do modelo de valor</small></div>${diagHTML(F&&F.diag)}${nota}<div class="emb">Este papel não está nos oito layers do modelo: não há conta nem nível automático. ${res}.</div>${parlaHTML(P)}</div>`;
+  const pn=painelHTML(F&&F.painel), meu=!!d.pos.find(p=>p.tk===tk);
+  if(!m) return `<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>fora do modelo de valor</small></div>${diagHTML(F&&F.diag)}${nota}${pn}<div class="emb">Este papel não está nos oito layers do modelo: não há conta nem nível automático. ${res}.</div>${parlaHTML(P)}</div>`;
   const av=(m.avisos||[]).map(a=>`<span class="flag velho" style="margin:0">${esc(a)}</span>`).join(' ');
   const mg=m.margens||{}, tem=ok(m.base), outroPreco=d.aoVivo&&ok(m.preco)&&ok(px)&&Math.abs(px-m.preco)>0.005;
-  let h=`<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>${esc(m.nome||'')} · ${esc(m.sub||'')} · conta: ${esc(m.tipo||'')}</small>${av}</div>${diagHTML(F.diag)}${nota}`;
+  let h=`<div class="cartao"><div class="cab"><span class="nome">${esc(tk)}</span><small>${esc(m.nome||'')} · ${esc(m.sub||'')} · conta: ${esc(m.tipo||'')}</small>${av}</div>${diagHTML(F.diag)}${nota}${pn}${pn?`<div class="emb">${res}.</div>`:''}`;
+  // Etapa 25: a conta do modelo de valor fica sempre recolhida; não dá mais nível nem sinal
+  h+=`<details class="mdl"><summary>Conta do modelo de valor · referência antiga: não gera mais nível nem sinal</summary>`;
   if(tem){
     const dif=ok(px)?(px/m.base-1)*100:null;
     h+=`<div class="resumo"><div><span class="k">Pessimista</span><span class="v sec">${us(m.pess)}</span></div><div><span class="k">Valor base</span><span class="v">${us(m.base)}</span></div>`+
-       `<div><span class="k">Otimista</span><span class="v sec">${us(m.otim)}</span></div><div><span class="k">Compra até (−${String(mg.compra??'').replace('.',',')}%)</span><span class="v sec">${us(m.compra)}</span></div>`+
-       `<div><span class="k">Caro acima de (+${String(mg.evitar??'').replace('.',',')}%)</span><span class="v sec">${us(m.evitar)}</span></div><div></div>`+
+       `<div><span class="k">Otimista</span><span class="v sec">${us(m.otim)}</span></div>`+
        `<div class="larga"><span class="k">Preço de hoje</span><span class="v sec">${us(px)}${ok(dif)?` <span class="${dif>0?'neg':'pos'}" style="font:600 11.5px -apple-system,sans-serif">${f1(Math.abs(dif))}% ${dif>0?'acima':'abaixo'} do valor base</span>`:''}</span></div></div>`;
     h+=`<div class="emb"><b>O preço ${outroPreco?'do notebook (US$ '+fX(m.preco)+')':'de hoje'} embute:</b> ${m.embute_html||esc(m.embute||'—')}. ${res}.</div>`;
     h+=plHTML(m,px)+armHTML(m.arm,!!d.pos.find(p=>p.tk===tk));
@@ -464,11 +584,12 @@ function cartaoHTML(tk){      // a conta vem pronta do notebook (a mesma do cart
     h+='<h4>O que mais mexe no valor</h4><div class="tor">'+m.tornado.map(([nome,a,z])=>{const x1=Math.min(a,z)/m.base-1,x2=Math.max(a,z)/m.base-1;
       return `<span>${esc(nome)}</span><span class="bar"><i style="left:${e2(x1)}%;width:${Math.max(e2(x2)-e2(x1),0.6)}%"></i><u style="left:50%"></u></span><span class="v">${fP(x1*100)} a ${fP(x2*100)}</span>`;}).join('')+'</div>';
   }
+  h+='</details>';
   h+=`<h4>Saúde da tese · indicadores do trimestre${m.tri?' encerrado em '+dataBr(m.tri):''}</h4><table class="kp"><tbody>${m.kpis_html||'<tr><td class="mut">sem série trimestral</td></tr>'}</tbody></table>`;
   h+=`<h4>Fatos do relatório</h4>${parlaHTML(P)}`;
   if((m.kpi_ia||[]).length) h+=`<details class="pts"><summary>Pontos do sublayer a acompanhar (${m.kpi_ia.length}) · ainda sem leitura registrada</summary><ul>${m.kpi_ia.map(k=>`<li>${esc(k)}${/Evento grave/.test(k)?': nenhum registrado':''}</li>`).join('')}</ul></details>`;
   h+=`<div class="pe">Resultado publicado: <b>${esc(m.fonte_resultado||'—')}</b>${m.ultimo_balanco?', trimestre encerrado em '+dataBr(m.ultimo_balanco):''} · Estimativas: Yahoo${m.tend_fonte?' ('+esc(m.tend_fonte)+', convertida)':''}, lidas em ${dm(m.mercado_em)}${ok(m.juro10)?' · juro de 10 anos: '+f2(m.juro10)+'%':''}${m.proprias?' · com as suas premissas':''} · conta feita no notebook em ${hora(d.geradoEm)}</div>`;
-  h+=`<button class="abre" data-layer="${esc(m.layer)}" data-tk="${esc(tk)}">Abrir a página completa do layer (${esc(m.layerNome||'')}) e testar premissas ▸</button></div>`;
+  h+=`<button class="abre" data-layer="${esc(m.layer)}" data-tk="${esc(tk)}">Abrir a conta do modelo deste layer (${esc(m.layerNome||'')}) ▸</button></div>`;
   return h;
 }
 function linhaHTML(x,tipo,esc_,R,LG){      // esc_: 'p' posições, 'w' watchlist (um papel pode estar aberto numa e fechado na outra)
@@ -476,9 +597,9 @@ function linhaHTML(x,tipo,esc_,R,LG){      // esc_: 'p' posições, 'w' watchlis
   const onde=esc_==='p'?(g?g.nome+(x.sub?' · '+x.sub:''):(x.quantum?'Quantum (Mega Sena)':'Fora do mapa')):(x.name||'');
   let h=`<div class="lin${esc_==='w'&&ok(x.tenho)?' tenho':''}${aberta?' aberta':''}" data-id="${esc(id)}"><div class="l1"><span class="sdot s-${x.cor||'v'}"></span><span class="tk">${esc(x.tk)}</span>${pilula(x)}`+
     `<span class="nm">${esc(onde)}${esc_==='w'&&ok(x.tenho)?` <span class="flag">tenho ${f1(x.tenho)}%</span>`:''}</span><span class="px">${fX(x.price)}</span><span class="dd ${cls(x.dday)}">${fP(x.dday)}</span></div>`;
-  const xn=esc_==='w'&&ok(x.tenho)?{price:x.price,baixo:x.wlBaixo,alto:x.wlAlto,nivelOrigem:'modelo',nivelRot:x.wlRot}
-    :(esc_==='w'&&x.mod&&x.mod.arm?Object.assign({},x,{arm:true}):x);      // Etapa 14: na Watchlist, a mesma régua dos vizinhos de layer
-  h+=`<div class="l2">${x.quantum?'<span class="nv rot">sleeve: só o peso somado avisa</span>':nivelHTML(xn,tipo,R)}${x.quantum?'':pvHTML(x)}</div>`;
+  // Etapa 25: posição e Watchlist mostram a linha do painel de analista. Piso e teto só aparecem quando ele digitou
+  h+=`<div class="l2">${x.quantum?'<span class="nv rot">sleeve: só o peso somado avisa</span>':paLinhaHTML(x)}</div>`;
+  if(esc_==='p'&&!x.quantum&&(ok(x.baixo)||ok(x.alto))) h+=`<div class="l2">${nivelHTML(x,'pos',R)}</div>`;
   if(esc_==='p') h+=`<div class="l3">peso <b>${ok(x.peso)?f1(x.peso)+'%':'—'}</b> · ${fU(x.val)} · G/P <span class="${cls(x.gpp)}">${fP(x.gpp)}</span>${ok(x.res)&&x.res>=0&&!x.quantum?` · resultado ${x.res===0?'hoje':'em '+x.res+(x.res===1?' dia':' dias')}`:''}</div>`;
   h+=motivoHTML(x)+'</div>';
   if(aberta) h+=`<div class="det">${cartaoHTML(x.tk)}</div>`;
@@ -490,7 +611,7 @@ function watchlistHTML(d,LG){
   const grupos=(d.layers||[]).concat(W.some(w=>!w.layerId)?[{id:'fora',nome:'Fora do mapa',classOut:null,classJun:null,peso:null,espera:[],fora:true}]:[]);
   // padrão: com sinal ou na carteira. Demanda é a primeira camada de observação: mostra sempre todos os papéis dela
   const visivel=w=>wlModo==='todos'||wlAbertos.has(idDe(w))||(wlModo==='meus'?ok(w.tenho):(idDe(w)==='demand'||(w.cor&&w.cor!=='v')||ok(w.tenho)));
-  let h='<div class="sec"><h2>Watchlist por layer</h2><div class="dica">toque no papel para abrir a conta · compra e caro em itálico: calculados pelo modelo</div><div class="filtros">'+
+  let h='<div class="sec"><h2>Watchlist por layer</h2><div class="dica">toque no papel para abrir os quatro blocos · na linha: o crescimento que o preço exige depois do consenso, o lucro previsto em 90 dias e o múltiplo de receita contra a própria história · sem rótulo de compra ou caro</div><div class="filtros">'+
     [['sinal','Com sinal ou na carteira'],['meus','Só os que tenho'],['todos',`Todos (${W.length})`]].map(([m,l])=>`<button class="fbtn ${wlModo===m?'on':''}" data-wl="${m}">${l}</button>`).join('')+'</div><div class="lista">';
   const pag=Object.fromEntries(((d.modelo||{}).paginas||[]).map(p=>[p.layer,p]));
   for(const g of grupos){
@@ -500,7 +621,7 @@ function watchlistHTML(d,LG){
     h+=`<div class="grp"><div class="g1"><span class="laychip" style="background:${LAYER_COR[g.id]||'#5B6677'}"></span><b>${esc(g.nome)}</b>`+
        (g.fora?'':(g.classOut!=null?`<span class="cls">CLASS ${g.classOut}${seta}</span>`:'<span class="cls sem">sem nota CLASS</span>'))+'</div>'+
        `<div class="g2">${g.fora?'':`<span>você tem <b${g.cor==='r'?' style="color:var(--red)"':(g.cor==='a'?' style="color:var(--amber)"':'')}>${ok(g.peso)?f1(g.peso):'0,0'}%</b> aqui${g.lim?` · limite ${g.lim[1]}%`:''}</span>`}<span>${linhas.length} ${linhas.length===1?'papel':'papéis'}</span>`+
-       (pag[g.id]&&pag[g.id].v?`<button class="lk" data-layer="${g.id}">modelo e premissas ▸</button>`:'')+
+       (pag[g.id]&&pag[g.id].v?`<button class="lk" data-layer="${g.id}">conta do modelo ▸</button>`:'')+
        (escond>0?`<span class="mais" data-l="${g.id}">mostrar mais ${escond} ▸</span>`:(wlModo!=='todos'&&wlAbertos.has(g.id)?`<span class="mais" data-l="${g.id}">recolher ▾</span>`:''))+'</div></div>';
     for(const w of vis) h+=linhaHTML(w,'wl','w',R,LG);
     if(wlModo!=='meus'||wlAbertos.has(g.id)) for(const e of (g.espera||[]))
@@ -529,10 +650,11 @@ function render(d,aviso){
     `<div class="kpi g"><div class="k">Patrimônio R$</div><div class="v">${fB(d.totBRL)}</div><div class="d">${pos.length} posições + caixa</div></div>`+
     `<div class="kpi t"><div class="k">G/P aberto</div><div class="v ${cls(d.gpTot)}">${d.gpTot>0?'+':''}${fU(d.gpTot)}</div></div>`+
     `<div class="kpi a"><div class="k">Caixa US$</div><div class="v">${fU(d.caixa)}</div><div class="d">${tot?f1(d.caixa/tot*100)+'% da carteira':''}</div></div></div>`;
-  // réguas: vêm prontas do notebook (juro, Fed, PCE, SOX, VIX e as da carteira), com a hora em que foram calculadas
-  const A=d.atencao||[], rg=d.reguas||[], sel=rg.find(r=>r.id===regSel);
+  // Etapa 27: réguas refeitas aqui, com a data de hoje e o preço da tela (antes vinham prontas do notebook e paravam no último envio)
+  const A=d.atencao||[], rg=reguasVivas(d), sel=rg.find(r=>r.id===regSel), rgVivo=!!d.reguasBase;
+  d.reguasTela=rg;
   h+='<div class="card">'+(rg.length?'<div class="reguas">'+rg.map(r=>`<div class="reg s-${r.cor}${r.id===regSel?' on':''}" data-reg="${esc(r.id)}"><span class="k">${esc(r.curto)}</span><span class="v">${esc(r.valor)}</span></div>`).join('')+'</div>'+
-      `<div id="reg-det">${sel?'<b>'+esc(sel.nome)+':</b> '+esc(sel.valor)+' · '+esc(sel.detalhe):'<span class="mut">réguas calculadas no notebook em '+hora(d.geradoEm)+' · toque numa régua para ver o limite</span>'}</div>`:'')+
+      `<div id="reg-det">${sel?'<b>'+esc(sel.nome)+':</b> '+esc(sel.valor)+' · '+esc(sel.detalhe):'<span class="mut">'+(rgVivo?'réguas refeitas agora, com a data de hoje'+(d.aoVivo?' e os preços buscados no celular':'')+' · agenda e PCE do notebook, '+hora(d.geradoEm):'réguas calculadas no notebook em '+hora(d.geradoEm))+' · toque numa régua para ver o limite</span>'}</div>`:'')+
     '<div class="atencao"><span class="lab">Pede atenção na carteira</span>'+
     (A.length?A.map(x=>`<span><span class="sdot s-${x.c}"></span><b>${esc(x.tk)}</b> <span class="motivo">${esc(x.t)}</span></span>`).join(''):'<span class="motivo">nada cruzou os seus limites</span>')+'</div></div>';
   h+='<div class="sec"><h2>Alocação por camada</h2><div class="card"><div class="donutbox"><canvas id="dn"></canvas></div><div class="leg">'+
@@ -540,18 +662,18 @@ function render(d,aviso){
   h+='<div class="sec"><h2>Movimento do dia</h2><div class="card"><div class="chips">'+
     byD.slice(0,3).map(p=>`<div class="chip"><b>${esc(p.tk)}</b><span class="${cls(p.dday)}">${fP(p.dday)}</span></div>`).join('')+
     byD.slice(-3).reverse().map(p=>`<div class="chip"><b>${esc(p.tk)}</b><span class="${cls(p.dday)}">${fP(p.dday)}</span></div>`).join('')+'</div></div></div>';
-  h+='<div class="sec"><h2>Posições</h2><div class="dica">toque no papel para abrir a conta · nível em itálico: calculado pelo modelo</div><div class="lista">'+
+  h+='<div class="sec"><h2>Posições</h2><div class="dica">toque no papel para abrir os quatro blocos · piso e teto só aparecem se você digitar no notebook</div><div class="lista">'+
     pos.map(p=>linhaHTML(p,'pos','p',R,LG)).join('')+'</div></div>';
   h+=watchlistHTML(d,LG);
   if((M.paginas||[]).length){
-    h+='<div class="sec"><h2>Modelo por layer</h2><div class="dica">a conta de cada papel, com as premissas para testar</div><div id="mod-layers">'+
+    h+='<div class="sec"><h2>Conta do modelo por layer</h2><div class="dica">referência antiga, para consulta · não gera mais nível nem sinal</div><div id="mod-layers">'+
       M.paginas.map(p=>`<button data-layer="${esc(p.layer)}" style="border-left-color:${LAYER_COR[p.layer]||'#5B6677'}"${p.v?'':' disabled'}><b>${esc(p.nome)} ▸</b><span>${p.papeis} ${p.papeis===1?'papel':'papéis'} · ${p.proprias?'<span class="meu">suas premissas</span>':'premissas padrão'}</span></button>`).join('')+'</div>'+
       `<div class="dica" style="margin-top:8px">Fontes do modelo lidas em ${hora(M.lidoEm)} · ${M.papeis??'—'} papéis, ${M.comValor??'—'} com valor${ok(M.juro10)?' · juro de 10 anos '+f2(M.juro10)+'%':''}. Para reler as fontes, use o Cockpit no notebook.</div></div>`;
   }
   h+='<button class="sair" id="sair">Esquecer a senha neste aparelho</button>';
   const root=document.getElementById('root'); root.innerHTML=h;
   document.getElementById('upd').textContent=d.aoVivo
-    ?'preços buscados no celular às '+hora(d.precosEm)+' · níveis e réguas do notebook, '+hora(d.geradoEm)
+    ?'preços buscados no celular às '+hora(d.precosEm)+' · painel e agenda do notebook, '+hora(d.geradoEm)
     :'preços de '+hora(d.precosEm)+' · enviado do notebook em '+hora(d.geradoEm);
   const b=document.getElementById('btn-upd'); b.hidden=false; b.onclick=atualizar;
   document.getElementById('sair').onclick=()=>{try{localStorage.removeItem(KEY_STORE);}catch(_){} location.reload();};
