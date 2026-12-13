@@ -190,15 +190,65 @@ let chartAlloc = null;
 
 async function ensureChartJS() {
   if (window.Chart) return true;
-  const localHost = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
-  const src = localHost ? '../vendor/chart.umd.js' : 'https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js';
   return new Promise(res => {
     const s = document.createElement('script');
-    s.src = src;
+    s.src = './chart.umd.js';
     s.onload = () => res(true);
     s.onerror = () => res(false);
     document.head.appendChild(s);
   });
+}
+
+function idbOpenKeyStore() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('sem IndexedDB'));
+    const req = indexedDB.open('cl_carbon_keystore_v2', 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('keys')) req.result.createObjectStore('keys'); };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+async function saveCryptoKey(sal, keyObj) {
+  try {
+    const db = await idbOpenKeyStore();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('keys', 'readwrite');
+      tx.objectStore('keys').put({ sal, key: keyObj }, KEY_NS);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+    db.close();
+  } catch (_) {}
+}
+
+async function loadCryptoKey(expectedSal) {
+  try {
+    const db = await idbOpenKeyStore();
+    const rec = await new Promise((res, rej) => {
+      const tx = db.transaction('keys', 'readonly');
+      const g = tx.objectStore('keys').get(KEY_NS);
+      g.onsuccess = () => res(g.result || null);
+      g.onerror = () => rej(g.error);
+    });
+    db.close();
+    if (rec && rec.sal === expectedSal && rec.key) return rec.key;
+  } catch (_) {}
+  return null;
+}
+
+async function clearStoredKey() {
+  try { localStorage.removeItem(KEY_NS); } catch (_) {}
+  try {
+    const db = await idbOpenKeyStore();
+    await new Promise(res => {
+      const tx = db.transaction('keys', 'readwrite');
+      tx.objectStore('keys').delete(KEY_NS);
+      tx.oncomplete = () => res();
+      tx.onerror = () => res();
+    });
+    db.close();
+  } catch (_) {}
 }
 
 async function gunzipBytes(bytes) {
@@ -219,7 +269,7 @@ async function deriveKeyFromPass(pass, salB64, iter) {
     { name: 'PBKDF2', salt: un64(salB64), iterations: iter, hash: 'SHA-256' },
     baseKey,
     { name: 'AES-GCM', length: 256 },
-    true,
+    false,
     ['decrypt']
   );
 }
@@ -295,6 +345,43 @@ function recomputeAll() {
   const tcAll = d.techCompact || {};
   const tcByTk = tcAll.byTk || {};
   const sentMap = d.sentinelaPorTk || {};
+  const todayIso = new Date().toISOString().slice(0, 10);
+  let soxLive = (tcAll.sox || []).slice();
+  if (q['.SOX'] && ok(q['.SOX'].last) && q['.SOX'].last > 0 && window.CarbonTechnical) {
+    soxLive = window.CarbonTechnical.applyLiveQuoteToBars(soxLive, q['.SOX'], todayIso);
+  }
+
+  const computeLiveTec = (tk, evObj) => {
+    const tc = tcByTk[tk] || {};
+    const cq = q[tk];
+    if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical && Array.isArray(tc.d) && tc.d.length) {
+      const barsD = window.CarbonTechnical.applyLiveQuoteToBars(tc.d, cq, todayIso);
+      const barsW = (Array.isArray(tc.w) && tc.w.length)
+        ? window.CarbonTechnical.applyLiveQuoteToBars(tc.w, cq, todayIso)
+        : null;
+      const pre200 = ok(tc.s200) ? Number(((tc.s200 + cq.last) / 200).toFixed(4)) : null;
+      const pre50 = ok(tc.s50) ? Number(((tc.s50 + cq.last) / 50).toFixed(4)) : null;
+      const prof = window.CarbonTechnical.computeTechnicalProfile(barsD, soxLive, {
+        preco: evObj ? evObj.preco : cq.last,
+        p15: evObj ? evObj.p15 : null,
+        p50: evObj ? evObj.p50 : null,
+        p85: evObj ? evObj.p85 : null,
+        valorJusto: evObj ? evObj.valorJusto : null,
+        tetoRealizar: evObj ? evObj.tetoRealizar : null,
+        zonaCompra: evObj ? evObj.zonaCompra : null,
+        species: evObj ? evObj.species : null,
+        veredito: evObj ? evObj.veredito : null,
+        ultResultadoIso: tc.resIso || '',
+        precomputedSma200: pre200,
+        precomputedSma50: pre50,
+        weeklyBars: barsW,
+        crossState: (tc.r || {}).crossState,
+        crossEvento: (tc.r || {}).crossEvento,
+      });
+      return { ...(tc.r || {}), ...prof };
+    }
+    return { ...(tc.r || {}) };
+  };
 
   // Recalcular posições
   let equity = 0, gpTot = 0, custoTot = 0;
@@ -317,16 +404,7 @@ function recomputeAll() {
     p.layerId = p.quantum ? 'quantum' : (ev ? ev.layer : 'fora');
 
     const tc = tcByTk[p.tk] || {};
-    const tec = { ...(tc.r || {}) };
-    if (cq && ok(cq.last) && cq.last > 0) {
-      tec.close = cq.last;
-      if (ok(tc.s200)) { tec.sma200 = Number(((tc.s200 + cq.last) / 200).toFixed(2)); tec.vsSma200Pct = Number(((cq.last / tec.sma200 - 1) * 100).toFixed(2)); }
-      if (ok(tc.s50)) { tec.sma50 = Number(((tc.s50 + cq.last) / 50).toFixed(2)); tec.vsSma50Pct = Number(((cq.last / tec.sma50 - 1) * 100).toFixed(2)); }
-      if (tec.travaArmada && ok(tec.chandelierStop)) {
-        tec.travaRompida = cq.last < tec.chandelierStop && (!ok(tec.sma50) || cq.last < tec.sma50) && (!ev || (ev.veredito !== 'COMPRA ASSIMÉTRICA' && (!ok(ev.valorJusto) || cq.last >= ev.valorJusto * 0.90)));
-      }
-    }
-    p.tecnico = tec;
+    p.tecnico = computeLiveTec(p.tk, ev);
     p.valHist = tc.vh || null;
     p.sentinela = sentMap[p.tk] || null;
 
@@ -343,7 +421,11 @@ function recomputeAll() {
       p.vereditoPosicao = 'SLEEVE QUANTUM';
       p.motivoPosicao = 'peso somado 3%–4%';
     } else if (p.carbon && p.carbon.status === 'OK') {
-      const act = window.CarbonEngine.evaluatePositionAction(p.carbon, { peso: (p.peso || 0) / 100, pesoMax: p.pesoLim[1] / 100 });
+      const act = window.CarbonEngine.evaluatePositionAction(p.carbon, {
+        peso: (p.peso || 0) / 100,
+        pesoMax: p.pesoLim[1] / 100,
+        estagio: (p.tecnico || {}).estagio,
+      });
       p.vereditoPosicao = act.acao;
       p.motivoPosicao = act.motivo;
     } else {
@@ -354,50 +436,68 @@ function recomputeAll() {
   }
   d.pos.sort((a, b) => (b.val || 0) - (a.val || 0));
 
-  // Layers & alocação
+  // Layers & alocação (inclui fatia "Fora do mapa" alinhada ao desktop)
   const grupos = [], agg = {};
   for (const L of d.layerMeta) {
     const valL = d.pos.filter(x => x.layerId === L.id).reduce((s, x) => s + (x.val || 0), 0);
     const pesoL = totUS > 0 ? (valL / totUS) * 100 : 0;
     const lim = (R.layer_por_id || {})[L.id] || R.layer;
     agg[L.id] = { id: L.id, nome: L.nome, cor: LAYER_COR[L.id], val: valL, peso: pesoL };
-    grupos.push({ ...L, val: valL, peso: pesoL, lim });
+    grupos.push({ ...L, val: valL, peso: pesoL, lim, cor: null });
   }
   const valQ = d.pos.filter(x => x.quantum).reduce((s, x) => s + (x.val || 0), 0);
-  if (valQ > 0) agg.quantum = { id: 'quantum', nome: 'Quantum', cor: LAYER_COR.quantum, val: valQ, peso: totUS ? (valQ / totUS) * 100 : 0 };
+  if (valQ > 0) agg.quantum = { id: 'quantum', nome: 'Quantum (Mega Sena)', cor: LAYER_COR.quantum, val: valQ, peso: totUS ? (valQ / totUS) * 100 : 0 };
+  const valFora = d.pos.filter(x => !x.quantum && x.layerId === 'fora').reduce((s, x) => s + (x.val || 0), 0);
+  if (valFora > 0) agg.fora = { id: 'fora', nome: 'Fora do mapa', cor: LAYER_COR.fora, val: valFora, peso: totUS ? (valFora / totUS) * 100 : 0 };
   agg.caixa = { id: 'caixa', nome: 'Caixa USD', cor: LAYER_COR.caixa, val: d.caixa || 0, peso: totUS ? ((d.caixa || 0) / totUS) * 100 : 0 };
   const alloc = Object.values(agg).sort((a, b) => b.val - a.val);
 
-  // 9 Réguas vivas no relógio do aparelho
+  // 9 Réguas vivas no relógio do aparelho (alinhado ao desktop)
   const ORDEM_COR = ['r', 'a', 'o', 'z', 'v'];
   const piorCor = arr => ORDEM_COR.find(c => arr.includes(c)) || 'v';
   const corLim = (v, lim, mp=true) => v == null ? 'v' : (mp ? (v >= lim[1] ? 'r' : (v >= lim[0] ? 'a' : 'v')) : (v <= lim[1] ? 'r' : (v <= lim[0] ? 'a' : 'v')));
+  for (const g of grupos) g.cor = corLim(g.peso, g.lim);
   const reguas = [];
   const pb = (ok(juro10) && ok(mb.juroRef30)) ? Math.round((juro10 - mb.juroRef30) * 100) : null;
   const corJuro = piorCor([corLim(juro10, R.juro.nivel), pb != null ? corLim(pb, R.juro.pb30) : 'v']);
-  reguas.push({ id:'juro', nome:'Juro 10 anos', curto:'Juro 10a', valor: ok(juro10) ? br(juro10,2)+'%'+(pb!=null?` · ${pb>0?'+':''}${pb}pb`:'') : '—', cor: corJuro, detalhe:'nível vs '+br(R.juro.nivel[0],2)+'% / '+br(R.juro.nivel[1],2)+'%' });
+  reguas.push({ id:'juro', nome:'Juro 10 anos', curto:'Juro 10a', valor: ok(juro10) ? br(juro10,2)+'%'+(pb!=null?` · ${pb>0?'+':''}${pb} pb`:'') : '—', cor: corJuro, detalhe:`amarelo ${br(R.juro.nivel[0],2)}% / vermelho ${br(R.juro.nivel[1],2)}% · 30d +${R.juro.pb30[0]}/+${R.juro.pb30[1]} pb` });
 
-  const agItens = Object.fromEntries(((d.agendaMacro || {}).itens || []).map(x => [x.id, x]));
+  const agObj = d.agendaMacro || {};
+  const idadeAg = agObj.atualizado_em ? -daysBetweenISO(agObj.atualizado_em) : null;
+  const velhaAg = idadeAg != null && R.velho && idadeAg > R.velho.agenda;
+  const agItens = Object.fromEntries((agObj.itens || []).map(x => [x.id, x]));
   const fed = agItens.fed || {}, pce = agItens.pce_nucleo || {};
   const dfed = daysBetweenISO(fed.proxima_reuniao), dpce = daysBetweenISO(pce.proxima_divulgacao);
-  reguas.push({ id:'fed', nome:'Fed (FOMC)', curto:'Fed', valor: dfed == null ? '—' : (dfed < 0 ? 'atualizar' : (dfed + ' d')), cor: dfed == null || dfed < 0 ? 'z' : corLim(dfed, R.fed, false), detalhe: fed.proxima_reuniao ? 'reunião ' + fmtData(fed.proxima_reuniao) : 'sem data' });
-  reguas.push({ id:'pce', nome:'PCE núcleo', curto:'PCE', valor: ok(pce.valor) ? br(pce.valor)+'%' : '—', cor: (dpce != null && dpce < 0) ? 'z' : corLim(pce.valor, R.pce), detalhe: pce.proxima_divulgacao ? 'próximo ' + fmtData(pce.proxima_divulgacao) : 'em 12m' });
+  reguas.push({
+    id:'fed', nome:'Fed', curto:'Fed',
+    valor: dfed == null ? '—' : ((velhaAg || dfed < 0) ? 'atualizar' : `${dfed} dia${dfed === 1 ? '' : 's'}`),
+    cor: (dfed == null || velhaAg || dfed < 0) ? 'z' : corLim(dfed, R.fed, false),
+    detalhe: (velhaAg || (dfed != null && dfed < 0)) ? 'agenda vencida' : (fed.proxima_reuniao ? 'reunião ' + fmtData(fed.proxima_reuniao) : 'sem data'),
+  });
+  reguas.push({
+    id:'pce', nome:'PCE núcleo', curto:'PCE',
+    valor: !ok(pce.valor) ? '—' : ((velhaAg || (dpce != null && dpce < 0)) ? 'atualizar' : br(pce.valor) + '%'),
+    cor: (!ok(pce.valor) || velhaAg || (dpce != null && dpce < 0)) ? 'z' : corLim(pce.valor, R.pce),
+    detalhe: !ok(pce.valor) ? 'sem dado' : ((velhaAg || (dpce != null && dpce < 0)) ? 'divulgação anterior expirada' : (pce.proxima_divulgacao ? 'em 12m · próximo ' + fmtData(pce.proxima_divulgacao) : 'em 12m')),
+  });
 
   const soxQ = (ok(sox) && ok(soxMax52) && soxMax52 > 0) ? Math.min(0, (sox / soxMax52 - 1) * 100) : null;
-  reguas.push({ id:'sox', nome:'SOX', curto:'SOX', valor: soxQ != null ? Math.trunc(soxQ)+'%' : '—', cor: soxQ == null ? 'z' : corLim(soxQ, R.queda, false), detalhe: 'queda desde a máxima 52s' });
-  reguas.push({ id:'vix', nome:'VIX', curto:'VIX', valor: ok(vix) ? br(vix) : '—', cor: vix == null ? 'z' : corLim(vix, R.vix), detalhe: 'volatilidade implícita' });
+  reguas.push({ id:'sox', nome:'Semicondutores (SOX)', curto:'SOX', valor: soxQ != null ? Math.trunc(soxQ)+'%' : '—', cor: soxQ == null ? 'z' : corLim(soxQ, R.queda, false), detalhe: 'queda da máxima de 52 sem.' });
+  reguas.push({ id:'vix', nome:'VIX', curto:'VIX', valor: ok(vix) ? br(vix) : '—', cor: vix == null ? 'z' : corLim(vix, R.vix), detalhe: 'volatilidade implícita S&P' });
 
-  const topP = d.pos.filter(x => ok(x.peso)).sort((a,b) => (b.peso/b.pesoLim[1]) - (a.peso/a.pesoLim[1]))[0];
+  const comPesoP = d.pos.filter(x => ok(x.peso));
+  const topP = comPesoP.sort((a,b) => (ORDEM_COR.indexOf(corLim(a.peso, a.pesoLim)) - ORDEM_COR.indexOf(corLim(b.peso, b.pesoLim))) || ((b.peso/b.pesoLim[1]) - (a.peso/a.pesoLim[1])))[0];
   reguas.push({ id:'posicao', nome:'Posição mais apertada', curto:'Posição', valor: topP ? `${topP.tk} ${br(topP.peso)}%` : '—', cor: topP ? corLim(topP.peso, topP.pesoLim) : 'z', detalhe: topP ? `limite ${topP.pesoLim[0]}% / ${topP.pesoLim[1]}%` : '' });
-  const topL = grupos.filter(g => g.peso > 0).sort((a,b) => (b.peso/b.lim[1]) - (a.peso/a.lim[1]))[0];
-  reguas.push({ id:'layer', nome:'Layer mais apertado', curto:'Layer', valor: topL ? `${topL.nome} ${br(topL.peso)}%` : '—', cor: topL ? corLim(topL.peso, topL.lim) : 'z', detalhe: topL ? `limite ${topL.lim[0]}% / ${topL.lim[1]}%` : '' });
+  const topL = grupos.filter(g => g.peso > 0).sort((a,b) => (ORDEM_COR.indexOf(a.cor) - ORDEM_COR.indexOf(b.cor)) || ((b.peso/b.lim[1]) - (a.peso/a.lim[1])))[0];
+  reguas.push({ id:'layer', nome:'Layer mais apertado', curto:'Layer', valor: topL ? `${topL.nome} ${br(topL.peso)}%` : '—', cor: topL ? topL.cor : 'z', detalhe: topL ? `limite do layer: ${topL.lim[0]}% / ${topL.lim[1]}%` : '' });
 
   const caixaPct = totUS > 0 ? ((d.caixa || 0) / totUS) * 100 : null;
   const cxCor = caixaPct == null ? 'z' : ((caixaPct < R.caixa.fora[0] || caixaPct > R.caixa.fora[1]) ? 'r' : ((caixaPct < R.caixa.faixa[0] || caixaPct > R.caixa.faixa[1]) ? 'a' : 'v'));
-  reguas.push({ id:'caixa', nome:'Caixa', curto:'Caixa', valor: caixaPct != null ? br(caixaPct)+'%' : '—', cor: cxCor, detalhe: `faixa ${R.caixa.faixa[0]}%–${R.caixa.faixa[1]}%` });
+  reguas.push({ id:'caixa', nome:'Caixa', curto:'Caixa', valor: caixaPct != null ? br(caixaPct)+'%' : '—', cor: cxCor, detalhe: `faixa ideal ${R.caixa.faixa[0]}% a ${R.caixa.faixa[1]}%` });
 
-  const futRes = d.pos.filter(x => !x.quantum && ok(x.resDias) && x.resDias >= 0).sort((a,b) => a.resDias - b.resDias)[0];
-  reguas.push({ id:'resultado', nome:'Próximo balanço', curto:'Resultado', valor: futRes ? (futRes.resDias === 0 ? `${futRes.tk} hoje` : `${futRes.tk} em ${futRes.resDias} d`) : '—', cor: futRes ? corLim(futRes.resDias, R.resultado, false) : 'z', detalhe: futRes ? fmtData(futRes.resData) : 'sem data futura' });
+  const allRes = d.pos.filter(x => !x.quantum && ok(x.resDias));
+  const futRes = allRes.filter(x => x.resDias >= 0).sort((a,b) => a.resDias - b.resDias)[0];
+  reguas.push({ id:'resultado', nome:'Próximo balanço', curto:'Resultado', valor: futRes ? (futRes.resDias === 0 ? `${futRes.tk} hoje` : `${futRes.tk} em ${futRes.resDias} d`) : (allRes.length ? 'atualizar' : '—'), cor: futRes ? corLim(futRes.resDias, R.resultado, false) : 'z', detalhe: futRes ? `divulgação ${fmtData(futRes.resData)}` : (allRes.length ? 'datas anteriores expiradas' : 'sem datas futuras') });
 
   const atencao = [];
   for (const x of d.pos) {
@@ -423,13 +523,7 @@ function recomputeAll() {
     const raw = rawByTk[ev.tk] || {};
     const pInfo = posMap[ev.tk];
     const tc = tcByTk[ev.tk] || {};
-    const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : { ...(tc.r || {}) };
-    if (!pInfo && q[ev.tk] && ok(q[ev.tk].last)) {
-      const lx = q[ev.tk].last;
-      tec.close = lx;
-      if (ok(tc.s200)) { tec.sma200 = Number(((tc.s200 + lx) / 200).toFixed(2)); tec.vsSma200Pct = Number(((lx / tec.sma200 - 1) * 100).toFixed(2)); }
-      if (ok(tc.s50)) { tec.sma50 = Number(((tc.s50 + lx) / 50).toFixed(2)); tec.vsSma50Pct = Number(((lx / tec.sma50 - 1) * 100).toFixed(2)); }
-    }
+    const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev);
     return {
       ...ev,
       notaMapa: raw.nota_mapa || '',
@@ -998,9 +1092,10 @@ async function atualizarAoVivo() {
   const btn = document.getElementById('btn-upd');
   btn.disabled = true; btn.textContent = '↻ Buscando…';
   try {
+    // Lista pública fixa para CNBC (nunca expõe tickers exclusivos da carteira privada)
     const tks = new Set(['US10Y', '.SOX', '.VIX', 'BRL=']);
-    for (const p of RAW_FEED.pos) tks.add(p.tk);
     for (const grp of RAW_FEED.layers) for (const p of grp.papeis) tks.add(p.tk);
+    for (const tkE of (RAW_FEED.publicExtraTickers || [])) tks.add(tkE);
     quotesOverride = await fetchLiveQuotes(Array.from(tks));
     aoVivo = true;
     recomputeAll();
@@ -1012,7 +1107,7 @@ async function atualizarAoVivo() {
   }
 }
 
-document.getElementById('root').addEventListener('click', e => {
+document.getElementById('root').addEventListener('click', async e => {
   const mtf = e.target.closest('[data-mrx-tf]'); if (mtf) { mrxTf = mtf.dataset.mrxTf; return renderApp(); }
   if (e.target.id === 'btn-quad-tog') { mobQuadOpen = !mobQuadOpen; return renderApp(); }
   const mj = e.target.closest('[data-mob-jump]');
@@ -1034,7 +1129,7 @@ document.getElementById('root').addEventListener('click', e => {
   const wf = t.closest('[data-wf]'); if (wf) { wlFilter = wf.dataset.wf; openGroups.clear(); return renderApp(); }
   const og = t.closest('[data-og]'); if (og) { const id = og.dataset.og; if (openGroups.has(id)) openGroups.delete(id); else openGroups.add(id); return renderApp(); }
   const op = t.closest('[data-open]'); if (op && !t.closest('.det')) { const k = op.dataset.open; if (abertos.has(k)) abertos.delete(k); else abertos.add(k); return renderApp(); }
-  if (t.id === 'btn-sair') { localStorage.removeItem(KEY_NS); location.reload(); }
+  if (t.id === 'btn-sair') { await clearStoredKey(); location.reload(); }
 });
 
 function renderLock(errMsg) {
@@ -1043,7 +1138,7 @@ function renderLock(errMsg) {
     <p>Digite sua senha para decifrar a carteira e rodar o motor probabilístico localmente neste aparelho.</p>
     <form id="lock-form">
       <input type="password" id="inp-pass" placeholder="Senha" autocomplete="current-password" required>
-      <label><input type="checkbox" id="chk-rem" checked> Lembrar chave neste aparelho</label>
+      <label><input type="checkbox" id="chk-rem"> Lembrar chave protegida neste aparelho</label>
       <button type="submit" id="btn-unlock">Abrir Cockpit Carbon</button>
     </form>
     ${errMsg ? `<div class="err-box">${esc(errMsg)}</div>` : ''}
@@ -1058,8 +1153,9 @@ function renderLock(errMsg) {
       AES_KEY = await deriveKeyFromPass(pass, ENC.sal, ENC.iter);
       RAW_FEED = await tryDecryptWithKey(AES_KEY);
       if (rem) {
-        const jwk = await crypto.subtle.exportKey('jwk', AES_KEY);
-        localStorage.setItem(KEY_NS, JSON.stringify({ sal: ENC.sal, jwk }));
+        await saveCryptoKey(ENC.sal, AES_KEY);
+      } else {
+        await clearStoredKey();
       }
       await ensureChartJS();
       recomputeAll();
@@ -1072,22 +1168,21 @@ function renderLock(errMsg) {
 
 (async () => {
   try {
+    // Remover eventuais chaves antigas exportáveis de localStorage
+    try { localStorage.removeItem(KEY_NS); } catch (_) {}
     const r = await fetch('./carbon_feed.enc.json', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ENC = await r.json();
-    const saved = localStorage.getItem(KEY_NS);
-    if (saved) {
+    const savedKey = await loadCryptoKey(ENC.sal);
+    if (savedKey) {
       try {
-        const obj = JSON.parse(saved);
-        if (obj.sal === ENC.sal && obj.jwk) {
-          AES_KEY = await crypto.subtle.importKey('jwk', obj.jwk, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
-          RAW_FEED = await tryDecryptWithKey(AES_KEY);
-          await ensureChartJS();
-          recomputeAll();
-          renderApp();
-          return;
-        }
-      } catch (_) { localStorage.removeItem(KEY_NS); }
+        AES_KEY = savedKey;
+        RAW_FEED = await tryDecryptWithKey(AES_KEY);
+        await ensureChartJS();
+        recomputeAll();
+        renderApp();
+        return;
+      } catch (_) { await clearStoredKey(); }
     }
     renderLock();
   } catch (e) {

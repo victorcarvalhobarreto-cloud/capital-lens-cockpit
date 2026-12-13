@@ -32,23 +32,23 @@
       DATACENTER_REIT: 0.65,
       FRONTIER_OPTIONALITY: 0.12 // usado em exp(-beta * (juro - 4.0)) para EV/Sales de ativos
     },
-    // Desensibilização histórica ZIRP em Software (EV/Sales passado ajustado para 4.0%)
-    softwareHistRateSens: 0.18,
+    // Desensibilização histórica ZIRP em Software (EV/Sales passado ajustado para 4.0%, unificado com beta 0.16)
+    softwareHistRateSens: 0.16,
     // Multiplicadores de quantis centrados [P15, P85] sobre sigma combinado em log-retorno
     // (calibrados em walk-forward 2018-2025 e mantidos centrados sem viés de sobrevivência)
     q15: {
-      COMPOUNDER: -1.364,
-      CYCLICAL: -1.483,
-      HIGH_SBC_SOFTWARE: -1.332,
-      DATACENTER_REIT: -1.564,
-      FRONTIER_OPTIONALITY: -1.395
+      COMPOUNDER: -1.381,
+      CYCLICAL: -1.48,
+      HIGH_SBC_SOFTWARE: -1.39,
+      DATACENTER_REIT: -1.555,
+      FRONTIER_OPTIONALITY: -1.388
     },
     q85: {
-      COMPOUNDER: 1.176,
-      CYCLICAL: 1.523,
-      HIGH_SBC_SOFTWARE: 1.291,
-      DATACENTER_REIT: 1.091,
-      FRONTIER_OPTIONALITY: 1.301
+      COMPOUNDER: 1.164,
+      CYCLICAL: 1.521,
+      HIGH_SBC_SOFTWARE: 1.206,
+      DATACENTER_REIT: 1.084,
+      FRONTIER_OPTIONALITY: 1.296
     },
     sigmaFloorE: {
       COMPOUNDER: 0.13,
@@ -293,22 +293,16 @@
     return null;
   }
 
-  function scaleTrendRec(val, isUsdBal, fx, mc, rec12USD) {
+  function scaleTrendRec(val, isUsdBal, fx, rec12USD) {
     if (!isNum(val) || val <= 0) return null;
     if (isUsdBal) return val;
     if (fx == null) return null;
     // Nos arquivos Yahoo/Piloto, tend.*.rec para empresas moeda != USD (TWD, KRW, EUR, JPY, CAD)
-    // vem na moeda de relatório. Checagem de segurança caso algum campo futuro venha em USD:
+    // vem na moeda de relatório. Checagem puramente por escala fundamental (invariante ao preço):
     if (rec12USD && rec12USD > 0) {
       const ratioRaw = Math.abs(Math.log(val / rec12USD));
       const ratioFx = Math.abs(Math.log((val * fx) / rec12USD));
       return ratioFx <= ratioRaw ? val * fx : val;
-    }
-    if (mc && mc > 0) {
-      const psRaw = mc / val;
-      const psFx = mc / (val * fx);
-      // Se em FX dá múltiplo P/S entre 0.08 e 80 e raw ficaria distorcido, aplica fx
-      if (psRaw < 0.08 && psFx >= 0.08 && psFx <= 120) return val * fx;
     }
     return val * fx;
   }
@@ -316,9 +310,11 @@
   function extractCleanMetrics(p, hojeMs, op) {
     op = op || {};
     const preco = isNum(p.preco) && p.preco > 0 ? p.preco : null;
-    const acoesM = (isNum(p.valor_mercado) && p.valor_mercado > 0 && preco)
-      ? (p.valor_mercado / preco)
-      : (isNum(p.acoes) && p.acoes > 0 ? p.acoes : null);
+    const acoesM = (isNum(p.acoes_adr) && p.acoes_adr > 0)
+      ? p.acoes_adr
+      : ((isNum(p.valor_mercado) && p.valor_mercado > 0 && preco)
+        ? (p.valor_mercado / preco)
+        : (isNum(p.acoes) && p.acoes > 0 ? p.acoes : null));
     const mc = preco && acoesM ? preco * acoesM : (isNum(p.valor_mercado) ? p.valor_mercado : null);
 
     const isUsdBal = !p.moeda_balanco || p.moeda_balanco === (p.moeda || 'USD');
@@ -399,34 +395,63 @@
     }
 
     const tend = p.tend || {};
-    const t0 = tend['0y'] || {};
-    const t1 = tend['+1y'] || {};
+    const t0Raw = tend['0y'] || {};
+    const t1Raw = tend['+1y'] || {};
+    const t0 = Object.assign({}, t0Raw);
+    const t1 = Object.assign({}, t1Raw);
     const hasConsensus = Boolean((t1 && isNum(t1.n) && t1.n > 0) || op.isForesightB);
 
-    // Fallback de rec12USD para papéis só-Yahoo sem série de receita trimestral (ex: TSM, ASML, DLR, NBIS)
-    const t0RecUSD = scaleTrendRec(t0.rec, isUsdBal, fx, mc, rec12USD);
-    const t1RecUSD = scaleTrendRec(t1.rec, isUsdBal, fx, mc, rec12USD);
-    const t1RecLoUSD = scaleTrendRec(t1.rec_lo, isUsdBal, fx, mc, rec12USD);
-    const t1RecHiUSD = scaleTrendRec(t1.rec_hi, isUsdBal, fx, mc, rec12USD);
-    let recEst = false;
-    if (rec12USD == null && t0RecUSD != null) {
-      const revg0 = isNum(t0.revg) ? clamp(t0.revg, -0.5, 4.0) : (isNum(p.cresc_receita_aa) ? clamp(p.cresc_receita_aa, -0.5, 4.0) : 0.15);
-      rec12USD = t0RecUSD / Math.pow(1 + revg0, 0.5);
-      recEst = true;
-    }
-
-    // Margem bruta e operacional atual
-    let grossMargin = isNum(p.margem_bruta) ? p.margem_bruta : (qGp && rec12USD > 0 ? qGp.v / rec12USD : null);
-    let opMargin = isNum(p.margem_oper) ? p.margem_oper : (ebit12USD != null && rec12USD > 0 ? ebit12USD / rec12USD : null);
-    if (opMargin == null && grossMargin != null) {
-      opMargin = Math.max(-0.5, grossMargin - 0.18);
-    }
-
-    // Normalização de calendário para próximos 12m (NTM)
+    // Normalização de calendário antes do fallback de receita (usa tau0 real do ano fiscal corrente)
     const fim0Ms = parseDateMs(t0.fim);
     const tau0 = fim0Ms != null ? clamp((fim0Ms - hojeMs) / YEAR_MS, 0, 1.5) : 0.5;
     const w0 = clamp(tau0, 0, 1);
     const w1 = 1 - w0;
+
+    // Fallback de rec12USD para papéis só-Yahoo sem série de receita trimestral (ex: TSM, ASML, DLR, SKHY, ANT)
+    const t0RecUSD = scaleTrendRec(t0.rec, isUsdBal, fx, rec12USD);
+    const t1RecUSD = scaleTrendRec(t1.rec, isUsdBal, fx, rec12USD);
+    const t1RecLoUSD = scaleTrendRec(t1.rec_lo, isUsdBal, fx, rec12USD);
+    const t1RecHiUSD = scaleTrendRec(t1.rec_hi, isUsdBal, fx, rec12USD);
+    let recEst = false;
+    if (rec12USD == null && t0RecUSD != null) {
+      const revg0 = isNum(t0.revg) ? clamp(t0.revg, -0.45, 4.0) : (isNum(p.cresc_receita_aa) ? clamp(p.cresc_receita_aa, -0.45, 4.0) : 0.15);
+      rec12USD = t0RecUSD / Math.pow(1 + revg0, clamp(tau0, 0.0, 1.0));
+      recEst = true;
+    }
+
+    // Margem bruta e operacional atual + trava de coerência contábil EBIT <= 0.85 * Receita (ex: SKHY fim de ano fiscal)
+    let grossMargin = isNum(p.margem_bruta) ? p.margem_bruta : (qGp && rec12USD > 0 ? qGp.v / rec12USD : null);
+    let opMargin = isNum(p.margem_oper) ? p.margem_oper : (ebit12USD != null && rec12USD > 0 ? ebit12USD / rec12USD : null);
+    if (ebit12USD != null && rec12USD != null && ebit12USD > 0.85 * rec12USD) {
+      const omRef = (isNum(p.margem_oper) && p.margem_oper > 0.05) ? clamp(p.margem_oper, 0.15, 0.70) : 0.45;
+      rec12USD = ebit12USD / omRef;
+      opMargin = ebit12USD / rec12USD;
+    } else if (ebit12USD == null && isNum(p.margem_oper) && rec12USD != null) {
+      ebit12USD = p.margem_oper * rec12USD;
+    }
+    if (opMargin == null && grossMargin != null) {
+      opMargin = Math.max(-0.5, grossMargin - 0.18);
+    }
+
+    // Correção automática para dupla listagem canadense cujo consenso EPS no Yahoo vem em moeda do balanço (ex: CCJ CAD)
+    let lpaReal12Raw = (p.lpa_real_12m && isNum(p.lpa_real_12m.lpa)) ? p.lpa_real_12m.lpa : (isNum(p.lucro_12m) ? p.lucro_12m : null);
+    const epsInBalCurrency = Boolean(
+      !isUsdBal &&
+      fx != null &&
+      Math.abs(fx - 1.0) > 0.12 &&
+      isNum(p.lucro_12m) && p.lucro_12m > 0 &&
+      p.lpa_real_12m && isNum(p.lpa_real_12m.lpa) && p.lpa_real_12m.lpa > 0 &&
+      (Math.abs((p.lpa_real_12m.lpa * fx) / p.lucro_12m - 1) + 0.10 < Math.abs(p.lpa_real_12m.lpa / p.lucro_12m - 1)) &&
+      isNum(t0.eps) && t0RecUSD > 0 && acoesM > 0 &&
+      ((t0.eps * acoesM) / t0RecUSD) > Math.max(0.12, (opMargin || 0.20) * 1.20)
+    );
+    if (epsInBalCurrency) {
+      for (const k of ['eps', 'lo', 'hi', 'eps90']) {
+        if (isNum(t0[k])) t0[k] = t0[k] * fx;
+        if (isNum(t1[k])) t1[k] = t1[k] * fx;
+      }
+      if (isNum(lpaReal12Raw)) lpaReal12Raw = lpaReal12Raw * fx;
+    }
 
     let eps_ntm = null;
     if (isNum(t0.eps) && isNum(t1.eps)) {
@@ -498,7 +523,7 @@
 
     // Base contábil limpa para Variant A (sem consenso futuro): NOPAT_12m = EBIT_12m * 0.79
     const nopat12PerShare = (ebit12USD != null && ebit12USD > 0 && acoesM > 0) ? (ebit12USD * 0.79) / acoesM : null;
-    const lpaReal12 = (p.lpa_real_12m && isNum(p.lpa_real_12m.lpa)) ? p.lpa_real_12m.lpa : (isNum(p.lucro_12m) ? p.lucro_12m : null);
+    const lpaReal12 = lpaReal12Raw;
 
     // Geração operacional e FCF limpo de SBC
     const fcfExSbc12USD = fcl12USD != null ? fcl12USD - (sbc12USD || 0) : null;
@@ -668,25 +693,18 @@
       return null;
     }
 
-    // Drift de revisão de consenso de 90d
-    const driftFactor = m.rev90 != null ? (1 + 0.25 * m.rev90) : 1.0;
+    // Drift moderado de revisão 90d (sem duplicar no carry do cone)
+    const driftFactor = m.rev90 != null ? (1 + 0.15 * m.rev90) : 1.0;
 
-    // Amortecedor de margem de pico quando o sublayer está acima do percentil 85 de EV/Sales
+    // Amortecedor de margem de pico estritamente fundamental (100% invariante ao preço)
     let marginHaircut = 1.0;
-    const subPct = subStats.evSalesPct;
     const recScale = m.rec_ntm || m.rec12USD || 0;
-    if (!isFin && subPct != null && subPct >= params.peakPctThreshold) {
-      if (h.moHistMed != null && m.opMargin != null && m.opMargin > h.moHistMed + 0.04) {
-        marginHaircut = clamp(1 - 0.25 * ((m.opMargin - h.moHistMed) / Math.max(0.08, m.opMargin)), 0.72, 1.0);
-      } else if (normLayer(p.layer) === 'compute' && (p.grupo === 'chips' || p.grupo === 'fab') && recScale > 0 && m.acoesM > 0) {
-        const netMarginCons = (eBase * m.acoesM) / recScale;
-        if (netMarginCons > 0.48) {
-          marginHaircut = 0.80;
-        }
-      }
+    if (!isFin && h.moHistMed != null && h.nLag >= 4 && m.opMargin != null && m.opMargin > h.moHistMed + 0.08) {
+      marginHaircut = clamp(1 - 0.22 * ((m.opMargin - (h.moHistMed + 0.08)) / Math.max(0.10, m.opMargin)), 0.82, 1.0);
     }
 
-    const stepYears = m.hasConsensus ? 0.50 : 1.0;
+    // eps_ntm já projeta os próximos 12 meses; não aplica (1+g)^0.5 em cima do NTM
+    const stepYears = m.hasConsensus ? 0.0 : 1.0;
     const eFwd12 = Math.max(0.01, eBase * Math.pow(1 + clamp(gUsed, -0.25, 0.42), stepYears) * driftFactor * marginHaircut);
 
     // 2. Múltiplo Empírico a 4.0% (Blend Bayesiano 70% histórico defasado / 30% par setorial)
@@ -881,18 +899,19 @@
     const gmBonus = m.grossMargin != null ? clamp((m.grossMargin - 0.72) * 8.0, -1.5, 2.0) : 0;
 
     // Curva cross-sectional EV/Forward Sales a US10Y = 4.0% ancorada na Rule of 40 Limpa
-    // r40=0.20 -> ~4.8x; r40=0.40 -> ~9.8x; r40=0.60 -> ~15.8x; r40=0.80+ -> ~21x (teto racional)
-    const curveEvS4 = clamp(2.0 + Math.max(0, r40Clean) * 20.0 + Math.max(0, r40Clean - 0.35) * 14.0 + gmBonus, 2.2, 26.0);
+    // Com softCap26 monotônico acima de 26x para manter inversão exata na Expectativa Implícita
+    const softCap26 = (x) => x <= 26.0 ? Math.max(2.2, x) : 26.0 + 0.25 * (x - 26.0);
+    const curveEvS4 = softCap26(1.75 + Math.max(0, r40Clean) * 18.5 + Math.max(0, r40Clean - 0.35) * 12.5 + gmBonus);
 
     let m0 = curveEvS4;
     let wHist = 0;
     if (h.evSalesHist4 != null && h.nLag >= 4) {
       wHist = 0.55 * (h.nLag / (h.nLag + 4)); // 55% histórico dessensibilizado do ZIRP, 45% curva Rule of 40 limpa
-      m0 = clamp(wHist * h.evSalesHist4 + (1 - wHist) * curveEvS4, 2.2, 26.0);
+      m0 = softCap26(wHist * h.evSalesHist4 + (1 - wHist) * curveEvS4);
     }
 
-    // Ajuste de revisão 90d sobre o múltiplo justo de crescimento
-    const revAdj = m.rev90 != null ? (1 + 0.35 * m.rev90) : 1.0;
+    // Ajuste moderado de revisão 90d sobre o múltiplo justo de crescimento
+    const revAdj = m.rev90 != null ? (1 + 0.20 * m.rev90) : 1.0;
 
     // Ajuste ÚNICO para juro10 atual
     const evSTarget = m0 * revAdj * Math.exp(-params.beta.HIGH_SBC_SOFTWARE * (juro10 - params.juroNeutro));
@@ -1109,14 +1128,16 @@
       const evMkt = Math.max(0.05 * core.recFwd, preco * m.acoesM - (core.netCash || 0));
       const evSImpl = evMkt / core.recFwd;
       const rateFactor = (core.revAdj || 1) * Math.exp(-params.beta.HIGH_SBC_SOFTWARE * (juro10 - params.juroNeutro));
-      const m0Impl = evSImpl / Math.max(0.1, rateFactor);
+      const invSoftCap26 = (y) => y <= 26.0 ? y : 26.0 + (y - 26.0) / 0.25;
+      const m0Impl = invSoftCap26(evSImpl / Math.max(0.1, rateFactor));
       const wH = core.wHist || 0;
-      const curveNeeded = (wH > 0 && core.evSalesHist4 != null)
+      const curveCapNeeded = (wH > 0 && core.evSalesHist4 != null)
         ? (m0Impl - wH * core.evSalesHist4) / Math.max(0.20, 1 - wH)
         : m0Impl;
-      const rhs = curveNeeded - 2.0 - (core.gmBonus || 0);
-      const r40Raw = rhs <= 7.0 ? (rhs / 20.0) : (0.35 + (rhs - 7.0) / 34.0);
-      const r40Impl = clamp(r40Raw, -0.30, 1.50);
+      const curveNeeded = invSoftCap26(curveCapNeeded);
+      const rhs = curveNeeded - 1.75 - (core.gmBonus || 0);
+      const r40Raw = rhs <= 6.475 ? (rhs / 18.5) : (0.35 + (rhs - 6.475) / 31.0);
+      const r40Impl = clamp(r40Raw, -0.50, 2.50);
       const resumoCurto = `Exige Rule40 limpa ${(r40Impl * 100).toFixed(0)}% (atual ${(core.r40Clean * 100).toFixed(0)}% · EV/S ${evSImpl.toFixed(1)}×)`;
       const fraseCompleta = `A US$ ${preco.toFixed(2)} (EV/Receita Fwd de ${evSImpl.toFixed(1)}× vs ${core.multTarget.toFixed(1)}× justo), o preço exige Regra dos 40 limpa pós-SBC de ${(r40Impl * 100).toFixed(1)}%, contra ${(core.r40Clean * 100).toFixed(1)}% atuais (crescimento ${fmtSignPct(core.gSust, 0)} + margem FCF pós-SBC ${fmtSignPct(core.fcfExSbcMargin, 0)}).`;
       return {
@@ -1153,15 +1174,16 @@
     // FRONTIER_OPTIONALITY
     if (core.isPreRev) {
       const cxMult = preco / Math.max(0.05, core.cashPerShare);
+      const cxMod = core.valorJusto / Math.max(0.05, core.cashPerShare);
       const rwTxt = core.runwayQuarters >= 36 ? '>36' : core.runwayQuarters.toFixed(0);
       const rwDec = core.runwayQuarters >= 36 ? '>36' : core.runwayQuarters.toFixed(1);
       return {
         metrica: 'Múltiplo sobre caixa',
         valorImplicito: cxMult,
-        valorModelo: 1.5,
+        valorModelo: cxMod,
         tom,
-        resumoCurto: `Opção a ${cxMult.toFixed(1)}× caixa/ação (runway ${rwTxt} tris)`,
-        fraseCompleta: `A US$ ${preco.toFixed(2)}, negocia a ${cxMult.toFixed(1)}× o caixa bruto por ação (US$ ${core.cashPerShare.toFixed(2)}/ação) — precificada como opção comercial pura com runway de ${rwDec} trimestres e score ${core.survivalScore}/100.`
+        resumoCurto: `Opção a ${cxMult.toFixed(1)}× caixa/ação (justo ${cxMod.toFixed(1)}× · runway ${rwTxt} tris)`,
+        fraseCompleta: `A US$ ${preco.toFixed(2)}, negocia a ${cxMult.toFixed(1)}× o caixa bruto por ação (US$ ${core.cashPerShare.toFixed(2)}/ação, justo ${cxMod.toFixed(1)}×) — precificada como opção comercial pura com runway de ${rwDec} trimestres e score ${core.survivalScore}/100.`
       };
     }
 
@@ -1199,10 +1221,10 @@
   function evaluateUniverse(opts) {
     const layers = opts.layers || []; // [{ layerId, papeis: [...] }]
     const juro10 = isNum(opts.juro10) ? opts.juro10 : 4.5;
-    const hojeMs = isNum(opts.hojeMs) ? opts.hojeMs : Date.now();
+    const cutoffDate = opts.cutoffDate || new Date(isNum(opts.hojeMs) ? opts.hojeMs : Date.now()).toISOString().slice(0, 10);
+    const hojeMs = isNum(opts.hojeMs) ? opts.hojeMs : (opts.cutoffDate ? Date.parse(opts.cutoffDate + 'T16:00:00Z') : Date.now());
     const historyByTicker = opts.historyByTicker || {};
     const yieldByDate = opts.yieldByDate || {};
-    const cutoffDate = opts.cutoffDate || new Date(hojeMs).toISOString().slice(0, 10);
     const params = Object.assign({}, DEFAULT_PARAMS, opts.params || {});
     const isForesightB = Boolean(opts.isForesightB);
     const useEmpiricalBands = opts.useEmpiricalBands !== false; // default true; walk-forward pode passar q15/q85 por chamada
@@ -1290,15 +1312,15 @@
       const pvJusto = preco / valorJusto;
       const upsideValorJusto = valorJusto / preco - 1;
 
-      // Cone probabilístico de preço esperado em 12 meses (Ornstein-Uhlenbeck + carry fundamental)
+      // Cone probabilístico de preço esperado em 12 meses (Ornstein-Uhlenbeck + carry fundamental sem duplicar rev90)
       const lambda12 = (params.lambda12m && params.lambda12m[species]) || 0.32;
       let carryRate;
       if (species === 'DATACENTER_REIT') {
         const gRevReit = clamp(m.g_rev_cons != null ? m.g_rev_cons : m.g_rev_hist, -0.05, 0.25);
-        carryRate = clamp(0.04 + 0.60 * gRevReit, 0.02, 0.12) + 0.15 * (m.rev90 || 0);
+        carryRate = clamp(0.04 + 0.60 * gRevReit, 0.02, 0.12);
       } else {
         const gSust = core.gSust != null ? core.gSust : clamp(m.g_rev_cons != null ? m.g_rev_cons : m.g_rev_hist, -0.15, 0.35);
-        carryRate = clamp(0.04 + 0.45 * clamp(gSust, -0.15, 0.35), -0.04, 0.18) + 0.25 * (m.rev90 || 0);
+        carryRate = clamp(0.04 + 0.45 * clamp(gSust, -0.15, 0.35), -0.04, 0.18);
       }
       const logP50_12m = Math.log(preco) + lambda12 * Math.log(valorJusto / preco) + Math.log(Math.max(0.50, 1 + carryRate));
       const p50 = Math.max(0.10, Math.exp(logP50_12m));
@@ -1311,8 +1333,9 @@
       const downsideP15 = preco / p15 - 1;
       const lossToP15 = 1 - p15 / preco;
 
-      // Índice de Assimetria = potencial até P85 / risco até P15 (piso de denominador 4% para evitar explosão quando preço <= P15)
-      const denom = Math.max(0.04 * preco, preco - p15);
+      // Índice de Assimetria = potencial até P85 / risco até P15 (piso estrutural evita picos irreais >15x perto do P15)
+      const structuralFloor = Math.max(0.12 * preco, 0.35 * Math.max(0, p50 - p15));
+      const denom = Math.max(structuralFloor, preco - p15);
       const assimetria = (p85 - preco) / denom;
 
       // Zonas operacionais ancoradas em valorJusto e teto combinado
@@ -1481,8 +1504,15 @@
     const peso = isNum(pos.peso) ? pos.peso : 0;
     const pesoMax = isNum(pos.pesoMax) ? pos.pesoMax : 0.20;
     const revCollapse = ev.rev90 != null && ev.rev90 < -0.10;
+    const hasDeterioration = Boolean(
+      ev.trapMotivo ||
+      revCollapse ||
+      (ev.rev90 != null && ev.rev90 < -0.02) ||
+      pos.estagio === 'ESTAGIO_4' ||
+      ev.pvJusto > 0.95
+    );
 
-    if (ev.trapMotivo || ev.preco < ev.p15 || revCollapse) {
+    if (ev.trapMotivo || revCollapse || (ev.preco < ev.p15 && hasDeterioration)) {
       return {
         acao: 'REVISAR TESE',
         pisoRevisao: ev.p15,
@@ -1490,7 +1520,7 @@
         valorJusto: ev.valorJusto,
         p50_12m: ev.p50,
         tetoRealizar: ev.tetoRealizar,
-        motivo: ev.trapMotivo || (ev.preco < ev.p15 ? 'preço rompeu o piso probabilístico P15' : 'revisão negativa > 10%')
+        motivo: ev.trapMotivo || (revCollapse ? `revisão 90d de ${(ev.rev90 * 100).toFixed(1)}%` : 'preço abaixo do P15 com sinal de deterioração')
       };
     }
 
@@ -1507,6 +1537,7 @@
     }
 
     if (ev.veredito === 'COMPRA ASSIMÉTRICA' && peso < pesoMax * 0.90) {
+      const belowP15 = ev.preco < ev.p15;
       return {
         acao: 'ACUMULAR',
         pisoRevisao: ev.p15,
@@ -1514,7 +1545,9 @@
         valorJusto: ev.valorJusto,
         p50_12m: ev.p50,
         tetoRealizar: ev.tetoRealizar,
-        motivo: `assimetria ${ev.assimetria.toFixed(2)}× abaixo da zona de compra`
+        motivo: belowP15
+          ? `desconto abaixo do P15 com fundamento intacto (assimetria ${ev.assimetria.toFixed(2)}×, P/VJ ${ev.pvJusto.toFixed(2)}×)`
+          : `assimetria ${ev.assimetria.toFixed(2)}× com P/VJ ${ev.pvJusto.toFixed(2)}×`
       };
     }
 

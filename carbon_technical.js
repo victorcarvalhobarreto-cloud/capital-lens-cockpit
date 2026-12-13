@@ -407,8 +407,8 @@
     const ov = computeSeriesOverlays(bars, soxDailyBars, ctx.ultResultadoIso);
     const lastBar = bars[n - 1];
     const close = lastBar[4];
-    const sma50 = ov.sma50[n - 1];
-    const sma200 = ov.sma200[n - 1];
+    const sma50 = isNum(ov.sma50[n - 1]) ? ov.sma50[n - 1] : (isNum(ctx.precomputedSma50) ? ctx.precomputedSma50 : null);
+    const sma200 = isNum(ov.sma200[n - 1]) ? ov.sma200[n - 1] : (isNum(ctx.precomputedSma200) ? ctx.precomputedSma200 : null);
     const ema21 = ov.ema21[n - 1];
     const atr20 = ov.atr[n - 1];
     const atrPct = isNum(atr20) && close > 0 ? Number(((atr20 / close) * 100).toFixed(2)) : null;
@@ -417,8 +417,10 @@
     const vsSma200Pct = isNum(sma200) && sma200 > 0 ? Number((((close / sma200) - 1) * 100).toFixed(2)) : null;
 
     // Golden Cross / Death Cross detection
-    let crossState = n < 200 ? 'HIST_CURTO' : (sma50 > sma200 ? 'BULL_ALIGNED' : 'BEAR_ALIGNED');
-    let crossEvento = null;
+    let crossState = (!isNum(sma50) || !isNum(sma200))
+      ? (ctx.crossState || 'HIST_CURTO')
+      : (sma50 > sma200 ? 'BULL_ALIGNED' : 'BEAR_ALIGNED');
+    let crossEvento = ctx.crossEvento || null;
     if (n >= 205) {
       const scanFrom = Math.max(200, n - 45);
       for (let i = n - 1; i >= scanFrom; i--) {
@@ -443,12 +445,9 @@
     for (let i = Math.max(0, n - 252); i < n; i++) if (bars[i][2] > peak52w) peak52w = bars[i][2];
     const chandelierStop = isNum(atr20) && peak60 > 0 ? Number((peak60 - 3.0 * atr20).toFixed(2)) : null;
 
-    const teto = ctx.tetoRealizar, p85 = ctx.p85, vj = ctx.valorJusto;
-    const travaArmada = Boolean(
-      (isNum(teto) && teto > 0 && peak60 >= teto * 0.97) ||
-      (isNum(p85) && p85 > 0 && peak60 >= p85 * 0.95) ||
-      (isNum(vj) && vj > 0 && peak60 >= vj * 1.30)
-    );
+    const vj = ctx.valorJusto;
+    // Arma Chandelier exclusivamente por euforia fundamental independente do preço de hoje
+    const travaArmada = Boolean(isNum(vj) && vj > 0 && peak60 >= vj * 1.22);
     const travaRompida = Boolean(
       travaArmada &&
       isNum(chandelierStop) &&
@@ -513,8 +512,10 @@
       }
     }
 
-    // Weekly Stan Weinstein Stage (1..4)
-    const weekly = aggregateBars(bars, '1W');
+    // Weekly Stan Weinstein Stage (1..4) — usa weeklyBars se fornecido (ex.: Mobile compacto)
+    const weekly = (Array.isArray(ctx.weeklyBars) && ctx.weeklyBars.length)
+      ? normalizeBars(ctx.weeklyBars)
+      : aggregateBars(bars, '1W');
     const wN = weekly.length;
     const wCloses = weekly.map(b => b[4]);
     const sma30wArr = rollingSmaSeries(wCloses, 30);
