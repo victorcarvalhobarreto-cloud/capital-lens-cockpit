@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B1F3A">
+<title>Cockpit Carbon · Mobile</title>
+<style>
+:root{
+  --navy:#0B1F3A;--navy2:#16325C;--ink:#1A2A44;--gold:#C8A24B;--gold-dk:#94742E;
+  --teal:#2C7A7B;--gray:#5B6677;--rule:#D0D7E3;--bg:#F4F1EA;--card:#FFFFFF;
+  --pos:#1D7A68;--neg:#B03A37;--amber:#C9831C;--azul:#2366A8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.hdr{background:var(--navy);color:#fff;padding:13px 14px 11px;border-bottom:2px solid var(--gold);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.kick{font:700 9.5px/1 -apple-system,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.ttl{font:700 18px/1.15 Georgia,serif;margin-top:3px}
+.clks{font-size:10.5px;color:#C4CFE1;margin-top:4px;line-height:1.35}
+.clks .warn{color:#FFE0A3;font-weight:600}
+.btn-upd{flex:none;background:var(--gold);color:var(--navy);border:0;border-radius:16px;padding:7px 11px;font:700 11.5px -apple-system,sans-serif;cursor:pointer}
+.btn-upd:disabled{opacity:.65}
+.btn-upd[hidden],.btn-priv-m[hidden]{display:none}
+.hdr-act-m{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.btn-priv-m{background:rgba(255,255,255,.1);color:#DCE5F3;border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:4px 9px;font:600 10.5px -apple-system,sans-serif;cursor:pointer}
+.btn-priv-m.on{background:rgba(200,162,75,.22);color:#FFE7AD;border-color:var(--gold)}
+.wrap{max-width:640px;margin:0 auto;padding:10px 10px 36px}
+.lock{max-width:360px;margin:32px auto;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:18px}
+.lock h2{margin:0 0 6px;font:700 17px Georgia,serif;color:var(--navy)}
+.lock p{font-size:12px;color:var(--gray);margin:0 0 12px}
+.lock input[type=password]{width:100%;padding:10px;border:1px solid var(--rule);border-radius:4px;font-size:15px}
+.lock label{display:flex;gap:8px;align-items:center;font-size:12px;margin:10px 0}
+.lock button{width:100%;background:var(--navy);color:#fff;border:0;border-radius:4px;padding:11px;font:600 13.5px -apple-system,sans-serif;cursor:pointer}
+.err-box{color:var(--neg);font-size:12px;margin-top:8px}
+.banner{background:#FFF8EB;border:1px solid var(--amber);border-left:4px solid var(--amber);border-radius:4px;padding:8px 10px;margin-bottom:10px;font-size:11.5px}
+.banner.test{background:#F3EEF9;border-color:#7857AC;border-left-color:#7857AC;color:#39255C}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kpi{background:#fff;border:1px solid var(--rule);border-top:3px solid var(--navy);border-radius:4px;padding:9px 10px}
+.kpi.g{border-top-color:var(--gold)}.kpi.t{border-top-color:var(--teal)}.kpi.a{border-top-color:var(--amber)}
+.kpi .k{font:700 9.5px/1 -apple-system,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}
+.kpi .v{font:700 17px/1.2 Georgia,serif;color:var(--navy);margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:10.5px;color:var(--gray);margin-top:2px;font-variant-numeric:tabular-nums}
+.card{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:10px;margin-bottom:10px}
+.reguas{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.reg{border:1px solid var(--rule);border-left:4px solid #AEB7C4;border-radius:4px;padding:5px 6px;background:#fff;min-width:0;cursor:pointer}
+.reg .k{display:block;font:600 9.5px/1.1 -apple-system,sans-serif;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg .v{display:block;font:700 11.5px/1.2 Georgia,serif;color:var(--navy);margin-top:2px;overflow-wrap:anywhere}
+.reg.s-v{border-left-color:var(--pos)}.reg.s-a{border-left-color:var(--amber);background:#FFFBF2}
+.reg.s-r{border-left-color:var(--neg);background:#FDF4F3}.reg.s-o{border-left-color:var(--azul);background:#F2F7FC}
+.reg.s-z{background:#F5F7FA}.reg.s-z .v{color:var(--gray);font:600 10.5px -apple-system,sans-serif;font-style:italic}
+.reg.on{outline:2px solid var(--navy)}
+.reg-det{font-size:11px;color:#3A4759;margin-top:7px;min-height:14px}
+.at-box{margin-top:8px;padding-top:7px;border-top:1px dashed var(--rule);font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.at-box .lab{flex-basis:100%;font:700 9.5px/1 -apple-system,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--navy)}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#A5AFBD}
+.sdot.s-v{background:var(--pos)}.sdot.s-a{background:var(--amber)}.sdot.s-r{background:var(--neg)}.sdot.s-o{background:var(--azul)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-bottom:10px}
+.tbtn{border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:4px;padding:6px 2px;font:600 10px/1.15 -apple-system,sans-serif;text-align:center;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.lista{background:#fff;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-bottom:10px}
+.row{padding:9px 10px;border-bottom:1px solid #ECE7DC;cursor:pointer}
+.row.tenho{background:#FCF9F1}.row.aberta{background:#EDF2F9}
+.r1{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.r1-l{display:flex;align-items:baseline;gap:5px;min-width:0;flex:1}
+.tk{font:700 14px Georgia,serif;color:var(--navy)}
+.nm{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px{font:700 13px -apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vrd{display:inline-block;font:700 9px/1.1 -apple-system,sans-serif;padding:3px 6px;border-radius:3px;white-space:nowrap}
+.vrd.buy{background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6}
+.vrd.neu{background:#EDF1F7;color:#2E3C52;border:1px solid #C8D2E0}
+.vrd.str{background:#FFF3DC;color:#875308;border:1px solid #EBC783}
+.vrd.trp{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
+.vrd.esp{background:#F0ECF8;color:#523680;border:1px solid #C9B8E6}
+.vrd.qnt{background:#F8EAF1;color:#7A2B53;border:1px solid #DFA9C4}
+.r2{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;font-variant-numeric:tabular-nums}
+.cone{flex:1;min-width:0}
+.cbar{position:relative;height:7px;background:#E5E9F0;border-radius:4px}
+.crng{position:absolute;top:1px;height:5px;background:#B7CBE3;border-radius:3px}
+.cvj{position:absolute;top:0;width:2px;height:7px;background:var(--navy)}
+.cpx{position:absolute;top:-2px;width:5px;height:11px;border-radius:2px;background:var(--gold-dk);border:1px solid #fff;margin-left:-2.5px}
+.clbl{display:flex;justify-content:space-between;font-size:9.5px;color:var(--gray);margin-top:1px}
+.r3{margin-top:4px;font-size:11px;color:var(--gray);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.pos-c{color:var(--pos);font-weight:600}.neg-c{color:var(--neg);font-weight:600}
+.det{background:#F7FAFD;border-bottom:2px solid var(--navy2);padding:10px;font-size:11.5px}
+.expl{background:#F4F1EA;border-left:3px solid var(--gold);padding:5px 8px;margin-bottom:7px;font-size:11px}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:2.5px 0;border-bottom:1px dashed #E9EDF4}
+.kv .k{color:var(--gray)}.kv .v{font-weight:600;color:var(--navy);text-align:right}
+.grp-hd{padding:8px 10px;background:#EEF2F7;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px}
+.filtros{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.fbtn{border:1px solid var(--rule);background:#fff;border-radius:12px;padding:4px 9px;font:600 11px -apple-system,sans-serif}
+.fbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.donut-box{position:relative;height:180px}
+.leg{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:8px;font-size:11px}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.imp-box{padding:6px 8px;border-radius:4px;font-size:11px;margin-bottom:6px;border-left:3px solid var(--navy2);background:#F3F5F9}
+.imp-box.desconto{background:#E8F6F2;border-left-color:var(--pos);color:#0F4C3F}
+.imp-box.exigente{background:#FFF8EA;border-left-color:var(--amber);color:#6B4406}
+.imp-box.extremo{background:#FDF0F0;border-left-color:var(--neg);color:#751D1A}
+.imp-1l{font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-1l.desconto{color:var(--pos)}.imp-1l.neutro{color:var(--gray)}.imp-1l.exigente{color:#9E620A}.imp-1l.extremo{color:var(--neg)}
+.radar-m{margin-top:7px;padding-top:7px;border-top:1px dashed var(--rule);font-size:11px}
+.radar-m .chip{display:inline-block;background:#F6F8FC;border:1px solid #CBD5E1;border-radius:3px;padding:2px 5px;margin:2px 3px 0 0;font-size:10.5px}
+.sair{background:none;border:0;color:var(--gray);text-decoration:underline;font-size:11.5px;padding:6px 0;margin-top:8px;cursor:pointer}
+.mom-b{display:inline-block;font:600 9.5px/1.1 -apple-system,sans-serif;padding:2px 5px;border-radius:3px;margin-top:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mom-verde{background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6}
+.mom-azul{background:#E8F1FA;color:#1D528A;border:1px solid #B7D2EE}
+.mom-amarelo{background:#FFF4DE;color:#875308;border:1px solid #EBC783}
+.mom-alerta{background:#FFF0DA;color:#9A4D06;border:1px solid #E5AA5C}
+.mom-vermelho{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
+.mom-neutro{background:#EDF1F7;color:#475569;border:1px solid #CBD5E1}
+.tese-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC;margin-left:3px;vertical-align:middle}
+.fato-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#EEF2FF;color:#2E4A9E;border:1px solid #C3CEF7;margin-left:3px;vertical-align:middle}
+.mrx-card{background:#0D1522;color:#E2E8F0;border:1px solid #1E293B;border-radius:6px;padding:8px;margin-bottom:8px}
+.mrx-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px}
+.mrx-tf{border:1px solid #334155;background:#162235;color:#CBD5E1;border-radius:4px;padding:3px 8px;font:600 10.5px -apple-system,sans-serif;cursor:pointer}
+.mrx-tf.on{background:#C8A24B;color:#0B1F3A;border-color:#C8A24B}
+.mrx-ban{background:#162235;border-left:3px solid #22C55E;padding:4px 6px;border-radius:3px;font-size:10.5px;color:#D1FAE5;margin-bottom:5px}
+.mrx-ban.warn{border-left-color:#F59E0B;color:#FEF3C7;background:#261E14}
+.mrx-cv{width:100%;height:290px;display:block}
+.sent-item{border-bottom:1px dashed #E2E8F0;padding:4px 0;font-size:10.5px}
+.sent-item:last-child{border-bottom:0}
+.sent-item a{color:var(--azul);text-decoration:none;font-weight:600}
+.quad-m-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.quad-m-hd select{border:1px solid var(--rule);border-radius:4px;padding:3px 6px;font:600 11px -apple-system,sans-serif;background:#fff;color:var(--ink);max-width:135px}
+.quad-m-box{position:relative;width:100%;height:225px}
+#mobQuadCv{width:100%;height:100%;display:block;touch-action:manipulation}
+.quad-m-sel{margin-top:6px;padding:6px 8px;background:#F4F7FC;border:1px solid #C8D4E6;border-radius:4px;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.quad-m-leg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:5px;font-size:9.5px;color:var(--gray)}
+.quad-m-leg span{display:inline-flex;align-items:center;gap:3px}
+.quad-m-leg i{width:7px;height:7px;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="kick">Cockpit Carbon · Mobile Vivo</div>
+    <div class="ttl">Carteira AI Infra</div>
+    <div class="clks" id="clks">—</div>
+  </div>
+  <div class="hdr-act-m">
+    <button class="btn-upd" id="btn-upd" hidden>↻ Atualizar</button>
+    <button class="btn-priv-m" id="btn-priv-m" hidden>Ocultar US$</button>
+  </div>
+</div>
+
+<div class="wrap" id="root">
+  <div class="card">Carregando cofre cifrado…</div>
+</div>
+
+<script src="./carbon_engine.js"></script>
+<script src="./carbon_technical.js"></script>
+<script>
+const KEY_NS = 'cl_carbon_key_v1';
+const CNBC = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&symbols=';
+const LAYER_COR = {demand:'#0B1F3A',memory:'#C8A24B',physical:'#2C7A7B',networking:'#3E6E8E',storage:'#D08F2C',compute:'#16325C',software:'#7D7A32',financing:'#6E5291',quantum:'#A8567E',fora:'#8A93A0',caixa:'#BFC9D9'};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ok = n => typeof n === 'number' && Number.isFinite(n);
+const fU = (n, d=0) => ok(n) ? 'US$ ' + n.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d}) : '—';
+const fB = n => ok(n) ? 'R$ ' + n.toLocaleString('pt-BR', {maximumFractionDigits:0}) : '—';
+const fP = (n, d=1) => ok(n) ? (n > 0 ? '+' : '') + n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}) + '%' : '—';
+const fX = (n, d=2) => ok(n) ? n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}) + '×' : '—';
+const f1 = n => ok(n) ? n.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}) : '—';
+const br = (n, d=1) => n.toFixed(d).replace('.', ',');
+const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const fmtHora = iso => iso ? new Date(iso).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+const fmtData = iso => {
+  if (iso == null || iso === '') return '—';
+  let s = String(iso);
+  if (/^\d{9,13}$/.test(s)) {
+    const n = Number(s);
+    s = new Date(n < 1e11 ? n * 1000 : n).toISOString().slice(0, 10);
+  }
+  return s.length >= 10 ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : s;
+};
+const parseNum = s => { const v = parseFloat(String(s ?? '').replace(/[,%+]/g, '')); return Number.isFinite(v) ? v : null; };
+
+let ENC = null, AES_KEY = null, RAW_FEED = null, LIVE = null;
+let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilter = 'oport', mrxTf = '1D';
+let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
+let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadSelTk = null, mobQuadPts = [];
+let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
+const maskU = s => hideVals ? 'US$ ••••••' : s;
+const maskB = s => hideVals ? 'R$ ••••••' : s;
+const maskP = s => hideVals ? '•••%' : s;
+const abertos = new Set(), openGroups = new Set();
+let chartAlloc = null;
+
+async function ensureChartJS() {
+  if (window.Chart) return true;
+  const localHost = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
+  const src = localHost ? '../vendor/chart.umd.js' : 'https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js';
+  return new Promise(res => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => res(true);
+    s.onerror = () => res(false);
+    document.head.appendChild(s);
+  });
+}
+
+async function gunzipBytes(bytes) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Navegador sem DecompressionStream (gzip)');
+  }
+  const ds = new DecompressionStream('gzip');
+  const writer = ds.writable.getWriter();
+  writer.write(bytes);
+  writer.close();
+  const ab = await new Response(ds.readable).arrayBuffer();
+  return new TextDecoder().decode(ab);
+}
+
+async function deriveKeyFromPass(pass, salB64, iter) {
+  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: un64(salB64), iterations: iter, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['decrypt']
+  );
+}
+
+async function tryDecryptWithKey(key) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(ENC.iv) }, key, un64(ENC.dados));
+  const txt = ENC.gz ? await gunzipBytes(new Uint8Array(pt)) : new TextDecoder().decode(pt);
+  return JSON.parse(txt);
+}
+
+function daysBetweenISO(iso) {
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return null;
+  const h = new Date();
+  const todayUtc = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate());
+  const targetUtc = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return Math.round((targetUtc - todayUtc) / 86400000);
+}
+
+function vrdBadge(v) {
+  if (!v) return '<span class="vrd neu">—</span>';
+  if (v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR') return `<span class="vrd buy">${esc(v)}</span>`;
+  if (v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE') return `<span class="vrd trp">${esc(v)}</span>`;
+  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL') return `<span class="vrd str">${esc(v)}</span>`;
+  if (v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
+  if (v === 'SLEEVE QUANTUM') return `<span class="vrd qnt">${esc(v)}</span>`;
+  return `<span class="vrd neu">${esc(v)}</span>`;
+}
+
+function recomputeAll() {
+  const d = JSON.parse(JSON.stringify(RAW_FEED));
+  const R = d.regras || {};
+  const mb = d.mercadoBase || {};
+  const q = quotesOverride || {};
+
+  // Atualizar mercado vivo se buscado
+  const juro10 = (q['US10Y'] && ok(q['US10Y'].last)) ? q['US10Y'].last : mb.juro10;
+  const sox = (q['.SOX'] && ok(q['.SOX'].last)) ? q['.SOX'].last : mb.sox;
+  const soxMax52 = (q['.SOX'] && ok(q['.SOX'].max52)) ? q['.SOX'].max52 : mb.soxMax52;
+  const vix = (q['.VIX'] && ok(q['.VIX'].last)) ? q['.VIX'].last : mb.vix;
+  const cambio = (q['BRL='] && ok(q['BRL='].last)) ? q['BRL='].last : d.cambio;
+
+  // Aplicar cotações aos layers antes de chamar CarbonEngine no aparelho
+  for (const grp of d.layers) {
+    for (const p of grp.papeis) {
+      const cq = q[p.tk];
+      if (cq && ok(cq.last) && cq.last > 0) {
+        p.preco = cq.last;
+        const acoesEff = p.acoes_adr || p.acoes;
+        if (ok(acoesEff) && acoesEff > 0) p.valor_mercado = acoesEff * cq.last;
+        if (ok(cq.max52) && cq.max52 > 0) p.hi52 = Math.max(p.hi52 || 0, cq.max52, cq.last);
+        if (ok(cq.prev) && cq.prev > 0) p._fech_ant = cq.prev;
+      }
+    }
+  }
+
+  const cutoff = d.cutoffDate || new Date().toISOString().slice(0, 10);
+  const hojeMs = Date.parse(cutoff + 'T16:00:00Z');
+  const eng = window.CarbonEngine.evaluateUniverse({
+    layers: d.layers,
+    juro10,
+    hojeMs,
+    cutoffDate: cutoff,
+    historyByTicker: d.historyByTicker || {},
+    yieldByDate: d.yieldByDate || {},
+    params: d.calParams || {}
+  });
+  const byTk = Object.fromEntries(eng.items.map(it => [it.tk, it]));
+  const rawByTk = {};
+  for (const grp of d.layers) for (const p of grp.papeis) rawByTk[p.tk] = p;
+
+  const tcAll = d.techCompact || {};
+  const tcByTk = tcAll.byTk || {};
+  const sentMap = d.sentinelaPorTk || {};
+
+  // Recalcular posições
+  let equity = 0, gpTot = 0, custoTot = 0;
+  for (const p of d.pos) {
+    const cq = q[p.tk];
+    if (cq && ok(cq.last) && cq.last > 0) {
+      p.price = cq.last;
+      if (ok(cq.prev)) p.fech_anterior = cq.prev;
+      if (ok(cq.max52)) p.max52 = Math.max(p.max52 || 0, cq.max52, cq.last);
+    }
+    const ev = byTk[p.tk];
+    if (!ok(p.price) && ev && ok(ev.preco)) p.price = ev.preco;
+    p.val = ok(p.price) ? p.qtd * p.price : null;
+    p.gp = ok(p.val) ? p.val - p.custo : null;
+    p.gpp = (ok(p.gp) && p.custo > 0) ? (p.gp / p.custo) * 100 : null;
+    p.dday = (ok(p.price) && ok(p.fech_anterior) && p.fech_anterior > 0) ? (p.price / p.fech_anterior - 1) * 100 : null;
+    p.dmax = (ok(p.price) && ok(p.max52) && p.max52 > 0) ? Math.min(0, (p.price / p.max52 - 1) * 100) : null;
+    p.resDias = daysBetweenISO(p.resData);
+    p.carbon = ev || null;
+    p.layerId = p.quantum ? 'quantum' : (ev ? ev.layer : 'fora');
+
+    const tc = tcByTk[p.tk] || {};
+    const tec = { ...(tc.r || {}) };
+    if (cq && ok(cq.last) && cq.last > 0) {
+      tec.close = cq.last;
+      if (ok(tc.s200)) { tec.sma200 = Number(((tc.s200 + cq.last) / 200).toFixed(2)); tec.vsSma200Pct = Number(((cq.last / tec.sma200 - 1) * 100).toFixed(2)); }
+      if (ok(tc.s50)) { tec.sma50 = Number(((tc.s50 + cq.last) / 50).toFixed(2)); tec.vsSma50Pct = Number(((cq.last / tec.sma50 - 1) * 100).toFixed(2)); }
+      if (tec.travaArmada && ok(tec.chandelierStop)) {
+        tec.travaRompida = cq.last < tec.chandelierStop && (!ok(tec.sma50) || cq.last < tec.sma50) && (!ev || (ev.veredito !== 'COMPRA ASSIMÉTRICA' && (!ok(ev.valorJusto) || cq.last >= ev.valorJusto * 0.90)));
+      }
+    }
+    p.tecnico = tec;
+    p.valHist = tc.vh || null;
+    p.sentinela = sentMap[p.tk] || null;
+
+    if (ok(p.val)) equity += p.val;
+    if (ok(p.gp)) gpTot += p.gp;
+    if (ok(p.val)) custoTot += p.custo;
+  }
+  const totUS = equity + (d.caixa || 0);
+  const posMap = {};
+  for (const p of d.pos) {
+    p.peso = (ok(p.val) && totUS > 0) ? (p.val / totUS) * 100 : null;
+    p.pesoLim = (R.peso_por_papel || {})[p.tk] || R.peso;
+    if (p.quantum) {
+      p.vereditoPosicao = 'SLEEVE QUANTUM';
+      p.motivoPosicao = 'peso somado 3%–4%';
+    } else if (p.carbon && p.carbon.status === 'OK') {
+      const act = window.CarbonEngine.evaluatePositionAction(p.carbon, { peso: (p.peso || 0) / 100, pesoMax: p.pesoLim[1] / 100 });
+      p.vereditoPosicao = act.acao;
+      p.motivoPosicao = act.motivo;
+    } else {
+      p.vereditoPosicao = 'MANTER';
+      p.motivoPosicao = 'sem cálculo';
+    }
+    posMap[p.tk] = p;
+  }
+  d.pos.sort((a, b) => (b.val || 0) - (a.val || 0));
+
+  // Layers & alocação
+  const grupos = [], agg = {};
+  for (const L of d.layerMeta) {
+    const valL = d.pos.filter(x => x.layerId === L.id).reduce((s, x) => s + (x.val || 0), 0);
+    const pesoL = totUS > 0 ? (valL / totUS) * 100 : 0;
+    const lim = (R.layer_por_id || {})[L.id] || R.layer;
+    agg[L.id] = { id: L.id, nome: L.nome, cor: LAYER_COR[L.id], val: valL, peso: pesoL };
+    grupos.push({ ...L, val: valL, peso: pesoL, lim });
+  }
+  const valQ = d.pos.filter(x => x.quantum).reduce((s, x) => s + (x.val || 0), 0);
+  if (valQ > 0) agg.quantum = { id: 'quantum', nome: 'Quantum', cor: LAYER_COR.quantum, val: valQ, peso: totUS ? (valQ / totUS) * 100 : 0 };
+  agg.caixa = { id: 'caixa', nome: 'Caixa USD', cor: LAYER_COR.caixa, val: d.caixa || 0, peso: totUS ? ((d.caixa || 0) / totUS) * 100 : 0 };
+  const alloc = Object.values(agg).sort((a, b) => b.val - a.val);
+
+  // 9 Réguas vivas no relógio do aparelho
+  const ORDEM_COR = ['r', 'a', 'o', 'z', 'v'];
+  const piorCor = arr => ORDEM_COR.find(c => arr.includes(c)) || 'v';
+  const corLim = (v, lim, mp=true) => v == null ? 'v' : (mp ? (v >= lim[1] ? 'r' : (v >= lim[0] ? 'a' : 'v')) : (v <= lim[1] ? 'r' : (v <= lim[0] ? 'a' : 'v')));
+  const reguas = [];
+  const pb = (ok(juro10) && ok(mb.juroRef30)) ? Math.round((juro10 - mb.juroRef30) * 100) : null;
+  const corJuro = piorCor([corLim(juro10, R.juro.nivel), pb != null ? corLim(pb, R.juro.pb30) : 'v']);
+  reguas.push({ id:'juro', nome:'Juro 10 anos', curto:'Juro 10a', valor: ok(juro10) ? br(juro10,2)+'%'+(pb!=null?` · ${pb>0?'+':''}${pb}pb`:'') : '—', cor: corJuro, detalhe:'nível vs '+br(R.juro.nivel[0],2)+'% / '+br(R.juro.nivel[1],2)+'%' });
+
+  const agItens = Object.fromEntries(((d.agendaMacro || {}).itens || []).map(x => [x.id, x]));
+  const fed = agItens.fed || {}, pce = agItens.pce_nucleo || {};
+  const dfed = daysBetweenISO(fed.proxima_reuniao), dpce = daysBetweenISO(pce.proxima_divulgacao);
+  reguas.push({ id:'fed', nome:'Fed (FOMC)', curto:'Fed', valor: dfed == null ? '—' : (dfed < 0 ? 'atualizar' : (dfed + ' d')), cor: dfed == null || dfed < 0 ? 'z' : corLim(dfed, R.fed, false), detalhe: fed.proxima_reuniao ? 'reunião ' + fmtData(fed.proxima_reuniao) : 'sem data' });
+  reguas.push({ id:'pce', nome:'PCE núcleo', curto:'PCE', valor: ok(pce.valor) ? br(pce.valor)+'%' : '—', cor: (dpce != null && dpce < 0) ? 'z' : corLim(pce.valor, R.pce), detalhe: pce.proxima_divulgacao ? 'próximo ' + fmtData(pce.proxima_divulgacao) : 'em 12m' });
+
+  const soxQ = (ok(sox) && ok(soxMax52) && soxMax52 > 0) ? Math.min(0, (sox / soxMax52 - 1) * 100) : null;
+  reguas.push({ id:'sox', nome:'SOX', curto:'SOX', valor: soxQ != null ? Math.trunc(soxQ)+'%' : '—', cor: soxQ == null ? 'z' : corLim(soxQ, R.queda, false), detalhe: 'queda desde a máxima 52s' });
+  reguas.push({ id:'vix', nome:'VIX', curto:'VIX', valor: ok(vix) ? br(vix) : '—', cor: vix == null ? 'z' : corLim(vix, R.vix), detalhe: 'volatilidade implícita' });
+
+  const topP = d.pos.filter(x => ok(x.peso)).sort((a,b) => (b.peso/b.pesoLim[1]) - (a.peso/a.pesoLim[1]))[0];
+  reguas.push({ id:'posicao', nome:'Posição mais apertada', curto:'Posição', valor: topP ? `${topP.tk} ${br(topP.peso)}%` : '—', cor: topP ? corLim(topP.peso, topP.pesoLim) : 'z', detalhe: topP ? `limite ${topP.pesoLim[0]}% / ${topP.pesoLim[1]}%` : '' });
+  const topL = grupos.filter(g => g.peso > 0).sort((a,b) => (b.peso/b.lim[1]) - (a.peso/a.lim[1]))[0];
+  reguas.push({ id:'layer', nome:'Layer mais apertado', curto:'Layer', valor: topL ? `${topL.nome} ${br(topL.peso)}%` : '—', cor: topL ? corLim(topL.peso, topL.lim) : 'z', detalhe: topL ? `limite ${topL.lim[0]}% / ${topL.lim[1]}%` : '' });
+
+  const caixaPct = totUS > 0 ? ((d.caixa || 0) / totUS) * 100 : null;
+  const cxCor = caixaPct == null ? 'z' : ((caixaPct < R.caixa.fora[0] || caixaPct > R.caixa.fora[1]) ? 'r' : ((caixaPct < R.caixa.faixa[0] || caixaPct > R.caixa.faixa[1]) ? 'a' : 'v'));
+  reguas.push({ id:'caixa', nome:'Caixa', curto:'Caixa', valor: caixaPct != null ? br(caixaPct)+'%' : '—', cor: cxCor, detalhe: `faixa ${R.caixa.faixa[0]}%–${R.caixa.faixa[1]}%` });
+
+  const futRes = d.pos.filter(x => !x.quantum && ok(x.resDias) && x.resDias >= 0).sort((a,b) => a.resDias - b.resDias)[0];
+  reguas.push({ id:'resultado', nome:'Próximo balanço', curto:'Resultado', valor: futRes ? (futRes.resDias === 0 ? `${futRes.tk} hoje` : `${futRes.tk} em ${futRes.resDias} d`) : '—', cor: futRes ? corLim(futRes.resDias, R.resultado, false) : 'z', detalhe: futRes ? fmtData(futRes.resData) : 'sem data futura' });
+
+  const atencao = [];
+  for (const x of d.pos) {
+    if (x.quantum) continue;
+    if (x.vereditoPosicao === 'REVISAR TESE') atencao.push({ tk: x.tk, c: 'r', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
+    else if (x.vereditoPosicao === 'REALIZAR PARCIAL') atencao.push({ tk: x.tk, c: (x.peso && x.peso > x.pesoLim[1]) ? 'r' : 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
+    else if (ok(x.resDias) && x.resDias >= 0 && x.resDias <= R.resultado[0]) atencao.push({ tk: x.tk, c: corLim(x.resDias, R.resultado, false), t: `resultado em ${x.resDias} d` });
+    else if (x.vereditoPosicao === 'ACUMULAR') atencao.push({ tk: x.tk, c: 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
+    if (x.tecnico && x.tecnico.travaRompida) atencao.push({ tk: x.tk, c: 'a', t: 'TRAVA ATR: rompeu Chandelier + MM50' });
+    if (x.sentinela && (x.sentinela.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) atencao.push({ tk: x.tk, c: 'r', t: 'TESE ! alerta SEC / catalisador' });
+  }
+  const qPesos = d.pos.filter(x => x.quantum && ok(x.peso)).map(x => x.peso);
+  const qTot = qPesos.length ? qPesos.reduce((a, b) => a + b, 0) : null;
+  const qCor = corLim(qTot, R.quantum);
+  if (qCor !== 'v' && qTot != null) atencao.push({ tk: 'Sleeve Quantum', c: qCor, t: `${br(qTot)}% da carteira (3%–4%)` });
+  atencao.sort((a, b) => ORDEM_COR.indexOf(a.c) - ORDEM_COR.indexOf(b.c));
+
+  const quadrante = eng.items
+    .filter(ev => ev.status === 'OK' && ev.veredito !== 'ESPECULATIVA / OPÇÃO')
+    .map(ev => window.CarbonEngine.computeQuadrantePoint(ev, posMap[ev.tk]));
+
+  const wl = eng.items.map(ev => {
+    const raw = rawByTk[ev.tk] || {};
+    const pInfo = posMap[ev.tk];
+    const tc = tcByTk[ev.tk] || {};
+    const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : { ...(tc.r || {}) };
+    if (!pInfo && q[ev.tk] && ok(q[ev.tk].last)) {
+      const lx = q[ev.tk].last;
+      tec.close = lx;
+      if (ok(tc.s200)) { tec.sma200 = Number(((tc.s200 + lx) / 200).toFixed(2)); tec.vsSma200Pct = Number(((lx / tec.sma200 - 1) * 100).toFixed(2)); }
+      if (ok(tc.s50)) { tec.sma50 = Number(((tc.s50 + lx) / 50).toFixed(2)); tec.vsSma50Pct = Number(((lx / tec.sma50 - 1) * 100).toFixed(2)); }
+    }
+    return {
+      ...ev,
+      notaMapa: raw.nota_mapa || '',
+      dday: (ok(ev.preco) && ok(raw._fech_ant) && raw._fech_ant > 0) ? (ev.preco / raw._fech_ant - 1) * 100 : null,
+      tenho: !!pInfo,
+      tenhoPeso: pInfo ? pInfo.peso : null,
+      vereditoPosicao: pInfo ? pInfo.vereditoPosicao : null,
+      parla: (d.parlaByTicker || {})[ev.tk] || null,
+      tecnico: tec,
+      valHist: tc.vh || null,
+      sentinela: sentMap[ev.tk] || null
+    };
+  });
+
+  const balIdade = daysBetweenISO(cutoff);
+  LIVE = {
+    sintetico: d.sintetico,
+    juro10,
+    cambio,
+    caixa: d.caixa,
+    caixaPct,
+    totUS,
+    totBRL: ok(cambio) ? totUS * cambio : null,
+    gpTot,
+    gpPct: custoTot > 0 ? (gpTot / custoTot) * 100 : null,
+    pos: d.pos,
+    grupos,
+    alloc,
+    reguas,
+    atencao,
+    wl,
+    quadrante,
+    cutoff,
+    balIdade: balIdade != null ? -balIdade : null,
+    calibracaoResumo: d.calibracaoResumo || {},
+    mudancas: d.mudancas || {},
+    placarVivo: d.placarVivo || {},
+    sentinelaGlobal: d.sentinelaGlobal || {},
+    auditoriaResumo: d.auditoriaResumo || {}
+  };
+}
+
+function coneBarHTML(c) {
+  if (!c || !ok(c.p15) || !ok(c.p85) || !ok(c.preco)) return '—';
+  const lo = Math.min(c.p15, c.preco) * 0.92;
+  const hi = Math.max(c.p85, c.preco, c.valorJusto || 0) * 1.04;
+  const span = Math.max(0.01, hi - lo);
+  const pos = v => Math.max(2, Math.min(98, ((v - lo) / span) * 100));
+  return `<div class="cone">
+    <div class="cbar">
+      <div class="crng" style="left:${pos(c.p15).toFixed(1)}%;width:${Math.max(4,pos(c.p85)-pos(c.p15)).toFixed(1)}%"></div>
+      ${ok(c.valorJusto)?`<div class="cvj" style="left:${pos(c.valorJusto).toFixed(1)}%"></div>`:''}
+      <div class="cpx" style="left:${pos(c.preco).toFixed(1)}%"></div>
+    </div>
+    <div class="clbl"><span>P15 ${Math.round(c.p15)}</span><span>VJ ${Math.round(c.valorJusto||0)}</span><span>P85 ${Math.round(c.p85)}</span></div>
+  </div>`;
+}
+
+function momMobHTML(tec, vh) {
+  if (!tec || !tec.etiquetaMomento) return '';
+  const pctTxt = (vh && ok(vh.percentil5a)) ? ` · Hist ${vh.percentil5a}º` : '';
+  return `<div><span class="mom-b mom-${esc(tec.tomMomento || 'neutro')}">${esc(tec.etiquetaMomento)}${pctTxt}</span></div>`;
+}
+
+function sentMobMicro(sent) {
+  if (!sent) return '';
+  if ((sent.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) return `<span class="tese-b">TESE !</span>`;
+  if ((sent.fatos || []).length) return `<span class="fato-b">FATO</span>`;
+  return '';
+}
+
+function mountMobRaioX(cv) {
+  const key = cv.dataset.mrxKey;
+  const tk = key.split(':')[1];
+  const tcAll = RAW_FEED.techCompact || {};
+  const tc = (tcAll.byTk || {})[tk];
+  if (!tc || !window.CarbonTechnical) return;
+  const posObj = (LIVE.pos || []).find(x => x.tk === tk);
+  const wlObj = (LIVE.wl || []).find(x => x.tk === tk);
+  const c = (posObj && posObj.carbon) || wlObj || {};
+  const vh = tc.vh || {};
+  const cq = (quotesOverride || {})[tk];
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  let bars = mrxTf === '1W' ? (tc.w || []).slice() : (tc.d || []).slice();
+  if (cq && ok(cq.last) && cq.last > 0) {
+    bars = window.CarbonTechnical.applyLiveQuoteToBars(bars, cq, todayIso);
+  }
+  const sox = mrxTf === '1W' ? (tcAll.soxW || []) : (tcAll.sox || []);
+  if (!bars.length) return;
+  const ov = window.CarbonTechnical.computeSeriesOverlays(bars, sox, null);
+  const win = bars.length;
+
+  const vhMap = new Map((vh.serie || []).map(p => [p[0], p[1]]));
+  const vhKeys = (vh.serie || []).map(p => p[0]);
+  const vhAligned = bars.map(b => {
+    const dt = b[0];
+    if (vhMap.has(dt)) return vhMap.get(dt);
+    for (let i = vhKeys.length - 1; i >= 0; i--) if (vhKeys[i] <= dt) return vhMap.get(vhKeys[i]);
+    return vh.serie && vh.serie.length ? vh.serie[0][1] : null;
+  });
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = cv.getBoundingClientRect();
+  const W = Math.max(280, rect.width), H = Math.max(260, rect.height);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0D1522'; ctx.fillRect(0, 0, W, H);
+
+  const padL = 6, padR = 42, profW = Math.round((W - padL - padR) * 0.13);
+  const plotW = W - padL - padR - profW;
+  const f1Top = 10, f1H = 142;
+  const f2Top = f1Top + f1H + 10, f2H = 48;
+  const f3Top = f2Top + f2H + 10, f3H = H - f3Top - 16;
+
+  let pMin = Infinity, pMax = -Infinity;
+  for (let i = 0; i < win; i++) {
+    pMin = Math.min(pMin, bars[i][3]); pMax = Math.max(pMax, bars[i][2]);
+    if (ok(ov.avwapHigh[i])) { pMin = Math.min(pMin, ov.avwapHigh[i]); pMax = Math.max(pMax, ov.avwapHigh[i]); }
+  }
+  if (ok(c.p15) && ok(c.p85)) { pMin = Math.min(pMin, c.p15 * 0.96); pMax = Math.max(pMax, Math.min(pMax * 1.4, c.p85 * 1.03)); }
+  const pSpan = Math.max(0.01, pMax - pMin);
+  pMin -= pSpan * 0.05; pMax += pSpan * 0.05;
+  const xAt = i => padL + ((i + 0.5) / win) * plotW;
+  const y1At = v => f1Top + f1H - ((v - pMin) / (pMax - pMin)) * f1H;
+
+  if (ok(c.p15) && ok(c.p85)) {
+    const y85 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p85)));
+    const y15 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p15)));
+    if (y15 > y85) { ctx.fillStyle = 'rgba(56,189,248,0.08)'; ctx.fillRect(padL, y85, plotW, y15 - y85); }
+    if (ok(c.valorJusto) && c.valorJusto >= pMin && c.valorJusto <= pMax) {
+      const yvj = y1At(c.valorJusto);
+      ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = 'rgba(200,162,75,0.75)';
+      ctx.beginPath(); ctx.moveTo(padL, yvj); ctx.lineTo(padL + plotW, yvj); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  ctx.strokeStyle = '#1E293B'; ctx.fillStyle = '#64748B'; ctx.font = '9px sans-serif';
+  for (let k = 0; k <= 3; k++) {
+    const val = pMin + ((pMax - pMin) * k) / 3, y = y1At(val);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(val >= 100 ? Math.round(val) : val.toFixed(1), W - padR + 3, y + 3);
+  }
+
+  for (const b of (ov.volProf && ov.volProf.bins) || []) {
+    if (b.mid < pMin || b.mid > pMax) continue;
+    const yT = y1At(b.hi), yB = y1At(b.lo);
+    const bw = Math.max(2, b.rel * profW);
+    ctx.fillStyle = b.rel > 0.8 ? 'rgba(200,162,75,0.45)' : 'rgba(100,116,139,0.3)';
+    ctx.fillRect(padL + plotW + profW - bw, yT, bw, Math.max(2, yB - yT - 1));
+  }
+
+  const cw = Math.max(2, Math.min(7, (plotW / win) * 0.65));
+  for (let i = 0; i < win; i++) {
+    const [, o, h, l, cl] = bars[i], x = xAt(i), up = cl >= o;
+    ctx.strokeStyle = up ? '#22C55E' : '#EF4444'; ctx.fillStyle = up ? '#22C55E' : '#EF4444';
+    ctx.beginPath(); ctx.moveTo(x, y1At(h)); ctx.lineTo(x, y1At(l)); ctx.stroke();
+    const yO = y1At(o), yC = y1At(cl);
+    ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
+  }
+
+  const drawL = (arr, col, w, dash) => {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); let st = false;
+    for (let i = 0; i < win; i++) {
+      if (!ok(arr[i]) || arr[i] < pMin || arr[i] > pMax) { st = false; continue; }
+      const x = xAt(i), y = y1At(arr[i]);
+      if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.restore();
+  };
+  drawL(ov.avwapHigh, '#60A5FA', 1.4);
+  drawL(ov.sma50, '#38BDF8', 1.1, [3,3]);
+
+  // Linha horizontal de MM200 pré-calculada caso esteja no range visível
+  const rPre = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || {};
+  if (ok(rPre.sma200) && rPre.sma200 >= pMin && rPre.sma200 <= pMax) {
+    const ym2 = y1At(rPre.sma200);
+    ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(padL, ym2); ctx.lineTo(padL + plotW, ym2); ctx.stroke();
+    ctx.fillStyle = '#FACC15'; ctx.fillText('200d', padL + 3, ym2 - 2);
+  }
+  if (rPre.confluencia && rPre.confluencia.precoMedio >= pMin && rPre.confluencia.precoMedio <= pMax) {
+    const cx = xAt(win - 1), cy = y1At(rPre.confluencia.precoMedio);
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(34,197,94,0.28)'; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#4ADE80'; ctx.stroke();
+  }
+
+  // Floor 2
+  const f2Mid = f2Top + f2H * 0.55;
+  ctx.fillStyle = '#94A3B8'; ctx.fillText('Impulso / RS SOX', padL + 2, f2Top + 8);
+  for (let i = 0; i < win; i++) {
+    const v = ov.osc[i]; if (!ok(v)) continue;
+    const bh = (Math.abs(v) / 100) * (f2H * 0.40);
+    ctx.fillStyle = v >= 0 ? 'rgba(56,189,248,0.85)' : 'rgba(248,113,113,0.85)';
+    ctx.fillRect(xAt(i) - cw / 2, v >= 0 ? f2Mid - bh : f2Mid, cw, Math.max(1, bh));
+  }
+  const rsV = (ov.rsSeries || []).filter(ok);
+  if (rsV.length >= 2) {
+    const rm = Math.max(10, ...rsV.map(Math.abs));
+    ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.1; ctx.beginPath(); let stR = false;
+    for (let i = 0; i < win; i++) {
+      if (!ok(ov.rsSeries[i])) { stR = false; continue; }
+      const x = xAt(i), y = f2Mid - (ov.rsSeries[i] / rm) * (f2H * 0.38);
+      if (!stR) { ctx.moveTo(x, y); stR = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Floor 3
+  ctx.fillStyle = '#94A3B8'; ctx.fillText(vh.metrica || 'Valuation Hist.', padL + 2, f3Top + 8);
+  const vhV = vhAligned.filter(ok);
+  if (vhV.length >= 2) {
+    const mn = Math.min(...vhV) * 0.9, mx = Math.max(...vhV) * 1.1, sp = Math.max(0.1, mx - mn);
+    const y3 = v => f3Top + 11 + (f3H - 14) - ((v - mn) / sp) * (f3H - 14);
+    if (ok(vh.mediana5a) && vh.mediana5a >= mn && vh.mediana5a <= mx) {
+      const ym = y3(vh.mediana5a);
+      ctx.save(); ctx.setLineDash([2,2]); ctx.strokeStyle = '#64748B';
+      ctx.beginPath(); ctx.moveTo(padL, ym); ctx.lineTo(padL + plotW, ym); ctx.stroke(); ctx.restore();
+    }
+    ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 1.4; ctx.beginPath(); let stV = false;
+    for (let i = 0; i < win; i++) {
+      if (!ok(vhAligned[i])) { stV = false; continue; }
+      const x = xAt(i), y = y3(vhAligned[i]);
+      if (!stV) { ctx.moveTo(x, y); stV = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const lastV = vhAligned[win - 1];
+    if (ok(lastV)) { ctx.fillStyle = '#FDE68A'; ctx.fillText(lastV.toFixed(1) + '×', W - padR + 3, y3(lastV) + 3); }
+  }
+}
+
+function detCardHTML(cardKey, tk, posObj, wlObj) {
+  const c = (posObj && posObj.carbon) || wlObj;
+  const tec = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || {};
+  const vh = (posObj && posObj.valHist) || (wlObj && wlObj.valHist) || {};
+  const sent = (posObj && posObj.sentinela) || (wlObj && wlObj.sentinela) || {};
+  const p = (RAW_FEED.parlaByTicker || {})[tk];
+  let h = '';
+  if ((RAW_FEED.techCompact || {}).byTk && ((RAW_FEED.techCompact.byTk[tk] || {}).d || []).length) {
+    h += `<div class="mrx-card">
+      <div class="mrx-top">
+        <b>Raio-X 3 Andares · ${esc(tk)}</b>
+        <div><button class="mrx-tf${mrxTf==='1D'?' on':''}" data-mrx-tf="1D">Diário</button> <button class="mrx-tf${mrxTf==='1W'?' on':''}" data-mrx-tf="1W">Semanal</button></div>
+      </div>
+      ${tec.confluencia?`<div class="mrx-ban"><b>Confluência:</b> ${esc(tec.confluencia.frase)}</div>`:''}
+      ${vh.alertaCiclico?`<div class="mrx-ban warn">${esc(vh.alertaCiclico)}</div>`:''}
+      <canvas class="mrx-cv" data-mrx-key="${esc(cardKey)}"></canvas>
+      <div style="font-size:10px;color:#94A3B8;margin-top:4px">${esc(vh.fraseHistorica||'')}</div>
+    </div>`;
+  }
+  if (c && c.implied && c.implied.fraseCompleta) {
+    h += `<div class="imp-box ${esc(c.implied.tom||'neutro')}"><b>O QUE O PREÇO EXIGE:</b> ${esc(c.implied.fraseCompleta)}</div>`;
+  }
+  if (c && c.explain) h += `<div class="expl">${esc(c.explain)}</div>`;
+  if (c && c.status === 'OK') {
+    h += `<div class="kv"><span class="k">Valor Justo · P/VJ</span><span class="v">${fU(c.valorJusto,1)} (${fX(c.pvJusto)})</span></div>`;
+    h += `<div class="kv"><span class="k">Cone 12m [P15 · P50 · P85]</span><span class="v">${fU(c.p15,1)} · ${fU(c.p50,1)} · ${fU(c.p85,1)}</span></div>`;
+    h += `<div class="kv"><span class="k">Assimetria · ΔEPS 90d</span><span class="v">${fX(c.assimetria)} · ${ok(c.rev90)?fP(c.rev90*100):'sem 90d'}</span></div>`;
+    if (ok(tec.sma200) || ok(tec.chandelierStop)) {
+      h += `<div class="kv"><span class="k">MM200 · Trava ATR</span><span class="v">${ok(tec.sma200)?fU(tec.sma200,1):'—'} · ${ok(tec.chandelierStop)?fU(tec.chandelierStop,1):'—'}</span></div>`;
+    }
+    if (c.trapMotivo) h += `<div class="kv"><span class="k">Trava Anti-Armadilha</span><span class="v neg-c">${esc(c.trapMotivo)}</span></div>`;
+  }
+  if ((sent.fatos && sent.fatos.length) || (sent.contagio && sent.contagio.length)) {
+    h += `<div style="margin-top:6px;font-weight:700;color:var(--navy)">Sentinela de Tese & SEC</div>`;
+    h += (sent.fatos || []).slice(0,3).map(sf => `<div class="sent-item"><b>${fmtData(sf.data)}</b> · ${esc(sf.form)}: ${esc(sf.titulo)} ${sf.url?`<a href="${esc(sf.url)}" target="_blank">SEC ↗</a>`:''}</div>`).join('');
+    h += (sent.contagio || []).slice(0,2).map(cg => `<div class="sent-item"><b>Contágio ${esc(cg.origem)}:</b> ${esc(cg.titulo)}</div>`).join('');
+  }
+  if (p && p.tem) {
+    h += `<div style="margin-top:6px;font-weight:700;color:var(--navy)">Fatos Parla (${fmtData(p.relatorio_em)})</div>`;
+    h += (p.fatos || []).slice(0,4).map(f => `<div class="kv"><span class="k">${esc(f.rotulo)}</span><span class="v">${esc(f.valor)}</span></div>`).join('');
+  }
+  return `<div class="det">${h || 'Sem detalhes adicionais.'}</div>`;
+}
+
+function drawMobQuadrante() {
+  const cv = document.getElementById('mobQuadCv');
+  if (!cv || !LIVE || !mobQuadOpen) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = cv.getBoundingClientRect();
+  const w = Math.max(280, rect.width), h = Math.max(200, rect.height);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const padL = 32, padR = 10, padT = 14, padB = 22;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const yMap = y => Math.log2(1 + Math.max(0, Math.min(28, y)));
+  const yMaxLog = Math.log2(29);
+  const pxOf = x => padL + ((Math.max(-100, Math.min(100, x)) + 100) / 200) * pw;
+  const pyOf = y => padT + ph - (yMap(y) / yMaxLog) * ph;
+
+  const x0 = pxOf(0), y15 = pyOf(1.5);
+  ctx.fillStyle = '#EEF8F4'; ctx.fillRect(x0, padT, padL + pw - x0, y15 - padT);
+  ctx.fillStyle = '#FFF9EE'; ctx.fillRect(padL, padT, x0 - padL, y15 - padT);
+  ctx.fillStyle = '#F6F8FB'; ctx.fillRect(x0, y15, padL + pw - x0, padT + ph - y15);
+  ctx.fillStyle = '#FDF2F2'; ctx.fillRect(padL, y15, x0 - padL, padT + ph - y15);
+
+  ctx.strokeStyle = '#C8D2E0'; ctx.lineWidth = 1; ctx.strokeRect(padL, padT, pw, ph);
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = '#94A3B8';
+  ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + ph); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(padL, y15); ctx.lineTo(padL + pw, y15); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = '700 8.5px sans-serif';
+  ctx.fillStyle = '#156654'; ctx.fillText('NOBRE', x0 + 4, padT + 10);
+  ctx.fillStyle = '#94620E'; ctx.fillText('CONTRARIAN', padL + 4, padT + 10);
+  ctx.fillStyle = '#475569'; ctx.fillText('PRECIFICADA', x0 + 4, padT + ph - 5);
+  ctx.fillStyle = '#992825'; ctx.fillText('ARMADILHA', padL + 4, padT + ph - 5);
+
+  ctx.fillStyle = '#5B6677'; ctx.font = '9px sans-serif';
+  ctx.fillText('1,5×', 8, y15 + 3); ctx.fillText('5×', 14, pyOf(5) + 3); ctx.fillText('20×', 8, pyOf(20) + 3);
+  ctx.fillText('0', x0 - 2, h - 6); ctx.fillText('Revisão →', padL + pw - 48, h - 6);
+
+  let pts = (LIVE.quadrante || []).slice();
+  if (mobQuadFilter === 'tenho') pts = pts.filter(p => p.tenho);
+  else if (mobQuadFilter !== 'all') pts = pts.filter(p => p.layer === mobQuadFilter);
+  pts.sort((a, b) => (a.tenho === b.tenho ? 0 : (a.tenho ? 1 : -1)));
+
+  mobQuadPts = [];
+  const drawn = [];
+  for (const p of pts) {
+    const cx = pxOf(p.x), cy = pyOf(p.yRaw != null ? p.yRaw : p.y);
+    let fill = '#3B5478';
+    if (p.veredito === 'COMPRA ASSIMÉTRICA') fill = '#1D7A68';
+    else if (p.veredito === 'ARMADILHA / EVITAR') fill = '#B03A37';
+    else if (p.veredito === 'ESTICADA') fill = '#C9831C';
+
+    const sel = mobQuadSelTk === p.tk;
+    const r = p.tenho ? 5.5 : 3.8;
+    if (sel) {
+      ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(35, 102, 168, 0.22)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#2366A8'; ctx.stroke();
+    }
+    if (p.tenho) {
+      ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = '#C8A24B'; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+
+    if (sel || p.tenho || p.veredito === 'COMPRA ASSIMÉTRICA') {
+      const lx = cx + r + 3, ly = cy + 3;
+      const collide = !sel && !p.tenho && drawn.some(b => Math.abs(b.x - lx) < 26 && Math.abs(b.y - ly) < 10);
+      if (!collide) {
+        ctx.fillStyle = '#0B1F3A'; ctx.font = '700 8.5px sans-serif';
+        ctx.fillText(p.tk, lx, ly);
+        drawn.push({ x: lx, y: ly });
+      }
+    }
+    mobQuadPts.push({ cx, cy, p });
+  }
+
+  cv.onclick = e => {
+    const rcv = cv.getBoundingClientRect();
+    const mx = e.clientX - rcv.left, my = e.clientY - rcv.top;
+    let best = null, bestD = 18;
+    for (const q of mobQuadPts) {
+      const dist = Math.hypot(q.cx - mx, q.cy - my);
+      if (dist <= bestD) { best = q; bestD = dist; }
+    }
+    if (best) { mobQuadSelTk = best.p.tk; renderApp(); }
+  };
+}
+
+function renderApp() {
+  if (!LIVE) return;
+  const d = LIVE;
+  const clocksEl = document.getElementById('clks');
+  const mercTxt = aoVivo ? 'ao vivo ' + fmtHora(new Date().toISOString()) : fmtHora(RAW_FEED.precosEm);
+  const velhaBal = d.balIdade != null && d.balIdade > 14;
+  clocksEl.innerHTML = `Mercado & Réguas: <b>${mercTxt}</b><br><span class="${velhaBal?'warn':''}">Balanços & Consenso: ${fmtData(d.cutoff)}${d.balIdade!=null?` (${d.balIdade} d)`:''}</span>`;
+
+  const btn = document.getElementById('btn-upd');
+  btn.hidden = false;
+  btn.onclick = atualizarAoVivo;
+  const btnP = document.getElementById('btn-priv-m');
+  btnP.hidden = false;
+  btnP.classList.toggle('on', hideVals);
+  btnP.textContent = hideVals ? 'Mostrar US$' : 'Ocultar US$';
+  btnP.onclick = () => { hideVals = !hideVals; localStorage.setItem('cl_carbon_hide_vals', hideVals ? '1' : '0'); renderApp(); };
+
+  let h = '';
+  if (d.sintetico) h += `<div class="banner test"><b>Modo Teste Sintético.</b> Quantidades fictícias · 97 papéis + CarbonEngine rodando ao vivo no aparelho.</div>`;
+
+  h += `<div class="kpis">
+    <div class="kpi"><div class="k">Patrimônio US$</div><div class="v">${maskU(fU(d.totUS))}</div><div class="d">${d.pos.length} posições · câmbio ${ok(d.cambio)?br(d.cambio,2):'—'}</div></div>
+    <div class="kpi g"><div class="k">Patrimônio R$</div><div class="v">${maskB(fB(d.totBRL))}</div><div class="d">US10Y ${ok(d.juro10)?br(d.juro10,2)+'%':'—'}</div></div>
+    <div class="kpi t"><div class="k">G/P Aberto</div><div class="v ${hideVals?'':(d.gpTot>=0?'pos-c':'neg-c')}">${maskU((d.gpTot>0?'+':'')+fU(d.gpTot))}</div><div class="d">${maskP(fP(d.gpPct))}</div></div>
+    <div class="kpi a"><div class="k">Caixa Livre</div><div class="v">${maskU(fU(d.caixa))}</div><div class="d">${hideVals?'•••%':(ok(d.caixaPct)?f1(d.caixaPct)+'%':'')}</div></div>
+  </div>`;
+
+  const selR = d.reguas.find(r => r.id === regSel);
+  h += `<div class="card"><div class="reguas">${d.reguas.map(r => {
+    const rVal = (hideVals && r.id === 'caixa') ? '•••%' : r.valor;
+    return `<div class="reg s-${r.cor}${r.id===regSel?' on':''}" data-reg="${esc(r.id)}"><span class="k">${esc(r.curto)}</span><span class="v">${esc(rVal)}</span></div>`;
+  }).join('')}</div>
+    <div class="reg-det">${selR ? `<b>${esc(selR.nome)}:</b> ${esc(selR.detalhe)}` : 'Toque numa régua para ver os limites.'}</div>
+    <div class="at-box"><span class="lab">Pede Decisão Hoje</span>${d.atencao.length ? d.atencao.map(a => `<span><span class="sdot s-${a.c}"></span><b>${esc(a.tk)}</b> ${esc(a.t)}</span>`).join('') : '<span>Nada fora dos limites hoje.</span>'}</div>
+    ${(() => {
+      const m = d.mudancas || {};
+      const u = (m.ultimaSessao && m.ultimaSessao.trocas && m.ultimaSessao.trocas.length) ? m.ultimaSessao : (m.janela14d || {});
+      const tr = u.trocas || [];
+      return `<div class="radar-m"><b>Radar ΔVeredito (vs ${fmtData(u.dataBase)}):</b> ` +
+        (tr.length ? tr.slice(0, 6).map(x => `<span class="chip"><b>${esc(x.tk)}</b>: ${esc(x.antes)} → ${esc(x.depois)}</span>`).join('') : '<span>sem trocas recentes.</span>') +
+        `</div>`;
+    })()}
+  </div>`;
+
+  // Quadrante Risco x Retorno (Carbon Matrix) sempre acessível no celular
+  const qSelPt = mobQuadSelTk ? (d.quadrante || []).find(q => q.tk === mobQuadSelTk) : null;
+  const qOpts = (d.grupos || []).map(g => `<option value="${esc(g.id)}"${mobQuadFilter===g.id?' selected':''}>${esc(g.nome)}</option>`).join('');
+  h += `<div class="card">
+    <div class="quad-m-hd">
+      <b style="font:700 13.5px Georgia,serif;color:var(--navy)">Quadrante Risco × Retorno (Carbon Matrix)</b>
+      <div style="display:flex;gap:5px;align-items:center">
+        <select id="mob-quad-sel"><option value="all"${mobQuadFilter==='all'?' selected':''}>Todos (95)</option><option value="tenho"${mobQuadFilter==='tenho'?' selected':''}>Carteira</option>${qOpts}</select>
+        <button class="fbtn" id="btn-quad-tog">${mobQuadOpen ? '▴' : '▾'}</button>
+      </div>
+    </div>
+    ${mobQuadOpen ? `<div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
+      <div class="quad-m-leg"><span><i style="background:#1D7A68"></i>Compra</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(qSelPt.veredito)} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.tenho?` · <b>${f1(qSelPt.tenhoPeso)}%</b>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto do gráfico para ver o papel e abrir o Raio-X.</div>`}` : ''}
+  </div>`;
+
+  h += `<div class="tabs">${[
+    ['carteira',`Carteira`],['wl',`Watchlist`],['sent','Sentinela'],['alloc','Alocação'],['cal','Auditoria']
+  ].map(([k,l]) => `<button class="tbtn${tab===k?' on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+
+  if (tab === 'carteira') {
+    h += `<div class="lista">${d.pos.map(p => {
+      const ab = abertos.has('P:'+p.tk);
+      const c = p.carbon;
+      return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
+        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px">${fU(p.price,2)}</span>${vrdBadge(p.vereditoPosicao)}</div>
+        ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</span></div>`
+          : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">Assim. <b>${c&&ok(c.assimetria)?fX(c.assimetria):'—'}</b></span></div>
+             ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
+             ${momMobHTML(p.tecnico, p.valHist)}
+             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span>${ok(p.dday)?fP(p.dday)+' dia':''}</span></div>`}
+      </div>${ab ? detCardHTML('P:'+p.tk, p.tk, p, null) : ''}`;
+    }).join('')}</div>`;
+  } else if (tab === 'wl') {
+    h += `<div class="filtros">${[['oport','Oportunidades'],['compra','Compra Assim.'],['evitar','Evitar'],['todos',`Todos (${d.wl.length})`]].map(([k,l]) => `<button class="fbtn${wlFilter===k?' on':''}" data-wf="${k}">${l}</button>`).join('')}</div><div class="lista">`;
+    for (const g of d.grupos) {
+      const listAll = d.wl.filter(w => w.layer === g.id);
+      const vis = listAll.filter(w => wlFilter==='todos' || openGroups.has(g.id) || (wlFilter==='compra' ? w.veredito==='COMPRA ASSIMÉTRICA' : (wlFilter==='evitar' ? w.veredito==='ARMADILHA / EVITAR' : (w.veredito==='COMPRA ASSIMÉTRICA' || w.tenho || g.id==='demand'))));
+      const escCnt = listAll.length - vis.length;
+      h += `<div class="grp-hd"><span><b>${esc(g.nome)}</b> · ${f1(g.peso)}% (lim ${g.lim[1]}%)</span>${escCnt>0?`<button class="fbtn" data-og="${esc(g.id)}">+${escCnt}</button>`:(wlFilter!=='todos'&&openGroups.has(g.id)?`<button class="fbtn" data-og="${esc(g.id)}">recolher</button>`:'')}</div>`;
+      for (const w of vis) {
+        const ab = abertos.has('W:'+w.tk);
+        h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
+          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px">${fU(w.preco,2)}</span>${vrdBadge(w.veredito)}</div>
+          <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">Assim. <b>${ok(w.assimetria)?fX(w.assimetria):'—'}</b></span></div>
+          ${w.implied?`<div class="imp-1l ${esc(w.implied.tom||'neutro')}">${esc(w.implied.resumoCurto)}</div>`:''}
+          ${momMobHTML(w.tecnico, w.valHist)}
+        </div>${ab ? detCardHTML('W:'+w.tk, w.tk, null, w) : ''}`;
+      }
+    }
+    h += `</div>`;
+  } else if (tab === 'sent') {
+    const sg = d.sentinelaGlobal || {};
+    const posSet = new Set(d.pos.map(x => x.tk));
+    const fatos = (sg.fatos || []).filter(f => {
+      if (sentMobFilter === 'ameaca') return f.impacto === 'AMEACA_TESE' || f.impacto === 'DIVIDA_OBRIGACAO';
+      if (sentMobFilter === 'carteira') return posSet.has(f.tk);
+      return true;
+    });
+    h += `<div class="card"><div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:4px">Sentinela SEC EDGAR (${sg.nCiksCobertos||0} empresas)</div>
+      <div style="font-size:10.5px;color:var(--gray);margin-bottom:8px">Varredura: ${fmtHora(sg.atualizadoEm)} · ${sg.nFatos||0} fatos</div>
+      <div class="filtros">${[['all','Todos'],['ameaca','Ameaças'],['carteira','Carteira'],['contagio','Contágio']].map(([k,l])=>`<button class="fbtn${sentMobFilter===k?' on':''}" data-msf="${k}">${l}</button>`).join('')}</div>`;
+    if (sentMobFilter === 'contagio') {
+      h += (sg.contagio || []).map(c => `<div class="sent-item"><b>${esc(c.ativo)}</b> ← <b>${esc(c.origem)}</b> (${fmtData(c.data)}): ${esc(c.titulo)}</div>`).join('') || '<div class="mut-c">Sem contágios propagados.</div>';
+    } else {
+      h += fatos.slice(0, 30).map(f => `<div class="sent-item"><div><b>${esc(f.tk)}</b> ${posSet.has(f.tk)?'<span class="tese-b" style="background:#F3E6C4;color:#6E5010;border-color:#DFC47B">CART</span>':''} · ${fmtData(f.data)} · <span class="${f.impacto==='AMEACA_TESE'?'neg-c':'pos-c'}">${esc(f.form)}</span> ${f.url?`<a href="${esc(f.url)}" target="_blank">SEC ↗</a>`:''}</div><div>${esc(f.titulo)}</div><div style="color:var(--gray)">${esc(f.resumo)}</div></div>`).join('') || '<div class="mut-c">Sem fatos neste filtro.</div>';
+    }
+    h += `</div>`;
+  } else if (tab === 'alloc') {
+    h += `<div class="card"><div class="donut-box"><canvas id="mobDonut"></canvas></div><div class="leg">${d.alloc.map(a => `<span><i style="background:${a.cor}"></i>${esc(a.nome)} ${(hideVals && a.id==='caixa')?'•••%':f1(a.peso)+'%'}</span>`).join('')}</div></div>`;
+  } else {
+    const ar = d.auditoriaResumo || {};
+    const mKeys = Object.keys(ar);
+    const curAud = ar[audMobT0] || (mKeys.length ? ar[mKeys[0]] : null);
+    if (curAud) {
+      const rBl = audMobCntp ? curAud.cntp : curAud.total;
+      const coA = audMobCntp ? curAud.coortesCntp : curAud.coortesTotal;
+      h += `<div class="card">
+        <div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:6px">Auditoria T0 → T1 (3 Vetores & CNTP)</div>
+        <select id="mob-aud-t0" style="width:100%;padding:5px;border:1px solid var(--rule);border-radius:4px;font:inherit;margin-bottom:6px">${mKeys.map(k => `<option value="${esc(k)}"${audMobT0===k?' selected':''}>${esc(ar[k].rotulo)}</option>`).join('')}</select>
+        <div class="filtros"><button class="fbtn${!audMobCntp?' on':''}" data-mac="0">Completo (${curAud.nTotal})</button><button class="fbtn${audMobCntp?' on':''}" data-mac="1">Somente CNTP (${curAud.nTotal - curAud.nExcluidosCisne})</button></div>
+        <div class="kv"><span class="k">Cobertura [P15, P85]</span><span class="v">${rBl.dentroPct}% (${rBl.abaixoPct}% abx / ${rBl.acimaPct}% acm)</span></div>
+        <div class="kv"><span class="k">V1 Macro/Juro (${curAud.juro0}% → ${curAud.juro1}%)</span><span class="v">${fP(rBl.medMacroPct)}</span></div>
+        <div class="kv"><span class="k">V2 Surpresa Fundamento</span><span class="v">${fP(rBl.medFundPct)}</span></div>
+        <div class="kv"><span class="k">V3 Resíduo Fórmula (CNTP)</span><span class="v">${fP(rBl.medResiduoPct)}</span></div>
+        ${['COMPRA ASSIMÉTRICA','ESTICADA'].map(cat => { const cg = (coA || {})[cat] || {}; return `<div class="kv"><span class="k">${esc(cat)} (n=${cg.n||0})</span><span class="v">${cg.retMedPct!=null?fP(cg.retMedPct):'—'} (exc. ${cg.excessoLayerPct!=null?fP(cg.excessoLayerPct):'—'})</span></div>`; }).join('')}
+        ${(curAud.diagnosticos||[]).length ? `<div style="margin-top:6px;font-size:10.5px;color:#5D3D08;background:#FFF8EB;padding:5px;border-radius:3px">${curAud.diagnosticos.map(esc).join('<br>')}</div>` : ''}
+      </div>`;
+    }
+    const A = (d.calibracaoResumo || {}).bateriaA || {};
+    const B = (d.calibracaoResumo || {}).bateriaB || {};
+    const co = (d.placarVivo || {}).coortePrincipal;
+    h += `<div class="card">
+      <div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:6px">Prova Walk-Forward 2018–2025</div>
+      <div class="kv"><span class="k">Cobertura [P15, P85] (WF-A n=${A.n})</span><span class="v">${A.dentro}% (${A.abaixo}% / ${A.acima}%)</span></div>
+      <div class="kv"><span class="k">IC 12m com lucro futuro (WF-B)</span><span class="v">${B.ic12Med} (t=${B.ic12T}, ${B.ic12Sinal}% datas)</span></div>
+      <div class="kv"><span class="k">Motor ativo neste aparelho</span><span class="v">carbon_engine.js (offline/vivo)</span></div>
+    </div>`;
+    if (co && co.grupos) {
+      h += `<div class="card"><div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:6px">Placar Ao Vivo (desde ${fmtData(co.dataBase)} · ${co.diasCorridos} d)</div>` +
+        `<div class="kv"><span class="k">Cone [P15, P85] realizado</span><span class="v">${co.cone.dentroPct}% dentro</span></div>` +
+        ['COMPRA ASSIMÉTRICA','NEUTRA','ESTICADA','ARMADILHA / EVITAR'].map(cat => {
+          const g = co.grupos[cat] || {};
+          return `<div class="kv"><span class="k">${esc(cat)} (n=${g.n||0})</span><span class="v">${g.retMedianoPct!=null?fP(g.retMedianoPct):'—'} (exc. ${g.excessoLayerMedPct!=null?fP(g.excessoLayerMedPct,1):'—'})</span></div>`;
+        }).join('') + `</div>`;
+    }
+  }
+
+  h += `<button class="sair" id="btn-sair">Esquecer senha neste aparelho</button>`;
+  document.getElementById('root').innerHTML = h;
+  drawMobQuadrante();
+  document.querySelectorAll('[data-mrx-key]').forEach(cv => mountMobRaioX(cv));
+
+  const mqs = document.getElementById('mob-quad-sel');
+  if (mqs) mqs.onchange = e => { mobQuadFilter = e.target.value; renderApp(); };
+  const mat = document.getElementById('mob-aud-t0');
+  if (mat) mat.onchange = e => { audMobT0 = e.target.value; renderApp(); };
+
+  if (tab === 'alloc' && window.Chart) {
+    if (chartAlloc) chartAlloc.destroy();
+    const fatias = d.alloc.filter(a => a.val > 0);
+    chartAlloc = new Chart(document.getElementById('mobDonut'), {
+      type: 'doughnut',
+      data: { labels: fatias.map(a => a.nome), datasets: [{ data: fatias.map(a => a.val), backgroundColor: fatias.map(a => a.cor), borderColor: '#fff', borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return a.id === 'caixa' ? ' Caixa USD: •••%' : ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)}`; } } } } }
+    });
+  }
+}
+
+async function fetchLiveQuotes(tickers) {
+  const localHost = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
+  if (localHost) {
+    const r = await fetch('/api/mobile_quotes', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    return j.quotes || {};
+  }
+  const out = {};
+  for (let i = 0; i < tickers.length; i += 40) {
+    const r = await fetch(CNBC + encodeURIComponent(tickers.slice(i, i + 40).join('|')), { cache: 'no-store', referrerPolicy: 'no-referrer' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    for (const q of ((j.FormattedQuoteResult && j.FormattedQuoteResult.FormattedQuote) || [])) {
+      const last = parseNum(q.last), prev = parseNum(q.previous_day_closing);
+      if (q.code === 0 && ok(last) && last > 0) out[q.symbol] = { last, prev };
+    }
+  }
+  return out;
+}
+
+async function atualizarAoVivo() {
+  const btn = document.getElementById('btn-upd');
+  btn.disabled = true; btn.textContent = '↻ Buscando…';
+  try {
+    const tks = new Set(['US10Y', '.SOX', '.VIX', 'BRL=']);
+    for (const p of RAW_FEED.pos) tks.add(p.tk);
+    for (const grp of RAW_FEED.layers) for (const p of grp.papeis) tks.add(p.tk);
+    quotesOverride = await fetchLiveQuotes(Array.from(tks));
+    aoVivo = true;
+    recomputeAll();
+    renderApp();
+  } catch (e) {
+    alert('Falha ao buscar cotações: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '↻ Atualizar';
+  }
+}
+
+document.getElementById('root').addEventListener('click', e => {
+  const mtf = e.target.closest('[data-mrx-tf]'); if (mtf) { mrxTf = mtf.dataset.mrxTf; return renderApp(); }
+  if (e.target.id === 'btn-quad-tog') { mobQuadOpen = !mobQuadOpen; return renderApp(); }
+  const mj = e.target.closest('[data-mob-jump]');
+  if (mj) {
+    const tk = mj.dataset.mobJump;
+    const isPos = (LIVE.pos || []).some(p => p.tk === tk);
+    if (isPos) { tab = 'carteira'; abertos.add('P:' + tk); }
+    else { tab = 'wl'; wlFilter = 'todos'; abertos.add('W:' + tk); }
+    renderApp();
+    const row = document.querySelector(`[data-open="${CSS.escape((isPos?'P:':'W:')+tk)}"]`);
+    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const msf = e.target.closest('[data-msf]'); if (msf) { sentMobFilter = msf.dataset.msf; return renderApp(); }
+  const mac = e.target.closest('[data-mac]'); if (mac) { audMobCntp = mac.dataset.mac === '1'; return renderApp(); }
+  const t = e.target;
+  const reg = t.closest('[data-reg]'); if (reg) { regSel = regSel === reg.dataset.reg ? null : reg.dataset.reg; return renderApp(); }
+  const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; return renderApp(); }
+  const wf = t.closest('[data-wf]'); if (wf) { wlFilter = wf.dataset.wf; openGroups.clear(); return renderApp(); }
+  const og = t.closest('[data-og]'); if (og) { const id = og.dataset.og; if (openGroups.has(id)) openGroups.delete(id); else openGroups.add(id); return renderApp(); }
+  const op = t.closest('[data-open]'); if (op && !t.closest('.det')) { const k = op.dataset.open; if (abertos.has(k)) abertos.delete(k); else abertos.add(k); return renderApp(); }
+  if (t.id === 'btn-sair') { localStorage.removeItem(KEY_NS); location.reload(); }
+});
+
+function renderLock(errMsg) {
+  document.getElementById('root').innerHTML = `<div class="lock">
+    <h2>Cofre Cockpit Carbon</h2>
+    <p>Digite sua senha para decifrar a carteira e rodar o motor probabilístico localmente neste aparelho.</p>
+    <form id="lock-form">
+      <input type="password" id="inp-pass" placeholder="Senha" autocomplete="current-password" required>
+      <label><input type="checkbox" id="chk-rem" checked> Lembrar chave neste aparelho</label>
+      <button type="submit" id="btn-unlock">Abrir Cockpit Carbon</button>
+    </form>
+    ${errMsg ? `<div class="err-box">${esc(errMsg)}</div>` : ''}
+  </div>`;
+  document.getElementById('lock-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const pass = document.getElementById('inp-pass').value;
+    const rem = document.getElementById('chk-rem').checked;
+    const b = document.getElementById('btn-unlock');
+    b.disabled = true; b.textContent = 'Decifrando…';
+    try {
+      AES_KEY = await deriveKeyFromPass(pass, ENC.sal, ENC.iter);
+      RAW_FEED = await tryDecryptWithKey(AES_KEY);
+      if (rem) {
+        const jwk = await crypto.subtle.exportKey('jwk', AES_KEY);
+        localStorage.setItem(KEY_NS, JSON.stringify({ sal: ENC.sal, jwk }));
+      }
+      await ensureChartJS();
+      recomputeAll();
+      renderApp();
+    } catch (e) {
+      renderLock('Senha incorreta ou navegador sem suporte WebCrypto/gzip.');
+    }
+  };
+}
+
+(async () => {
+  try {
+    const r = await fetch('./carbon_feed.enc.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    ENC = await r.json();
+    const saved = localStorage.getItem(KEY_NS);
+    if (saved) {
+      try {
+        const obj = JSON.parse(saved);
+        if (obj.sal === ENC.sal && obj.jwk) {
+          AES_KEY = await crypto.subtle.importKey('jwk', obj.jwk, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+          RAW_FEED = await tryDecryptWithKey(AES_KEY);
+          await ensureChartJS();
+          recomputeAll();
+          renderApp();
+          return;
+        }
+      } catch (_) { localStorage.removeItem(KEY_NS); }
+    }
+    renderLock();
+  } catch (e) {
+    document.getElementById('root').innerHTML = `<div class="card err-box">Erro ao carregar carbon_feed.enc.json: ${esc(e.message)}</div>`;
+  }
+})();
+</script>
+</body>
+</html>
