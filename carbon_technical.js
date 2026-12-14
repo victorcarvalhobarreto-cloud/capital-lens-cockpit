@@ -539,19 +539,20 @@
       const formingHigherLow = drawdown180 <= -0.15 && minLate > minEarly * 1.015;
 
       const oscVal = isNum(lastOsc) ? lastOsc : 0;
+      const aboveSma200 = isNum(sma200) && close >= sma200;
       if (travaRompida || (travaArmada && isNum(sma50) && close < sma50 && (!isNum(sma200) || close >= sma200 * 0.92))) {
         estagio = 'ESTAGIO_3';
         estagioNum = 3;
       } else if (isNum(maNow) && close > maNow && slope >= -0.002 && (!isNum(sma50) || close >= sma50 * 0.97) && (!isNum(sma200) || close >= sma200 * 0.99)) {
         estagio = 'ESTAGIO_2';
         estagioNum = 2;
-      } else if ((isNum(sma200) && close < sma200 && oscVal < -10 && !formingHigherLow) || (isNum(maNow) && close < maNow && slope < -0.003 && oscVal < -10 && !formingHigherLow)) {
+      } else if (!aboveSma200 && ((isNum(sma200) && close < sma200 && oscVal < -10 && !formingHigherLow) || (isNum(maNow) && close < maNow && slope < -0.003 && oscVal < -10 && !formingHigherLow))) {
         estagio = 'ESTAGIO_4';
         estagioNum = 4;
       } else if (formingHigherLow || (oscVal > -5 && isNum(ema21) && close >= ema21 * 0.99)) {
         estagio = 'ESTAGIO_1';
         estagioNum = 1;
-      } else if (isNum(maNow) && close >= maNow) {
+      } else if (aboveSma200 || (isNum(maNow) && close >= maNow)) {
         estagio = 'ESTAGIO_3';
         estagioNum = 3;
       } else {
@@ -576,6 +577,9 @@
     } else if (vrd === 'COMPRA ASSIMÉTRICA' && (estagio === 'ESTAGIO_1' || estagio === 'ESTAGIO_2')) {
       etiquetaMomento = estagio === 'ESTAGIO_1' ? 'Barata + Formando Base (Est. 1)' : 'Barata + Em Retomada (Est. 2)';
       tomMomento = 'verde';
+    } else if (vrd === 'COMPRA ASSIMÉTRICA' && estagio === 'ESTAGIO_3') {
+      etiquetaMomento = 'Barata em Correção (Est. 3)';
+      tomMomento = 'amarelo';
     } else if (vrd === 'COMPRA ASSIMÉTRICA' && estagio === 'ESTAGIO_4') {
       etiquetaMomento = 'Barata em Queda (aguardar piso)';
       tomMomento = 'amarelo';

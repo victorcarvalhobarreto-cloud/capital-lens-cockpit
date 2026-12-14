@@ -294,10 +294,24 @@ function vrdBadge(v) {
   if (!v) return '<span class="vrd neu">—</span>';
   if (v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR') return `<span class="vrd buy">${esc(v)}</span>`;
   if (v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE') return `<span class="vrd trp">${esc(v)}</span>`;
-  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL') return `<span class="vrd str">${esc(v)}</span>`;
+  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'AGUARDAR (ALERTA SEC)' || v === 'PROTEGER LUCRO (PARCIAL)') return `<span class="vrd str">${esc(v)}</span>`;
   if (v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
   if (v === 'SLEEVE QUANTUM') return `<span class="vrd qnt">${esc(v)}</span>`;
   return `<span class="vrd neu">${esc(v)}</span>`;
+}
+
+function secAlertCritico(sentInfo) {
+  if (!sentInfo || !Array.isArray(sentInfo.fatos)) return null;
+  for (const f of sentInfo.fatos) {
+    if (!f || f.impacto !== 'AMEACA_TESE') continue;
+    const blob = `${f.form || ''} ${f.titulo || ''} ${f.resumo || ''}`.toLowerCase();
+    const hasDelay = blob.includes('atraso') && (blob.includes('10-q') || blob.includes('10-k'));
+    if (hasDelay || ['nt 10-q', 'nt 10-k', '4.02', 'restatement', 'reapresenta', 'material weakness', 'fraqueza'].some(k => blob.includes(k))) {
+      const lbl = String(f.form || 'SEC').trim();
+      return `Alerta SEC ativo: ${lbl} / controles internos`;
+    }
+  }
+  return null;
 }
 
 function recomputeAll() {
@@ -345,6 +359,17 @@ function recomputeAll() {
   const tcAll = d.techCompact || {};
   const tcByTk = tcAll.byTk || {};
   const sentMap = d.sentinelaPorTk || {};
+  // Ajuste 1: conectar Sentinela SEC crítica ao veredito do universo antes de técnico/quadrante
+  for (const ev of eng.items) {
+    if (ev.veredito === 'COMPRA ASSIMÉTRICA') {
+      const secMot = secAlertCritico(sentMap[ev.tk]);
+      if (secMot) {
+        ev.veredito = 'AGUARDAR (ALERTA SEC)';
+        ev.secAlertMotivo = secMot;
+        ev.explain = `${ev.explain || ''} [${secMot}]`.trim();
+      }
+    }
+  }
   const todayIso = new Date().toISOString().slice(0, 10);
   let soxLive = (tcAll.sox || []).slice();
   if (q['.SOX'] && ok(q['.SOX'].last) && q['.SOX'].last > 0 && window.CarbonTechnical) {
@@ -413,18 +438,43 @@ function recomputeAll() {
     if (ok(p.val)) custoTot += p.custo;
   }
   const totUS = equity + (d.caixa || 0);
-  const posMap = {};
+  const ORDEM_COR = ['r', 'a', 'o', 'z', 'v'];
+  const piorCor = arr => ORDEM_COR.find(c => arr.includes(c)) || 'v';
+  const corLim = (v, lim, mp=true) => v == null ? 'v' : (mp ? (v >= lim[1] ? 'r' : (v >= lim[0] ? 'a' : 'v')) : (v <= lim[1] ? 'r' : (v <= lim[0] ? 'a' : 'v')));
+
   for (const p of d.pos) {
     p.peso = (ok(p.val) && totUS > 0) ? (p.val / totUS) * 100 : null;
     p.pesoLim = (R.peso_por_papel || {})[p.tk] || R.peso;
+  }
+
+  // Layers & alocação calculados ANTES de avaliar veredito de posição (Ajuste 2)
+  const grupos = [], agg = {};
+  for (const L of d.layerMeta) {
+    const valL = d.pos.filter(x => x.layerId === L.id).reduce((s, x) => s + (x.val || 0), 0);
+    const pesoL = totUS > 0 ? (valL / totUS) * 100 : 0;
+    const lim = (R.layer_por_id || {})[L.id] || R.layer;
+    agg[L.id] = { id: L.id, nome: L.nome, cor: LAYER_COR[L.id], val: valL, peso: pesoL };
+    grupos.push({ ...L, val: valL, peso: pesoL, lim, cor: corLim(pesoL, lim) });
+  }
+  const layerMap = Object.fromEntries(grupos.map(g => [g.id, g]));
+
+  const posMap = {};
+  for (const p of d.pos) {
     if (p.quantum) {
       p.vereditoPosicao = 'SLEEVE QUANTUM';
       p.motivoPosicao = 'peso somado 3%–4%';
     } else if (p.carbon && p.carbon.status === 'OK') {
+      const layG = layerMap[p.layerId] || {};
       const act = window.CarbonEngine.evaluatePositionAction(p.carbon, {
         peso: (p.peso || 0) / 100,
+        pesoAmarelo: (p.pesoLim[0] || 10) / 100,
         pesoMax: p.pesoLim[1] / 100,
         estagio: (p.tecnico || {}).estagio,
+        travaRompida: !!(p.tecnico || {}).travaRompida,
+        layerCor: layG.cor || 'v',
+        layerPesoPct: layG.peso,
+        layerLimAmarelo: Array.isArray(layG.lim) ? layG.lim[0] : null,
+        secAlertMotivo: secAlertCritico(p.sentinela),
       });
       p.vereditoPosicao = act.acao;
       p.motivoPosicao = act.motivo;
@@ -436,15 +486,6 @@ function recomputeAll() {
   }
   d.pos.sort((a, b) => (b.val || 0) - (a.val || 0));
 
-  // Layers & alocação (inclui fatia "Fora do mapa" alinhada ao desktop)
-  const grupos = [], agg = {};
-  for (const L of d.layerMeta) {
-    const valL = d.pos.filter(x => x.layerId === L.id).reduce((s, x) => s + (x.val || 0), 0);
-    const pesoL = totUS > 0 ? (valL / totUS) * 100 : 0;
-    const lim = (R.layer_por_id || {})[L.id] || R.layer;
-    agg[L.id] = { id: L.id, nome: L.nome, cor: LAYER_COR[L.id], val: valL, peso: pesoL };
-    grupos.push({ ...L, val: valL, peso: pesoL, lim, cor: null });
-  }
   const valQ = d.pos.filter(x => x.quantum).reduce((s, x) => s + (x.val || 0), 0);
   if (valQ > 0) agg.quantum = { id: 'quantum', nome: 'Quantum (Mega Sena)', cor: LAYER_COR.quantum, val: valQ, peso: totUS ? (valQ / totUS) * 100 : 0 };
   const valFora = d.pos.filter(x => !x.quantum && x.layerId === 'fora').reduce((s, x) => s + (x.val || 0), 0);
@@ -453,10 +494,6 @@ function recomputeAll() {
   const alloc = Object.values(agg).sort((a, b) => b.val - a.val);
 
   // 9 Réguas vivas no relógio do aparelho (alinhado ao desktop)
-  const ORDEM_COR = ['r', 'a', 'o', 'z', 'v'];
-  const piorCor = arr => ORDEM_COR.find(c => arr.includes(c)) || 'v';
-  const corLim = (v, lim, mp=true) => v == null ? 'v' : (mp ? (v >= lim[1] ? 'r' : (v >= lim[0] ? 'a' : 'v')) : (v <= lim[1] ? 'r' : (v <= lim[0] ? 'a' : 'v')));
-  for (const g of grupos) g.cor = corLim(g.peso, g.lim);
   const reguas = [];
   const pb = (ok(juro10) && ok(mb.juroRef30)) ? Math.round((juro10 - mb.juroRef30) * 100) : null;
   const corJuro = piorCor([corLim(juro10, R.juro.nivel), pb != null ? corLim(pb, R.juro.pb30) : 'v']);
@@ -504,9 +541,10 @@ function recomputeAll() {
     if (x.quantum) continue;
     if (x.vereditoPosicao === 'REVISAR TESE') atencao.push({ tk: x.tk, c: 'r', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
     else if (x.vereditoPosicao === 'REALIZAR PARCIAL') atencao.push({ tk: x.tk, c: (x.peso && x.peso > x.pesoLim[1]) ? 'r' : 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
+    else if (x.vereditoPosicao === 'PROTEGER LUCRO (PARCIAL)') atencao.push({ tk: x.tk, c: 'a', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
     else if (ok(x.resDias) && x.resDias >= 0 && x.resDias <= R.resultado[0]) atencao.push({ tk: x.tk, c: corLim(x.resDias, R.resultado, false), t: `resultado em ${x.resDias} d` });
     else if (x.vereditoPosicao === 'ACUMULAR') atencao.push({ tk: x.tk, c: 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
-    if (x.tecnico && x.tecnico.travaRompida) atencao.push({ tk: x.tk, c: 'a', t: 'TRAVA ATR: rompeu Chandelier + MM50' });
+    if (x.tecnico && x.tecnico.travaRompida && x.vereditoPosicao !== 'PROTEGER LUCRO (PARCIAL)') atencao.push({ tk: x.tk, c: 'a', t: 'TRAVA ATR: rompeu Chandelier + MM50' });
     if (x.sentinela && (x.sentinela.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) atencao.push({ tk: x.tk, c: 'r', t: 'TESE ! alerta SEC / catalisador' });
   }
   const qPesos = d.pos.filter(x => x.quantum && ok(x.peso)).map(x => x.peso);
@@ -853,7 +891,7 @@ function drawMobQuadrante() {
     let fill = '#3B5478';
     if (p.veredito === 'COMPRA ASSIMÉTRICA') fill = '#1D7A68';
     else if (p.veredito === 'ARMADILHA / EVITAR') fill = '#B03A37';
-    else if (p.veredito === 'ESTICADA') fill = '#C9831C';
+    else if (p.veredito === 'ESTICADA' || p.veredito === 'AGUARDAR (ALERTA SEC)') fill = '#C9831C';
 
     const sel = mobQuadSelTk === p.tk;
     const r = p.tenho ? 5.5 : 3.8;
@@ -975,7 +1013,7 @@ function renderApp() {
     h += `<div class="filtros">${[['oport','Oportunidades'],['compra','Compra Assim.'],['evitar','Evitar'],['todos',`Todos (${d.wl.length})`]].map(([k,l]) => `<button class="fbtn${wlFilter===k?' on':''}" data-wf="${k}">${l}</button>`).join('')}</div><div class="lista">`;
     for (const g of d.grupos) {
       const listAll = d.wl.filter(w => w.layer === g.id);
-      const vis = listAll.filter(w => wlFilter==='todos' || openGroups.has(g.id) || (wlFilter==='compra' ? w.veredito==='COMPRA ASSIMÉTRICA' : (wlFilter==='evitar' ? w.veredito==='ARMADILHA / EVITAR' : (w.veredito==='COMPRA ASSIMÉTRICA' || w.tenho || g.id==='demand'))));
+      const vis = listAll.filter(w => wlFilter==='todos' || openGroups.has(g.id) || (wlFilter==='compra' ? w.veredito==='COMPRA ASSIMÉTRICA' : (wlFilter==='evitar' ? w.veredito==='ARMADILHA / EVITAR' : (w.veredito==='COMPRA ASSIMÉTRICA' || w.veredito==='AGUARDAR (ALERTA SEC)' || w.tenho || g.id==='demand'))));
       const escCnt = listAll.length - vis.length;
       h += `<div class="grp-hd"><span><b>${esc(g.nome)}</b> · ${f1(g.peso)}% (lim ${g.lim[1]}%)</span>${escCnt>0?`<button class="fbtn" data-og="${esc(g.id)}">+${escCnt}</button>`:(wlFilter!=='todos'&&openGroups.has(g.id)?`<button class="fbtn" data-og="${esc(g.id)}">recolher</button>`:'')}</div>`;
       for (const w of vis) {

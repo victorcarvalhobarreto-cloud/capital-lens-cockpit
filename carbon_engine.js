@@ -533,10 +533,13 @@
     const evUSD = mc != null ? (p.sem_caixa ? mc : mc + (dividaUSD || 0) - (caixaUSD || 0)) : null;
     const currentEvSales = (evUSD > 0 && rec12USD > 0) ? evUSD / rec12USD : null;
 
-    // Detecção de ganho não-operacional no lucro contábil (ex: GOOGL/AMZN)
+    // Detecção de ganho não-operacional no lucro contábil (ex: GOOGL/AMZN/GEV)
     const hasNonOpGain = Boolean(
       !p.sem_caixa && ni12USD != null && ebit12USD != null && ebit12USD > 0 && ni12USD > ebit12USD * 1.05
     );
+    if (hasNonOpGain && g_eps_cons != null && g_eps_cons < 0 && g_rev_cons != null && g_rev_cons > 0.08) {
+      g_eps_cons = clamp(g_rev_cons * 0.75, 0.04, 0.35);
+    }
 
     // Alerta de estoque em ciclo (último tri vs média anterior)
     let invRisingFast = false;
@@ -656,10 +659,10 @@
         }
       }
 
-      // Desconto de SBC apenas onde a estimativa NÃO desconta SBC
-      if (!p.lucro_com_sbc && !isFin && m.sbc12USD > 0 && m.acoesM > 0) {
+      // Desconto de SBC onde estimativa NÃO desconta SBC (em Financiamento aplica se SBC > 5% da receita, ex: OWL)
+      if (!p.lucro_com_sbc && m.sbc12USD > 0 && m.acoesM > 0 && (!isFin || m.sbcRatio > 0.05)) {
         const sbcTaxAdj = 0.70 * (m.sbc12USD / m.acoesM);
-        const cap = Math.min(0.25 * eBase, sbcTaxAdj);
+        const cap = Math.min((isFin ? 0.35 : 0.25) * eBase, sbcTaxAdj);
         eBase = Math.max(0.01, eBase - cap);
         baseNote += ' − SBC';
       }
@@ -1385,6 +1388,18 @@
         trapMotivo = `score sobrevivência ${core.survivalScore}/100`;
       }
 
+      // Bloqueio por alavancagem elevada sob juro alto (US10Y >= 4,50%) em não-REIT (ex: CEG/VST)
+      const highRateLevBlock = Boolean(
+        !p.sem_caixa &&
+        species !== 'DATACENTER_REIT' &&
+        juro10 >= 4.50 &&
+        netDebt > 0 &&
+        (
+          (fcfNetSbc != null && fcfNetSbc <= 0 && netDebt > 3.0 * Math.max(1, m.ocf12USD || 0)) ||
+          (fcfNetSbc != null && fcfNetSbc > 0 && netDebt > 5.0 * fcfNetSbc)
+        )
+      );
+
       // Veredito preliminar de Watchlist
       const subEvPct = subStats.evSalesPct != null ? subStats.evSalesPct : evSalesPct;
       const isPeakSublayer = Boolean(subEvPct != null && subEvPct >= params.peakPctThreshold);
@@ -1393,6 +1408,7 @@
 
       let veredito = 'NEUTRA';
       let prelimBuyScore = 0;
+      let levBlocked = false;
 
       if (trapMotivo) {
         veredito = 'ARMADILHA / EVITAR';
@@ -1406,12 +1422,20 @@
         pvJusto <= reqPvMax &&
         assimetria >= reqAsym
       ) {
-        veredito = 'COMPRA ASSIMÉTRICA';
-        prelimBuyScore = assimetria * (1 + 2 * Math.max(0, m.rev90 || 0)) * (1 / Math.max(0.5, pvJusto));
+        if (highRateLevBlock) {
+          levBlocked = true;
+        } else {
+          veredito = 'COMPRA ASSIMÉTRICA';
+          prelimBuyScore = assimetria * (1 + 2 * Math.max(0, m.rev90 || 0)) * (1 / Math.max(0.5, pvJusto));
+        }
       } else if (species === 'FRONTIER_OPTIONALITY' && pvJusto <= 0.72 && assimetria >= 1.90 && (core.survivalScore || 0) >= 60) {
         veredito = 'COMPRA ASSIMÉTRICA';
         prelimBuyScore = assimetria * 0.85;
       }
+
+      const explainFinal = levBlocked
+        ? `${core.explain} [alavancagem elevada p/ US10Y >= 4,5%: dívida > 5× FCF ou FCF negativo]`
+        : core.explain;
 
       const hi52Dist = (isNum(p.hi52) && p.hi52 > 0) ? (preco / p.hi52 - 1) : null;
       const lo52Dist = (isNum(p.lo52) && p.lo52 > 0) ? (preco / p.lo52 - 1) : null;
@@ -1447,6 +1471,7 @@
         subEvPct,
         isPeakSublayer,
         trapMotivo,
+        levBlocked,
         veredito,
         prelimBuyScore,
         survivalScore: core.survivalScore != null ? core.survivalScore : null,
@@ -1454,7 +1479,7 @@
         multTarget: core.multTarget || null,
         fwdMetricName: core.fwdMetricName,
         fwdMetricVal: core.fwdMetricVal,
-        explain: core.explain,
+        explain: explainFinal,
         implied,
         hi52Dist,
         lo52Dist,
@@ -1502,7 +1527,19 @@
     if (!ev || ev.status !== 'OK') return { acao: 'MANTER', motivo: 'Sem avaliação fundamental completa' };
     pos = pos || {};
     const peso = isNum(pos.peso) ? pos.peso : 0;
+    const pesoAmarelo = isNum(pos.pesoAmarelo) ? pos.pesoAmarelo : 0.10;
     const pesoMax = isNum(pos.pesoMax) ? pos.pesoMax : 0.20;
+    if (pos.secAlertMotivo) {
+      return {
+        acao: 'REVISAR TESE',
+        pisoRevisao: ev.p15,
+        zonaCompra: ev.zonaCompra,
+        valorJusto: ev.valorJusto,
+        p50_12m: ev.p50,
+        tetoRealizar: ev.tetoRealizar,
+        motivo: pos.secAlertMotivo
+      };
+    }
     const revCollapse = ev.rev90 != null && ev.rev90 < -0.10;
     const hasDeterioration = Boolean(
       ev.trapMotivo ||
@@ -1536,7 +1573,32 @@
       };
     }
 
+    if (pos.travaRompida && peso >= pesoAmarelo) {
+      return {
+        acao: 'PROTEGER LUCRO (PARCIAL)',
+        pisoRevisao: ev.p15,
+        zonaCompra: ev.zonaCompra,
+        valorJusto: ev.valorJusto,
+        p50_12m: ev.p50,
+        tetoRealizar: ev.tetoRealizar,
+        motivo: `rompeu Trava Chandelier 3×ATR + MM50 com peso ${(peso * 100).toFixed(1).replace('.', ',')}% (acima de ${(pesoAmarelo * 100).toFixed(0)}%)`
+      };
+    }
+
     if (ev.veredito === 'COMPRA ASSIMÉTRICA' && peso < pesoMax * 0.90) {
+      if (pos.layerCor === 'a' || pos.layerCor === 'r') {
+        const lPesoTxt = isNum(pos.layerPesoPct) ? pos.layerPesoPct.toFixed(1).replace('.', ',') + '%' : 'limite';
+        const lAmTxt = isNum(pos.layerLimAmarelo) ? pos.layerLimAmarelo.toFixed(0) + '%' : 'amarelo';
+        return {
+          acao: 'MANTER · LAYER CHEIO',
+          pisoRevisao: ev.p15,
+          zonaCompra: ev.zonaCompra,
+          valorJusto: ev.valorJusto,
+          p50_12m: ev.p50,
+          tetoRealizar: ev.tetoRealizar,
+          motivo: `papel descontado (P/VJ ${ev.pvJusto.toFixed(2)}×), mas layer já em ${lPesoTxt} (amarelo ${lAmTxt})`
+        };
+      }
       const belowP15 = ev.preco < ev.p15;
       return {
         acao: 'ACUMULAR',
