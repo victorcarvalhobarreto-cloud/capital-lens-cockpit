@@ -370,6 +370,16 @@
       }
     }
 
+    let recRunRateUSD = null;
+    if (validRevQ.length >= 2 && fx != null) {
+      const revA = validRevQ[validRevQ.length - 2];
+      const revB = validRevQ[validRevQ.length - 1];
+      const spanRev = (parseDateMs(revB[0]) - parseDateMs(revA[0])) / DAY_MS;
+      if (spanRev >= 70 && spanRev <= 120 && revA[1] > 0 && revB[1] > 0) {
+        recRunRateUSD = 0.5 * (revA[1] + revB[1]) * 4.0 * fx;
+      }
+    }
+
     let nopatRecentPerShare = null;
     const validOpQ = Array.isArray(S.quarterlyOperatingIncome)
       ? S.quarterlyOperatingIncome.filter((x) => Array.isArray(x) && isNum(x[1]) && parseDateMs(x[0]) != null)
@@ -400,6 +410,7 @@
     const t0 = Object.assign({}, t0Raw);
     const t1 = Object.assign({}, t1Raw);
     const hasConsensus = Boolean((t1 && isNum(t1.n) && t1.n > 0) || op.isForesightB);
+    const nAnalysts = (t1 && isNum(t1.n) && t1.n > 0) ? t1.n : ((t0 && isNum(t0.n) && t0.n > 0) ? t0.n : 0);
 
     // Normalização de calendário antes do fallback de receita (usa tau0 real do ano fiscal corrente)
     const fim0Ms = parseDateMs(t0.fim);
@@ -555,10 +566,10 @@
     return {
       preco, acoesM, mc, isUsdBal, fx,
       caixaUSD, dividaUSD, netDebtUSD, netCashUSD,
-      rec12USD, recEst, ocf12USD, fcl12USD, capex12USD, sbc12USD, ebit12USD, ni12USD, nopat12PerShare, nopatRecentPerShare, lpaReal12,
+      rec12USD, recRunRateUSD, recEst, ocf12USD, fcl12USD, capex12USD, sbc12USD, ebit12USD, ni12USD, nopat12PerShare, nopatRecentPerShare, lpaReal12,
       rpoUSD, rpoRatio, invUSD, invToRec, invRisingFast,
       bookPerShareUSD, grossMargin, opMargin,
-      hasConsensus, eps_ntm, rec_ntm, t0, t1,
+      hasConsensus, nAnalysts, eps_ntm, rec_ntm, t0, t1,
       g_rev_hist, g_q_yoy, g_rev_cons, g_eps_cons,
       rev90, dispEps, dispRec,
       fcfExSbc12USD, sbcRatio, evUSD, currentEvSales,
@@ -760,10 +771,15 @@
 
     const valorJusto = Math.max(0.50, eFwd12 * mTarget + bsPerShare);
 
-    // Incerteza fundamental e de múltiplo em quadratura
-    const sigmaE = Math.max(params.sigmaFloorE.COMPOUNDER, m.dispEps || 0, (h.moHistSpread || 0) * 0.8);
+    // Incerteza fundamental e de múltiplo em quadratura (herda dispersão dos pares se histórico/cobertura forem curtos)
+    const pr = (subStats && subStats.peerRisk) || null;
+    const dispEpsEff = m.nAnalysts < 8 ? Math.max(m.dispEps || 0, (pr && pr.dispEpsMed) || 0) : (m.dispEps || 0);
+    const moSpreadEff = h.nLag < 4 ? Math.max(h.moHistSpread || 0, (pr && pr.moSpreadMed) || 0) : (h.moHistSpread || 0);
+    const multSpreadEff = h.nLag < 4 ? Math.max(h.multHistSpread || 0, (pr && pr.multSpreadMed) || 0) : (h.multHistSpread || 0);
+    const sigmaE = Math.max(params.sigmaFloorE.COMPOUNDER, dispEpsEff, moSpreadEff * 0.8);
     const levBonus = (!isFin && m.netDebtUSD > 0 && m.ocf12USD > 0) ? clamp((m.netDebtUSD / m.ocf12USD) * 0.03, 0, 0.12) : 0;
-    const sigmaM = Math.min(0.35, Math.max(params.sigmaFloorM.COMPOUNDER, (h.multHistSpread || 0) * 0.85) + levBonus);
+    const histBuf = h.nLag === 0 ? 0.03 : 0;
+    const sigmaM = Math.min(0.35, Math.max(params.sigmaFloorM.COMPOUNDER, multSpreadEff * 0.85) + histBuf + levBonus);
 
     return {
       valorJusto, gSust: gUsed, sigmaE, sigmaM,
@@ -795,15 +811,18 @@
       ? (0.75 * clamp(h.moHistMed, 0.04, 0.50) + 0.25 * mFallback)
       : mFallback;
 
-    // Receita e margem correntes/forward
+    // Receita e margem correntes/forward com âncora simétrica (evita viés de calendário fiscal vs fallback Yahoo)
     const recFwdRaw = m.rec_ntm || m.rec12USD * (1 + clamp(m.g_rev_hist, -0.25, 0.40));
     const isMemFab = (lid === 'memory' && p.grupo === 'fab');
+    const recAnchor = (m.recRunRateUSD && m.recRunRateUSD > m.rec12USD)
+      ? Math.min(recFwdRaw, 0.50 * m.rec12USD + 0.50 * m.recRunRateUSD)
+      : m.rec12USD;
     // Em explosões cíclicas de receita, amortecer o excesso para base sustentável de meio de ciclo
     let recNorm = recFwdRaw;
-    if (isMemFab && recFwdRaw > m.rec12USD * 1.30) {
-      recNorm = m.rec12USD * 1.30 + 0.30 * (recFwdRaw - m.rec12USD * 1.30);
-    } else if (recFwdRaw > m.rec12USD * 1.45) {
-      recNorm = m.rec12USD * 1.45 + 0.45 * (recFwdRaw - m.rec12USD * 1.45);
+    if (isMemFab && recFwdRaw > recAnchor * 1.30) {
+      recNorm = recAnchor * 1.30 + 0.30 * (recFwdRaw - recAnchor * 1.30);
+    } else if (recFwdRaw > recAnchor * 1.45) {
+      recNorm = recAnchor * 1.45 + 0.45 * (recFwdRaw - recAnchor * 1.45);
     }
 
     let mCurr = m.opMargin != null ? m.opMargin : mHist;
@@ -868,10 +887,14 @@
     const valorJusto = Math.max(0.50, eMidCycle * mTarget + peakFcfCreditPerShare + bsPerShare);
 
     // No pico cíclico, a dispersão para baixo (P15) incorpora o risco de reversão à margem mediana;
-    // para sigmaM evita dupla contagem usando spread de EV/Sales (ou 0.40 * multHistSpread), limitado a 0.30
+    // se histórico ou cobertura forem curtos, herda a dispersão mediana dos pares sólidos do mesmo ramo
+    const pr = (subStats && subStats.peerRisk) || null;
+    const dispEpsEff = m.nAnalysts < 8 ? Math.max(m.dispEps || 0, (pr && pr.dispEpsMed) || 0) : (m.dispEps || 0);
     const cycleRisk = isPeak ? clamp((mCurr - mHist) * 0.65, 0.05, 0.30) : 0.12;
-    const sigmaE = Math.max(params.sigmaFloorE.CYCLICAL, m.dispEps || 0, cycleRisk);
-    const rawCycSpreadM = h.evSalesSpread != null ? h.evSalesSpread * 0.65 : (h.multHistSpread || 0) * 0.40;
+    const sigmaE = Math.max(params.sigmaFloorE.CYCLICAL, dispEpsEff, cycleRisk);
+    const evSpreadEff = h.nLag < 4 ? Math.max(h.evSalesSpread || 0, (pr && pr.evSalesSpreadMed) || 0) : h.evSalesSpread;
+    const multSpreadEff = h.nLag < 4 ? Math.max(h.multHistSpread || 0, (pr && pr.multSpreadMed) || 0) : (h.multHistSpread || 0);
+    const rawCycSpreadM = (evSpreadEff != null && evSpreadEff > 0 ? evSpreadEff * 0.65 : multSpreadEff * 0.40) + (h.nLag === 0 ? 0.03 : 0);
     const sigmaM = clamp(rawCycSpreadM, params.sigmaFloorM.CYCLICAL, 0.30);
 
     return {
@@ -923,8 +946,12 @@
     const equityVal = Math.max(m.acoesM * 0.50, recFwd * evSTarget + netCash);
     const valorJusto = equityVal / m.acoesM;
 
-    const sigmaE = Math.max(params.sigmaFloorE.HIGH_SBC_SOFTWARE, m.dispRec || 0, m.dispEps ? m.dispEps * 0.5 : 0);
-    const sigmaM = Math.max(params.sigmaFloorM.HIGH_SBC_SOFTWARE, (h.evSalesSpread || 0) * 0.85);
+    const pr = (subStats && subStats.peerRisk) || null;
+    const dispRecEff = m.nAnalysts < 8 ? Math.max(m.dispRec || 0, (pr && pr.dispRecMed) || 0) : (m.dispRec || 0);
+    const dispEpsEff = m.nAnalysts < 8 ? Math.max(m.dispEps || 0, (pr && pr.dispEpsMed) || 0) : (m.dispEps || 0);
+    const evSpreadEff = h.nLag < 4 ? Math.max(h.evSalesSpread || 0, (pr && pr.evSalesSpreadMed) || 0) : (h.evSalesSpread || 0);
+    const sigmaE = Math.max(params.sigmaFloorE.HIGH_SBC_SOFTWARE, dispRecEff, dispEpsEff ? dispEpsEff * 0.5 : 0);
+    const sigmaM = Math.min(0.35, Math.max(params.sigmaFloorM.HIGH_SBC_SOFTWARE, evSpreadEff * 0.85) + (h.nLag === 0 ? 0.03 : 0));
 
     return {
       valorJusto, gSust: gRevFwd, sigmaE, sigmaM,
@@ -974,8 +1001,11 @@
     }
 
     const valorJusto = Math.max(1.0, affoFwdPerShare * mTarget - excDebtPerShare);
-    const sigmaE = Math.max(params.sigmaFloorE.DATACENTER_REIT, (m.dispRec || 0) * 1.1);
-    const sigmaM = Math.max(params.sigmaFloorM.DATACENTER_REIT, dlOcf > 6 ? 0.16 : 0.13);
+    const pr = (subStats && subStats.peerRisk) || null;
+    const dispRecEff = m.nAnalysts < 8 ? Math.max(m.dispRec || 0, (pr && pr.dispRecMed) || 0) : (m.dispRec || 0);
+    const multSpreadEff = h.nLag < 4 ? Math.max(h.multHistSpread || 0, (pr && pr.multSpreadMed) || 0) : (h.multHistSpread || 0);
+    const sigmaE = Math.max(params.sigmaFloorE.DATACENTER_REIT, dispRecEff * 1.1);
+    const sigmaM = Math.min(0.26, Math.max(params.sigmaFloorM.DATACENTER_REIT, dlOcf > 6 ? 0.16 : 0.13, multSpreadEff * 0.70) + (h.nLag === 0 ? 0.02 : 0));
 
     return {
       valorJusto, gSust: gRev, sigmaE, sigmaM,
@@ -1236,6 +1266,19 @@
     const items = [];
     const subAgg = {};   // key: layerId::sub -> { evSalesPcts: [] }
     const peerAgg = {};  // key: layerId::species::grupo -> [histMults]
+    const subRiskAgg = {}; // key: subKey::species -> dispersão e spreads dos pares sólidos (independente de preço)
+    const spRiskAgg = {};  // key: species -> fallback de dispersão e spreads
+
+    const pushRisk = (bucket, m, h) => {
+      if (m.nAnalysts >= 8 && isNum(m.dispEps) && m.dispEps > 0) bucket.dispEps.push(m.dispEps);
+      if (m.nAnalysts >= 8 && isNum(m.dispRec) && m.dispRec > 0) bucket.dispRec.push(m.dispRec);
+      if (h.nLag >= 4) {
+        if (isNum(h.moHistSpread) && h.moHistSpread > 0) bucket.moSpread.push(h.moHistSpread);
+        if (isNum(h.multHistSpread) && h.multHistSpread > 0) bucket.multSpread.push(h.multHistSpread);
+        if (isNum(h.evSalesSpread) && h.evSalesSpread > 0) bucket.evSalesSpread.push(h.evSalesSpread);
+      }
+    };
+    const mkBucket = () => ({ dispEps: [], dispRec: [], moSpread: [], multSpread: [], evSalesSpread: [] });
 
     for (const grp of layers) {
       const layerId = normLayer(grp.layerId);
@@ -1249,18 +1292,46 @@
 
         const subKey = layerId + '::' + (p.sub || p.grupo || 'default');
         const peerKey = layerId + '::' + species + '::' + (p.grupo || 'default');
+        const riskKey = subKey + '::' + species;
         if (!subAgg[subKey]) subAgg[subKey] = { evSalesPcts: [] };
         if (!peerAgg[peerKey]) peerAgg[peerKey] = { histMults: [], grupo: p.grupo };
+        if (!subRiskAgg[riskKey]) subRiskAgg[riskKey] = mkBucket();
+        if (!spRiskAgg[species]) spRiskAgg[species] = mkBucket();
         if (evSalesPct != null) subAgg[subKey].evSalesPcts.push(evSalesPct);
         if (h.multHist4 != null) peerAgg[peerKey].histMults.push(h.multHist4);
+        pushRisk(subRiskAgg[riskKey], m, h);
+        pushRisk(spRiskAgg[species], m, h);
 
-        items.push({ p, layerId, species, m, h, evSalesPct, subKey, peerKey });
+        items.push({ p, layerId, species, m, h, evSalesPct, subKey, peerKey, riskKey });
       }
     }
+
+    const summarizeRisk = (b) => b ? ({
+      dispEpsMed: b.dispEps.length ? median(b.dispEps) : null,
+      dispRecMed: b.dispRec.length ? median(b.dispRec) : null,
+      moSpreadMed: b.moSpread.length ? median(b.moSpread) : null,
+      multSpreadMed: b.multSpread.length ? median(b.multSpread) : null,
+      evSalesSpreadMed: b.evSalesSpread.length ? median(b.evSalesSpread) : null
+    }) : {};
 
     const subStatsMap = {};
     for (const k of Object.keys(subAgg)) {
       subStatsMap[k] = { evSalesPct: median(subAgg[k].evSalesPcts) };
+    }
+    const spRiskMap = {};
+    for (const sp of Object.keys(spRiskAgg)) spRiskMap[sp] = summarizeRisk(spRiskAgg[sp]);
+    const subRiskMap = {};
+    for (const rk of Object.keys(subRiskAgg)) {
+      const sp = rk.split('::')[2];
+      const sr = summarizeRisk(subRiskAgg[rk]);
+      const fb = spRiskMap[sp] || {};
+      subRiskMap[rk] = {
+        dispEpsMed: sr.dispEpsMed != null ? sr.dispEpsMed : fb.dispEpsMed,
+        dispRecMed: sr.dispRecMed != null ? sr.dispRecMed : fb.dispRecMed,
+        moSpreadMed: sr.moSpreadMed != null ? sr.moSpreadMed : fb.moSpreadMed,
+        multSpreadMed: sr.multSpreadMed != null ? sr.multSpreadMed : fb.multSpreadMed,
+        evSalesSpreadMed: sr.evSalesSpreadMed != null ? sr.evSalesSpreadMed : fb.evSalesSpreadMed
+      };
     }
     const peerMultMap = {};
     for (const k of Object.keys(peerAgg)) {
@@ -1274,10 +1345,11 @@
     // Passagem 2: Calcular P50, sigma combinado, P15, P85 e vereditos preliminares
     const evaluated = [];
     for (const it of items) {
-      const { p, layerId, species, m, h, evSalesPct, subKey, peerKey } = it;
+      const { p, layerId, species, m, h, evSalesPct, subKey, peerKey, riskKey } = it;
       const subStats = {
         evSalesPct: (subStatsMap[subKey] || {}).evSalesPct ?? null,
-        peerMult4: peerMultMap[peerKey] ?? null
+        peerMult4: peerMultMap[peerKey] ?? null,
+        peerRisk: subRiskMap[riskKey] || spRiskMap[species] || null
       };
 
       if (m.preco == null) {
@@ -1441,6 +1513,32 @@
       const lo52Dist = (isNum(p.lo52) && p.lo52 > 0) ? (preco / p.lo52 - 1) : null;
       const implied = computeImpliedExpectation(species, p, m, core, preco, juro10, params);
 
+      const nTri = h.nLag || 0;
+      const nAn = m.nAnalysts || 0;
+      const recEstFlag = Boolean(m.recEst);
+      const herdouVol = Boolean(nTri < 4 || nAn < 8);
+      const bhMotivos = [];
+      if (nTri === 0) bhMotivos.push('0 trimestres no painel histórico');
+      else if (nTri < 4) bhMotivos.push(`histórico curto no painel (${nTri} tris)`);
+      if (nAn < 8) bhMotivos.push(nAn > 0 ? `cobertura rasa (${nAn} analistas)` : 'sem cobertura estruturada de analistas');
+      if (recEstFlag) bhMotivos.push('receita 12m estimada pelo consenso (sem série trimestral no Yahoo)');
+      const bhNivel = nTri === 0 ? 'CURTA' : ((nTri < 4 || nAn < 6 || recEstFlag) ? 'PARCIAL' : 'COMPLETA');
+      const bhRotulo = bhNivel === 'CURTA' ? 'Base curta' : (bhNivel === 'PARCIAL' ? 'Base parcial' : 'Base completa');
+      const bhImpactos = [];
+      if (nTri < 4) bhImpactos.push('O Valor Justo usa a referência do ramo no lugar do múltiplo histórico próprio.');
+      if (herdouVol) bhImpactos.push('Para não subestimar risco nem inflar a Assimetria, o cone P15–P85 herda a volatilidade mediana dos pares.');
+      if (recEstFlag) bhImpactos.push('Sem série trimestral completa, o valor justo fica mais sensível ao próximo balanço.');
+      const baseHistorica = {
+        nivel: bhNivel,
+        rotulo: bhRotulo,
+        nTrimestresPainel: nTri,
+        nAnalistas: nAn,
+        receitaEstimada: recEstFlag,
+        herdouVolatilidade: herdouVol,
+        motivos: bhMotivos,
+        impacto: bhImpactos.length ? bhImpactos.join(' ') : 'Série completa no painel histórico e cobertura ampla de analistas.'
+      };
+
       evaluated.push({
         tk: p.tk,
         nome: p.nome,
@@ -1488,7 +1586,8 @@
         sbcRatio: m.sbcRatio,
         rpoRatio: m.rpoRatio,
         netDebtUSD: m.netDebtUSD,
-        fcfExSbc12USD: m.fcfExSbc12USD
+        fcfExSbc12USD: m.fcfExSbc12USD,
+        baseHistorica
       });
     }
 
@@ -1656,6 +1755,8 @@
       tenho: !!posInfo,
       tenhoPeso: posInfo && isNum(posInfo.peso) ? Number(posInfo.peso.toFixed(1)) : null,
       trapMotivo: ev.trapMotivo || null,
+      baseHistNivel: ev.baseHistorica ? ev.baseHistorica.nivel : 'COMPLETA',
+      baseHistRotulo: ev.baseHistorica ? ev.baseHistorica.rotulo : 'Base completa',
       quad
     };
   }

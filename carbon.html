@@ -112,6 +112,11 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .mom-neutro{background:#EDF1F7;color:#475569;border:1px solid #CBD5E1}
 .tese-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC;margin-left:3px;vertical-align:middle}
 .fato-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#EEF2FF;color:#2E4A9E;border:1px solid #C3CEF7;margin-left:3px;vertical-align:middle}
+.hist-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;margin-left:3px;vertical-align:middle}
+.hist-b.curta{background:#FFF4DE;color:#875308;border:1px solid #EBC783}
+.hist-b.parcial{background:#F1F5F9;color:#475569;border:1px solid #CBD5E1}
+.hist-box{border-radius:4px;padding:6px 8px;margin-bottom:6px;font-size:10.5px;line-height:1.4;background:#FFF9EC;border:1px solid #F0D9A7;border-left:3px solid #D97706;color:#5C3A06}
+.hist-box.parcial{background:#F8FAFC;border-color:#CBD5E1;border-left-color:#64748B;color:#334155}
 .mrx-card{background:#0D1522;color:#E2E8F0;border:1px solid #1E293B;border-radius:6px;padding:8px;margin-bottom:8px}
 .mrx-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px}
 .mrx-tf{border:1px solid #334155;background:#162235;color:#CBD5E1;border-radius:4px;padding:3px 8px;font:600 10.5px -apple-system,sans-serif;cursor:pointer}
@@ -553,6 +558,45 @@ function recomputeAll() {
   if (qCor !== 'v' && qTot != null) atencao.push({ tk: 'Sleeve Quantum', c: qCor, t: `${br(qTot)}% da carteira (3%–4%)` });
   atencao.sort((a, b) => ORDEM_COR.indexOf(a.c) - ORDEM_COR.indexOf(b.c));
 
+  const enrichHist = (ev, tecObj, vhObj) => {
+    const bh = Object.assign({}, ev.baseHistorica || {});
+    const motivos = Array.isArray(bh.motivos) ? bh.motivos.slice() : [];
+    let imp = bh.impacto || '';
+    if (imp.startsWith('Série completa')) imp = '';
+    let nivel = bh.nivel || 'COMPLETA';
+    const nB = tecObj && tecObj.nBarras;
+    const vhC = Boolean(vhObj && vhObj.historicoCurto);
+    if (ok(nB) && nB < 200) {
+      const m1 = `apenas ${Math.round(nB)} pregões (sem MM200)`;
+      if (!motivos.includes(m1)) motivos.push(m1);
+      nivel = 'CURTA';
+      const f1 = 'Sem 200 pregões de bolsa para média móvel de 200d consolidada.';
+      if (!imp.includes(f1)) imp = `${imp} ${f1}`.trim();
+    }
+    if (vhC) {
+      const m2 = 'sem múltiplo histórico de 5 anos';
+      if (!motivos.includes(m2)) motivos.push(m2);
+      if (nivel === 'COMPLETA') nivel = 'PARCIAL';
+      const f2 = 'Sem percentil de valuation de 5 anos para comparar contra o próprio ciclo; exige cautela extra no tamanho da posição.';
+      if (!imp.includes(f2)) imp = `${imp} ${f2}`.trim();
+    }
+    ev.baseHistorica = Object.assign({}, bh, {
+      nivel,
+      rotulo: nivel === 'CURTA' ? 'Base curta' : (nivel === 'PARCIAL' ? 'Base parcial' : 'Base completa'),
+      nBarras: ok(nB) ? Math.round(nB) : null,
+      historicoValCurto: vhC,
+      motivos,
+      impacto: imp || 'Série completa no painel histórico, múltiplos de 5 anos disponíveis e cobertura ampla de analistas.'
+    });
+  };
+  for (const ev of eng.items) {
+    const pInfo = posMap[ev.tk];
+    const tc = tcByTk[ev.tk] || {};
+    const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev);
+    enrichHist(ev, tec, tc.vh || null);
+    if (pInfo && pInfo.carbon) pInfo.carbon.baseHistorica = ev.baseHistorica;
+  }
+
   const quadrante = eng.items
     .filter(ev => ev.status === 'OK' && ev.veredito !== 'ESPECULATIVA / OPÇÃO')
     .map(ev => window.CarbonEngine.computeQuadrantePoint(ev, posMap[ev.tk]));
@@ -631,6 +675,20 @@ function sentMobMicro(sent) {
   if ((sent.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) return `<span class="tese-b">TESE !</span>`;
   if ((sent.fatos || []).length) return `<span class="fato-b">FATO</span>`;
   return '';
+}
+
+function histMobBadge(bh) {
+  if (!bh || bh.nivel === 'COMPLETA') return '';
+  const cls = bh.nivel === 'CURTA' ? 'curta' : 'parcial';
+  const lbl = bh.nivel === 'CURTA' ? 'BASE CURTA' : 'BASE PARCIAL';
+  return `<span class="hist-b ${cls}">${lbl}</span>`;
+}
+
+function histMobBox(bh) {
+  if (!bh || bh.nivel === 'COMPLETA') return '';
+  const cls = bh.nivel === 'PARCIAL' ? ' parcial' : '';
+  const mot = (bh.motivos && bh.motivos.length) ? ` (${bh.motivos.join(' · ')})` : '';
+  return `<div class="hist-box${cls}"><b>${esc((bh.rotulo || 'Base curta') + mot)}:</b> ${esc(bh.impacto || '')}</div>`;
 }
 
 function mountMobRaioX(cv) {
@@ -819,6 +877,7 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
     h += `<div class="imp-box ${esc(c.implied.tom||'neutro')}"><b>O QUE O PREÇO EXIGE:</b> ${esc(c.implied.fraseCompleta)}</div>`;
   }
   if (c && c.explain) h += `<div class="expl">${esc(c.explain)}</div>`;
+  if (c) h += histMobBox(c.baseHistorica);
   if (c && c.status === 'OK') {
     h += `<div class="kv"><span class="k">Valor Justo · P/VJ</span><span class="v">${fU(c.valorJusto,1)} (${fX(c.pvJusto)})</span></div>`;
     h += `<div class="kv"><span class="k">Cone 12m [P15 · P50 · P85]</span><span class="v">${fU(c.p15,1)} · ${fU(c.p50,1)} · ${fU(c.p85,1)}</span></div>`;
@@ -989,7 +1048,7 @@ function renderApp() {
     </div>
     ${mobQuadOpen ? `<div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
       <div class="quad-m-leg"><span><i style="background:#1D7A68"></i>Compra</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
-      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(qSelPt.veredito)} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.tenho?` · <b>${f1(qSelPt.tenhoPeso)}%</b>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto do gráfico para ver o papel e abrir o Raio-X.</div>`}` : ''}
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(qSelPt.veredito)} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.tenho?` · <b>${f1(qSelPt.tenhoPeso)}%</b>`:''}${qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA'?` · <i>${esc(qSelPt.baseHistRotulo)}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto do gráfico para ver o papel e abrir o Raio-X.</div>`}` : ''}
   </div>`;
 
   h += `<div class="tabs">${[
@@ -1001,7 +1060,7 @@ function renderApp() {
       const ab = abertos.has('P:'+p.tk);
       const c = p.carbon;
       return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
-        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px">${fU(p.price,2)}</span>${vrdBadge(p.vereditoPosicao)}</div>
+        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) : ''}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px">${fU(p.price,2)}</span>${vrdBadge(p.vereditoPosicao)}</div>
         ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</span></div>`
           : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">Assim. <b>${c&&ok(c.assimetria)?fX(c.assimetria):'—'}</b></span></div>
              ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
@@ -1019,7 +1078,7 @@ function renderApp() {
       for (const w of vis) {
         const ab = abertos.has('W:'+w.tk);
         h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
-          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px">${fU(w.preco,2)}</span>${vrdBadge(w.veredito)}</div>
+          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px">${fU(w.preco,2)}</span>${vrdBadge(w.veredito)}</div>
           <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">Assim. <b>${ok(w.assimetria)?fX(w.assimetria):'—'}</b></span></div>
           ${w.implied?`<div class="imp-1l ${esc(w.implied.tom||'neutro')}">${esc(w.implied.resumoCurto)}</div>`:''}
           ${momMobHTML(w.tecnico, w.valHist)}
