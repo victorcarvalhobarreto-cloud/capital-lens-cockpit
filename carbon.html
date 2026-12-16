@@ -66,7 +66,9 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .r1-l{display:flex;align-items:baseline;gap:5px;min-width:0;flex:1}
 .tk{font:700 14px Georgia,serif;color:var(--navy)}
 .nm{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px-w{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
 .px{font:700 13px -apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dd{font:700 10.5px -apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vrd{display:inline-block;font:700 9px/1.1 -apple-system,sans-serif;padding:3px 6px;border-radius:3px;white-space:nowrap}
 .vrd.buy{background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6}
 .vrd.neu{background:#EDF1F7;color:#2E3C52;border:1px solid #C8D2E0}
@@ -414,7 +416,7 @@ function recomputeAll() {
   };
 
   // Recalcular posições
-  let equity = 0, gpTot = 0, custoTot = 0;
+  let equity = 0, gpTot = 0, custoTot = 0, gpDia = 0, hasGpDia = false;
   for (const p of d.pos) {
     const cq = q[p.tk];
     if (cq && ok(cq.last) && cq.last > 0) {
@@ -428,6 +430,13 @@ function recomputeAll() {
     p.gp = ok(p.val) ? p.val - p.custo : null;
     p.gpp = (ok(p.gp) && p.custo > 0) ? (p.gp / p.custo) * 100 : null;
     p.dday = (ok(p.price) && ok(p.fech_anterior) && p.fech_anterior > 0) ? (p.price / p.fech_anterior - 1) * 100 : null;
+    if (ok(p.price) && ok(p.fech_anterior) && p.fech_anterior > 0) {
+      p.gpDia = p.qtd * (p.price - p.fech_anterior);
+      gpDia += p.gpDia;
+      hasGpDia = true;
+    } else {
+      p.gpDia = null;
+    }
     p.dmax = (ok(p.price) && ok(p.max52) && p.max52 > 0) ? Math.min(0, (p.price / p.max52 - 1) * 100) : null;
     p.resDias = daysBetweenISO(p.resData);
     p.carbon = ev || null;
@@ -631,6 +640,8 @@ function recomputeAll() {
     totBRL: ok(cambio) ? totUS * cambio : null,
     gpTot,
     gpPct: custoTot > 0 ? (gpTot / custoTot) * 100 : null,
+    gpDia: hasGpDia ? gpDia : null,
+    gpDiaPct: (hasGpDia && (totUS - gpDia) > 0) ? (gpDia / (totUS - gpDia)) * 100 : null,
     pos: d.pos,
     grupos,
     alloc,
@@ -1011,9 +1022,13 @@ function renderApp() {
   let h = '';
   if (d.sintetico) h += `<div class="banner test"><b>Modo Teste Sintético.</b> Quantidades fictícias · 97 papéis + CarbonEngine rodando ao vivo no aparelho.</div>`;
 
+  const diaMobTxt = ok(d.gpDia)
+    ? (hideVals ? 'Hoje: US$ •••••• (•••%)' : `Hoje: <b class="${d.gpDia>=0?'pos-c':'neg-c'}">${d.gpDia>0?'+':''}${fU(d.gpDia)} (${fP(d.gpDiaPct)})</b>`)
+    : `${d.pos.length} posições`;
+  const movMob = d.pos.filter(p => ok(p.dday)).slice().sort((a, b) => b.dday - a.dday);
   h += `<div class="kpis">
-    <div class="kpi"><div class="k">Patrimônio US$</div><div class="v">${maskU(fU(d.totUS))}</div><div class="d">${d.pos.length} posições · câmbio ${ok(d.cambio)?br(d.cambio,2):'—'}</div></div>
-    <div class="kpi g"><div class="k">Patrimônio R$</div><div class="v">${maskB(fB(d.totBRL))}</div><div class="d">US10Y ${ok(d.juro10)?br(d.juro10,2)+'%':'—'}</div></div>
+    <div class="kpi"><div class="k">Patrimônio US$ · Dia</div><div class="v">${maskU(fU(d.totUS))}</div><div class="d">${diaMobTxt}</div></div>
+    <div class="kpi g"><div class="k">Patrimônio R$</div><div class="v">${maskB(fB(d.totBRL))}</div><div class="d">câmbio ${ok(d.cambio)?br(d.cambio,2):'—'} · US10Y ${ok(d.juro10)?br(d.juro10,2)+'%':'—'}</div></div>
     <div class="kpi t"><div class="k">G/P Aberto</div><div class="v ${hideVals?'':(d.gpTot>=0?'pos-c':'neg-c')}">${maskU((d.gpTot>0?'+':'')+fU(d.gpTot))}</div><div class="d">${maskP(fP(d.gpPct))}</div></div>
     <div class="kpi a"><div class="k">Caixa Livre</div><div class="v">${maskU(fU(d.caixa))}</div><div class="d">${hideVals?'•••%':(ok(d.caixaPct)?f1(d.caixaPct)+'%':'')}</div></div>
   </div>`;
@@ -1033,6 +1048,7 @@ function renderApp() {
         (tr.length ? tr.slice(0, 6).map(x => `<span class="chip"><b>${esc(x.tk)}</b>: ${esc(x.antes)} → ${esc(x.depois)}</span>`).join('') : '<span>sem trocas recentes.</span>') +
         `</div>`;
     })()}
+    ${movMob.length ? `<div class="radar-m"><b>Movimento Hoje:</b> ${movMob.map(p => `<span class="chip"><b>${esc(p.tk)}</b> <span class="${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span></span>`).join('')}</div>` : ''}
   </div>`;
 
   // Quadrante Risco x Retorno (Carbon Matrix) sempre acessível no celular
@@ -1059,13 +1075,14 @@ function renderApp() {
     h += `<div class="lista">${d.pos.map(p => {
       const ab = abertos.has('P:'+p.tk);
       const c = p.carbon;
+      const ddPos = ok(p.dday) ? `<span class="dd ${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span>` : '';
       return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
-        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) : ''}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px">${fU(p.price,2)}</span>${vrdBadge(p.vereditoPosicao)}</div>
-        ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</span></div>`
+        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) : ''}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
+        ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">G/P ${maskP(fP(p.gpp))}</span></div>`
           : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">Assim. <b>${c&&ok(c.assimetria)?fX(c.assimetria):'—'}</b></span></div>
              ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
              ${momMobHTML(p.tecnico, p.valHist)}
-             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span>${ok(p.dday)?fP(p.dday)+' dia':''}</span></div>`}
+             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span class="${ok(p.dday)?(p.dday>=0?'pos-c':'neg-c'):''}">${ok(p.dday)?fP(p.dday)+' hoje':''}</span></div>`}
       </div>${ab ? detCardHTML('P:'+p.tk, p.tk, p, null) : ''}`;
     }).join('')}</div>`;
   } else if (tab === 'wl') {
@@ -1077,8 +1094,9 @@ function renderApp() {
       h += `<div class="grp-hd"><span><b>${esc(g.nome)}</b> · ${f1(g.peso)}% (lim ${g.lim[1]}%)</span>${escCnt>0?`<button class="fbtn" data-og="${esc(g.id)}">+${escCnt}</button>`:(wlFilter!=='todos'&&openGroups.has(g.id)?`<button class="fbtn" data-og="${esc(g.id)}">recolher</button>`:'')}</div>`;
       for (const w of vis) {
         const ab = abertos.has('W:'+w.tk);
+        const ddWl = ok(w.dday) ? `<span class="dd ${w.dday>=0?'pos-c':'neg-c'}">${fP(w.dday)}</span>` : '';
         h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
-          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px">${fU(w.preco,2)}</span>${vrdBadge(w.veredito)}</div>
+          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(w.veredito)}</div>
           <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">Assim. <b>${ok(w.assimetria)?fX(w.assimetria):'—'}</b></span></div>
           ${w.implied?`<div class="imp-1l ${esc(w.implied.tom||'neutro')}">${esc(w.implied.resumoCurto)}</div>`:''}
           ${momMobHTML(w.tecnico, w.valHist)}
@@ -1178,8 +1196,14 @@ async function fetchLiveQuotes(tickers) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     for (const q of ((j.FormattedQuoteResult && j.FormattedQuoteResult.FormattedQuote) || [])) {
-      const last = parseNum(q.last), prev = parseNum(q.previous_day_closing);
-      if (q.code === 0 && ok(last) && last > 0) out[q.symbol] = { last, prev };
+      const last = parseNum(q.last);
+      let prev = parseNum(q.previous_day_closing);
+      const cp = parseNum(q.change_pct);
+      if ((!ok(prev) || prev <= 0) && ok(last) && last > 0 && ok(cp) && cp > -99) {
+        prev = last / (1 + cp / 100);
+      }
+      const hi52 = parseNum(q.yrhiprice);
+      if (q.code === 0 && ok(last) && last > 0) out[q.symbol] = { last, prev, max52: ok(hi52) && hi52 > 0 ? hi52 : null };
     }
   }
   return out;
@@ -1189,8 +1213,8 @@ async function atualizarAoVivo() {
   const btn = document.getElementById('btn-upd');
   btn.disabled = true; btn.textContent = '↻ Buscando…';
   try {
-    // Lista pública fixa para CNBC (nunca expõe tickers exclusivos da carteira privada)
-    const tks = new Set(['US10Y', '.SOX', '.VIX', 'BRL=']);
+    // Lista pública fixa para CNBC (97 do mapa + catálogo público fixo de computação quântica; nunca deriva da carteira privada)
+    const tks = new Set(['US10Y', '.SOX', '.VIX', 'BRL=', 'IONQ', 'QBTS', 'QNT', 'QUBT', 'RGTI']);
     for (const grp of RAW_FEED.layers) for (const p of grp.papeis) tks.add(p.tk);
     for (const tkE of (RAW_FEED.publicExtraTickers || [])) tks.add(tkE);
     quotesOverride = await fetchLiveQuotes(Array.from(tks));
