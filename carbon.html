@@ -139,6 +139,18 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .quad-m-leg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:5px;font-size:9.5px;color:var(--gray)}
 .quad-m-leg span{display:inline-flex;align-items:center;gap:3px}
 .quad-m-leg i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.msp-bar{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0D2442;padding:4px;border-radius:8px;margin-bottom:9px;border:1px solid rgba(200,162,75,.4)}
+.msp-b{border:0;background:transparent;color:#CBD5E1;font:700 11.5px -apple-system,sans-serif;padding:7px 6px;border-radius:6px;cursor:pointer}
+.msp-b.on{background:var(--gold);color:var(--navy)}
+.m-prog-w{background:#E8EEF7;border-radius:5px;height:18px;position:relative;overflow:hidden;margin:6px 0}
+.m-prog-b{background:linear-gradient(90deg,#1D7A68,#2C9C86);height:100%}
+.m-prog-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 10px -apple-system,sans-serif;color:var(--navy)}
+.m-bar-w{background:#E8EEF7;height:10px;border-radius:4px;overflow:hidden;margin:3px 0}
+.m-bar-f{height:100%;border-radius:4px}
+table.mst-tb{width:100%;border-collapse:collapse;font-size:10px;text-align:center}
+table.mst-tb th,table.mst-tb td{border:1px solid var(--rule);padding:4px 3px}
+table.mst-tb th{background:#EEF3FA;color:var(--navy)}
+.mst-ok{background:#E3F3EE;color:#0F4C3F}.mst-amb{background:#FFF4DE;color:#7C4A05}.mst-bad{background:#FCE8E7;color:#8E211E}
 </style>
 </head>
 <body>
@@ -191,6 +203,8 @@ let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilt
 let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
 let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadSelTk = null, mobQuadPts = [];
 let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
+let mobEspaco = 'cl', mobAllocMode = 'donut', mobFireSimAp = 1500;
+let chartPerfMob = null, chartFireMob = null;
 const maskU = s => hideVals ? 'US$ ••••••' : s;
 const maskB = s => hideVals ? 'R$ ••••••' : s;
 const maskP = s => hideVals ? '•••%' : s;
@@ -657,7 +671,44 @@ function recomputeAll() {
     mudancas: d.mudancas || {},
     placarVivo: d.placarVivo || {},
     sentinelaGlobal: d.sentinelaGlobal || {},
-    auditoriaResumo: d.auditoriaResumo || {}
+    auditoriaResumo: d.auditoriaResumo || {},
+    perf: (() => {
+      const pf = JSON.parse(JSON.stringify(d.perf || { labels: [], series: [], resumo: {} }));
+      return pf;
+    })(),
+    fire: (() => {
+      const fBase = d.fire ? JSON.parse(JSON.stringify(d.fire)) : null;
+      if (!fBase) return null;
+      const fxNow = ok(cambio) ? cambio : fBase.cambio;
+      const rm = fBase.rawParamsMobile || {};
+      const brTot = ok(rm.brTotal) ? rm.brTotal : fBase.brTotalBRL;
+      const usBrlNow = totUS * fxNow;
+      const patB = brTot + usBrlNow;
+      const pasF = ok(rm.passivoFiscalBRL) ? rm.passivoFiscalBRL : ((fBase.passivoFiscal || {}).totalBRL || 0);
+      const patL = patB - pasF;
+      fBase.cambio = fxNow;
+      fBase.usTotalUSD = totUS;
+      fBase.usTotalBRL = usBrlNow;
+      fBase.usCaixaUSD = d.caixa;
+      fBase.usCaixaBRL = d.caixa * fxNow;
+      fBase.patrimonioBrutoBRL = patB;
+      fBase.patrimonioLiquidoPosIrBRL = patL;
+      fBase.headroomBRL = patB - fBase.targetHojeBRL;
+      fBase.headroomPct = fBase.targetHojeBRL > 0 ? (fBase.headroomBRL / fBase.targetHojeBRL * 100) : 0;
+      fBase.acimaPacing = fBase.headroomBRL >= 0;
+      if (fBase.independenciaFire) {
+        const swr = (fBase.independenciaFire.swrPct || 4) / 100;
+        fBase.independenciaFire.rendaPerpetuaLiqMensalBRL = Math.round(patL * swr / 12);
+        fBase.independenciaFire.progressoFireLiqPct = fBase.independenciaFire.patrimonioMinimoFireBRL > 0 ? (patL / fBase.independenciaFire.patrimonioMinimoFireBRL * 100) : 0;
+      }
+      if (Array.isArray(fBase.blocosPatrimonio)) {
+        for (const bl of fBase.blocosPatrimonio) {
+          if (bl.live) bl.valorBRL = usBrlNow;
+          bl.pesoTotalPct = patB > 0 ? (bl.valorBRL / patB * 100) : 0;
+        }
+      }
+      return fBase;
+    })()
   };
 }
 
@@ -1024,11 +1075,102 @@ function renderApp() {
   const btnP = document.getElementById('btn-priv-m');
   btnP.hidden = false;
   btnP.classList.toggle('on', hideVals);
-  btnP.textContent = hideVals ? 'Mostrar US$' : 'Ocultar US$';
+  btnP.textContent = hideVals ? 'Mostrar' : 'Ocultar $';
   btnP.onclick = () => { hideVals = !hideVals; localStorage.setItem('cl_carbon_hide_vals', hideVals ? '1' : '0'); renderApp(); };
 
-  let h = '';
+  let h = `<div class="msp-bar">
+    <button class="msp-b${mobEspaco==='cl'?' on':''}" data-mspace="cl">◈ Cockpit CL · IA</button>
+    <button class="msp-b${mobEspaco==='fire'?' on':''}" data-mspace="fire">🏛 Patrimônio &amp; FIRE</button>
+  </div>`;
   if (d.sintetico) h += `<div class="banner test"><b>Modo Teste Sintético.</b> Quantidades fictícias · 97 papéis + CarbonEngine rodando ao vivo no aparelho.</div>`;
+
+  if (mobEspaco === 'fire') {
+    const f = d.fire;
+    if (!f) {
+      h += `<div class="card">Dados do FIRE não disponíveis neste feed.</div>`;
+    } else {
+      const tr = f.trechoAnual || {}, ind = f.independenciaFire || {}, pf = f.passivoFiscal || {}, rp = f.posturaRisco || {}, lq = f.liquidezOrtogonal || {}, bb = f.barbell || {}, cr = f.creditoBR || {};
+      const brPct = f.patrimonioBrutoBRL > 0 ? (f.brTotalBRL / f.patrimonioBrutoBRL * 100) : 0;
+      if (f.brDefasado) {
+        h += `<div class="banner" style="background:#FFF8EB;border:1px solid #EBC783;color:#6E4306"><b>Blocos Brasil em ${esc(f.dataBaseBR)} (${f.idadeBrDias}d):</b> Sleeve US (${maskU(fU(f.usTotalUSD))}) ao vivo; atualize saldos BR no notebook ou chat.</div>`;
+      }
+      for (const ev of (cr.eventosProximos || [])) {
+        h += `<div class="banner" style="background:#EEF8F4;border:1px solid #9BD4C6;color:#0F4C3F"><b>${esc(ev.titulo)}:</b> líq. est. ${maskB(fB(ev.valorLiqBRL))} · ${esc(ev.impacto)}</div>`;
+      }
+      h += `<div class="kpis">
+        <div class="kpi"><div class="k">Patrimônio Bruto</div><div class="v">${maskB(fB(f.patrimonioBrutoBRL))}</div><div class="d">Líq. Pós-IR: <b>${maskB(fB(f.patrimonioLiquidoPosIrBRL))}</b></div></div>
+        <div class="kpi ${f.acimaPacing?'t':'a'}"><div class="k">Target P50 Hoje</div><div class="v">${maskB(fB(f.targetHojeBRL))}</div><div class="d"><b class="${f.acimaPacing?'pos-c':'neg-c'}">${maskB((f.headroomBRL>=0?'+':'')+fB(f.headroomBRL))}</b> (${fP(f.headroomPct,1)})</div></div>
+        <div class="kpi g"><div class="k">Renda Perpétua (${f1(ind.swrPct)}%)</div><div class="v">${maskB(fB(ind.rendaPerpetuaLiqMensalBRL))}<span style="font-size:10px">/mês</span></div><div class="d">${f1(ind.progressoFireLiqPct)}% da meta (${maskB(fB(ind.metaRendaMensalBRL))})</div></div>
+        <div class="kpi"><div class="k">Mix BR × US Live</div><div class="v">${f1(brPct)}% / ${f1(100-brPct)}%</div><div class="d">BR ${maskB(fB(f.brTotalBRL))} · US ${maskU(fU(f.usTotalUSD))}</div></div>
+      </div>`;
+
+      h += `<div class="card">
+        <div style="font:700 13px Georgia,serif;color:var(--navy)">Trajetória P50 (2026–2050) &amp; Ciclo ${tr.ano||''}</div>
+        <div class="m-prog-w"><div class="m-prog-b" style="width:${tr.progressoPct||0}%"></div><div class="m-prog-t">${f1(tr.progressoPct||0)}% de ${tr.ano} · faltam ${maskB(fB(tr.faltamBRL))} (${tr.diasRestantes}d)</div></div>
+        <div style="position:relative;height:195px"><canvas id="mobFireChart"></canvas></div>
+        ${(f.gates||[]).map(g => `<div class="kv"><span class="k"><b>${esc(g.tag)} (${g.y})</b> · ${g.idade}a</span><span class="v">${maskB(fB(g.v))} (<b>${f1(g.acumBrutoPct)}%</b>)</span></div>`).join('')}
+      </div>`;
+
+      h += `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <b style="font:700 13px Georgia,serif;color:var(--navy)">Postura de Risco ${esc(rp.versao||'v1.1')}</b>
+          <span class="vrd ${rp.classe==='ok'?'buy':(rp.classe==='bad'?'trp':'str')}">${f1(rp.score)}/100 · ${esc(rp.rotulo||'')}</span>
+        </div>
+        ${(rp.subs||[]).map(s => `<div style="margin-bottom:5px"><div class="kv" style="border:0;padding:1px 0"><span class="k"><b>${esc(s.n)}</b> (p.${s.w})</span><span class="v">${f1(s.s)}/10</span></div><div class="m-bar-w" style="height:5px"><div class="m-bar-f" style="width:${s.s*10}%;background:${s.s<=4?'#1D7A68':(s.s<=7?'#D08F2C':'#B03A37')}"></div></div><div style="font-size:9.5px;color:var(--gray)">${esc(s.r)}</div></div>`).join('')}
+        <div style="margin-top:6px;padding:6px;background:#F4F7FC;border-radius:4px;font-size:10.5px">
+          <b>Liquidez Ortogonal:</b> D+1 Livre <b>${maskB(fB(lq.disponivelImediatoD1BRL))}</b> (${f1(lq.disponivelImediatoD1Pct)}%) · c/ PGBL D+1 <b>${maskB(fB(lq.liquidezTecnicaComPgblBRL))}</b> · Reserva Aposent. <b>${maskB(fB(lq.reservadoEstrategicoPrevFgtsBRL))}</b>
+        </div>
+      </div>`;
+
+      h += `<div class="card">
+        <div style="font:700 13px Georgia,serif;color:var(--navy);margin-bottom:5px">Barbell — 4 Zonas Dinâmicas</div>
+        ${(bb.zonas||[]).map(z => `<div style="margin-bottom:7px"><div class="kv" style="border:0;padding:0"><span class="k"><b>${esc(z.n)}</b></span><span class="v">${f1(z.pct)}% · ${maskB(fB(z.v))}</span></div><div class="m-bar-w"><div class="m-bar-f" style="width:${z.pct}%;background:${z.cor}"></div></div><div style="font-size:9.5px;color:var(--gray)">${esc(z.desc)}</div></div>`).join('')}
+      </div>`;
+
+      h += `<div class="card">
+        <div style="font:700 13px Georgia,serif;color:var(--navy);margin-bottom:5px">Blocos &amp; Crédito Privado BR</div>
+        ${(f.blocosPatrimonio||[]).map(b => `<div class="kv"><span class="k">${esc(b.nome)} <span class="mut-c">(${esc(b.dataRef)})</span></span><span class="v"><b>${maskB(fB(b.valorBRL))}</b> (${f1(b.pesoTotalPct)}%)</span></div>`).join('')}
+        <div style="font:700 11.5px -apple-system,sans-serif;color:var(--navy);margin:8px 0 4px">Títulos RF / Crédito XP (Curva vs Mkt):</div>
+        ${(cr.coe && cr.coe.pos) ? `<div class="kv"><span class="k"><b>COE XP</b> (venc. ${esc(cr.coe.venc)})</span><span class="v">${maskB(fB(cr.coe.liq))} líq.</span></div>` : ''}
+        ${(cr.titulos||[]).map(t => `<div class="kv"><span class="k">${esc(t.nome)} <span class="mut-c">(${esc(t.rating||'')})</span></span><span class="v">${maskB(fB(t.mercadoBRL))} ${t.desagioPct<-2?`<span class="neg-c">(${f1(t.desagioPct)}%)</span>`:''}</span></div>`).join('')}
+      </div>`;
+
+      const st = f.stress || {fxShocksPct:[], rows:[]};
+      h += `<div class="card">
+        <div style="font:700 13px Georgia,serif;color:var(--navy);margin-bottom:5px">Stress (Equity US × Câmbio)</div>
+        <table class="mst-tb">
+          <thead><tr><th>Eq↓ / FX→</th>${st.fxShocksPct.map(x => `<th>${x>0?'+'+x:x}%</th>`).join('')}</tr></thead>
+          <tbody>${st.rows.map(r => `<tr><th>${r.choqueEqPct}%</th>${r.cells.map(c => `<td class="mst-${c.cls}"><b>${hideVals?'•••M':(c.patBRL/1e6).toFixed(2).replace('.',',')+'M'}</b><div>${c.vsTargetPct>=0?'+':''}${f1(c.vsTargetPct)}%</div></td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    }
+    h += `<button class="sair" id="btn-sair">Esquecer senha neste aparelho</button>`;
+    document.getElementById('root').innerHTML = h;
+    if (f && window.Chart && document.getElementById('mobFireChart')) {
+      if (chartFireMob) chartFireMob.destroy();
+      const toXY = arr => (arr || []).map(([dt, v]) => ({ x: new Date(dt + 'T12:00:00').getTime(), y: v }));
+      const gPts = (f.gates || []).map(g => ({ x: new Date(g.y + '-12-31T12:00:00').getTime(), y: g.v }));
+      chartFireMob = new Chart(document.getElementById('mobFireChart'), {
+        type: 'line',
+        data: {
+          datasets: [
+            { label: 'P50', data: toXY(f.curvaP50), borderColor: '#0B1F3A', backgroundColor: 'rgba(11,31,58,0.06)', fill: true, pointRadius: 0, borderWidth: 1.8, tension: 0.25 },
+            { label: 'Gates', data: gPts, type: 'scatter', pointStyle: 'rectRot', pointRadius: 6, pointBackgroundColor: '#C8A24B' },
+            { label: 'Real', data: toXY(f.historicoReal), type: 'scatter', showLine: true, borderColor: '#1D7A68', pointRadius: 3.5, pointBackgroundColor: '#1D7A68', borderWidth: 1.6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          scales: {
+            x: { type: 'linear', min: new Date('2026-01-01').getTime(), max: new Date('2051-06-30').getTime(), ticks: { callback: v => new Date(v).getFullYear(), maxTicksLimit: 7, font: { size: 9 } } },
+            y: { ticks: { callback: v => hideVals ? '•••' : ((v / 1e6).toFixed(0) + 'M'), font: { size: 9 } } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+    return;
+  }
 
   const diaMobTxt = ok(d.gpDia)
     ? (hideVals ? 'Hoje: US$ •••••• (•••%)' : `Hoje: <b class="${d.gpDia>=0?'pos-c':'neg-c'}">${d.gpDia>0?'+':''}${fU(d.gpDia)} (${fP(d.gpDiaPct)})</b>`)
@@ -1131,7 +1273,18 @@ function renderApp() {
     }
     h += `</div>`;
   } else if (tab === 'alloc') {
-    h += `<div class="card"><div class="donut-box"><canvas id="mobDonut"></canvas></div><div class="leg">${d.alloc.map(a => `<span><i style="background:${a.cor}"></i>${esc(a.nome)} ${(hideVals && a.id==='caixa')?'•••%':f1(a.peso)+'%'}</span>`).join('')}</div></div>`;
+    const pr = (d.perf || {}).resumo || {};
+    h += `<div class="card">
+      <div class="filtros" style="margin-bottom:8px">
+        <button class="fbtn${mobAllocMode==='donut'?' on':''}" data-malm="donut">Alocação por Layer</button>
+        <button class="fbtn${mobAllocMode==='perf'?' on':''}" data-malm="perf">Performance YTD (dez*)</button>
+      </div>
+      ${mobAllocMode === 'donut' ? `<div class="donut-box"><canvas id="mobDonut"></canvas></div><div class="leg">${d.alloc.map(a => `<span><i style="background:${a.cor}"></i>${esc(a.nome)} ${(hideVals && a.id==='caixa')?'•••%':f1(a.peso)+'%'}</span>`).join('')}</div>` : `
+        <div class="kv"><span class="k">Carteira US$ YTD (${esc(pr.ultimoLabel||'dez*')})</span><span class="v ${pr.ytdUsPct>=0?'pos-c':'neg-c'}"><b>${ok(pr.ytdUsPct)?fP(pr.ytdUsPct):'—'}</b> ${ok(pr.mtdUsPct)?'('+fP(pr.mtdUsPct)+' mês)':''}</span></div>
+        <div class="kv"><span class="k">Alpha vs S&amp;P 500 · Carteira R$ YTD</span><span class="v"><b>${ok(pr.alphaSp500Pp)?(pr.alphaSp500Pp>0?'+':'')+f1(pr.alphaSp500Pp)+' p.p.':'—'}</b> · ${ok(pr.ytdBrlPct)?fP(pr.ytdBrlPct):'—'}</span></div>
+        <div style="position:relative;height:210px;margin-top:6px"><canvas id="mobPerfChart"></canvas></div>
+      `}
+    </div>`;
   } else {
     const ar = d.auditoriaResumo || {};
     const mKeys = Object.keys(ar);
@@ -1181,13 +1334,39 @@ function renderApp() {
   if (mat) mat.onchange = e => { audMobT0 = e.target.value; renderApp(); };
 
   if (tab === 'alloc' && window.Chart) {
-    if (chartAlloc) chartAlloc.destroy();
-    const fatias = d.alloc.filter(a => a.val > 0);
-    chartAlloc = new Chart(document.getElementById('mobDonut'), {
-      type: 'doughnut',
-      data: { labels: fatias.map(a => a.nome), datasets: [{ data: fatias.map(a => a.val), backgroundColor: fatias.map(a => a.cor), borderColor: '#fff', borderWidth: 2 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return a.id === 'caixa' ? ' Caixa USD: •••%' : ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)}`; } } } } }
-    });
+    if (mobAllocMode === 'donut' && document.getElementById('mobDonut')) {
+      if (chartAlloc) chartAlloc.destroy();
+      const fatias = d.alloc.filter(a => a.val > 0);
+      chartAlloc = new Chart(document.getElementById('mobDonut'), {
+        type: 'doughnut',
+        data: { labels: fatias.map(a => a.nome), datasets: [{ data: fatias.map(a => a.val), backgroundColor: fatias.map(a => a.cor), borderColor: '#fff', borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return a.id === 'caixa' ? ' Caixa USD: •••%' : ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)}`; } } } } }
+      });
+    } else if (mobAllocMode === 'perf' && document.getElementById('mobPerfChart')) {
+      if (chartPerfMob) chartPerfMob.destroy();
+      const pf = d.perf || { labels: [], series: [] };
+      const cMap = {'Carteira US (Dietz)':'#0B1F3A','Carteira US em R$':'#1D7A68','S&P 500':'#C8A24B','CDI':'#5B6677','IPCA+6':'#D08F2C','IBOV':'#6E5291','Dólar':'#3E6E8E','Ouro (GLD)':'#A8567E'};
+      chartPerfMob = new Chart(document.getElementById('mobPerfChart'), {
+        type: 'line',
+        data: {
+          labels: pf.labels,
+          datasets: (pf.series || []).map((s, idx) => ({
+            label: s.n,
+            data: s.pct || (s.d || []).map(v => v != null ? v - 100 : null),
+            borderColor: cMap[s.n] || '#64748B',
+            borderDash: s.n === 'Carteira US em R$' ? [4, 3] : [],
+            borderWidth: idx === 0 ? 2.4 : 1.4,
+            pointRadius: idx < 3 ? 2 : 0,
+            tension: 0.22
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 9 } } } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 9 }, callback: v => (v > 0 ? '+' : '') + v + '%' } } }
+        }
+      });
+    }
   }
 }
 
@@ -1252,6 +1431,8 @@ document.getElementById('root').addEventListener('click', async e => {
     return;
   }
   const msf = e.target.closest('[data-msf]'); if (msf) { sentMobFilter = msf.dataset.msf; return renderApp(); }
+  const msp = e.target.closest('[data-mspace]'); if (msp) { mobEspaco = msp.dataset.mspace; return renderApp(); }
+  const malm = e.target.closest('[data-malm]'); if (malm) { mobAllocMode = malm.dataset.malm; return renderApp(); }
   const mac = e.target.closest('[data-mac]'); if (mac) { audMobCntp = mac.dataset.mac === '1'; return renderApp(); }
   const t = e.target;
   const reg = t.closest('[data-reg]'); if (reg) { regSel = regSel === reg.dataset.reg ? null : reg.dataset.reg; return renderApp(); }
