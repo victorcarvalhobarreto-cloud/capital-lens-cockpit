@@ -113,6 +113,8 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .mom-vermelho{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
 .mom-neutro{background:#EDF1F7;color:#475569;border:1px solid #CBD5E1}
 .tese-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC;margin-left:3px;vertical-align:middle}
+.tese-rev-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6;margin-left:3px;vertical-align:middle}
+.analista-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FFF4DE;color:#875308;border:1px solid #EBC783;margin-left:3px;vertical-align:middle}
 .fato-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#EEF2FF;color:#2E4A9E;border:1px solid #C3CEF7;margin-left:3px;vertical-align:middle}
 .hist-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;margin-left:3px;vertical-align:middle}
 .hist-b.curta{background:#FFF4DE;color:#875308;border:1px solid #EBC783}
@@ -684,6 +686,8 @@ function momMobHTML(tec, vh) {
 function sentMobMicro(sent) {
   if (!sent) return '';
   if ((sent.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) return `<span class="tese-b">TESE !</span>`;
+  if (sent.revisaoTese || (sent.fatos || []).some(f => f.impacto === 'TESE_REVISADA')) return `<span class="tese-rev-b">TESE REV.</span>`;
+  if ((sent.fatos || []).some(f => f.impacto === 'OPINIAO_ANALISTA')) return `<span class="analista-b">ANALISTA</span>`;
   if ((sent.fatos || []).length) return `<span class="fato-b">FATO</span>`;
   return '';
 }
@@ -898,8 +902,12 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
     }
     if (c.trapMotivo) h += `<div class="kv"><span class="k">Trava Anti-Armadilha</span><span class="v neg-c">${esc(c.trapMotivo)}</span></div>`;
   }
-  if ((sent.fatos && sent.fatos.length) || (sent.contagio && sent.contagio.length)) {
+  if (sent.revisaoTese || (sent.fatos && sent.fatos.length) || (sent.contagio && sent.contagio.length)) {
     h += `<div style="margin-top:6px;font-weight:700;color:var(--navy)">Sentinela de Tese & SEC</div>`;
+    if (sent.revisaoTese) {
+      const rv = sent.revisaoTese;
+      h += `<div style="background:#EEF8F4;border:1px solid #9BD4C6;border-left:3px solid #115C4D;border-radius:4px;padding:6px 8px;margin:4px 0 6px;font-size:10.5px;color:#0F3F35"><b>Tese Revisada (${fmtData(rv.revisada_em)})</b><div style="margin-top:2px">${esc(rv.resumo||'')}</div>${rv.proximo_marco?`<div style="margin-top:3px;font-weight:600">Próximo marco: ${esc(rv.proximo_marco)}</div>`:''}</div>`;
+    }
     h += (sent.fatos || []).slice(0,3).map(sf => `<div class="sent-item"><b>${fmtData(sf.data)}</b> · ${esc(sf.form)}: ${esc(sf.titulo)} ${sf.url?`<a href="${esc(sf.url)}" target="_blank">SEC ↗</a>`:''}</div>`).join('');
     h += (sent.contagio || []).slice(0,2).map(cg => `<div class="sent-item"><b>Contágio ${esc(cg.origem)}:</b> ${esc(cg.titulo)}</div>`).join('');
   }
@@ -1109,16 +1117,17 @@ function renderApp() {
     const posSet = new Set(d.pos.map(x => x.tk));
     const fatos = (sg.fatos || []).filter(f => {
       if (sentMobFilter === 'ameaca') return f.impacto === 'AMEACA_TESE' || f.impacto === 'DIVIDA_OBRIGACAO';
+      if (sentMobFilter === 'analista') return f.impacto === 'OPINIAO_ANALISTA';
       if (sentMobFilter === 'carteira') return posSet.has(f.tk);
       return true;
     });
     h += `<div class="card"><div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:4px">Sentinela SEC EDGAR (${sg.nCiksCobertos||0} empresas)</div>
       <div style="font-size:10.5px;color:var(--gray);margin-bottom:8px">Varredura: ${fmtHora(sg.atualizadoEm)} · ${sg.nFatos||0} fatos</div>
-      <div class="filtros">${[['all','Todos'],['ameaca','Ameaças'],['carteira','Carteira'],['contagio','Contágio']].map(([k,l])=>`<button class="fbtn${sentMobFilter===k?' on':''}" data-msf="${k}">${l}</button>`).join('')}</div>`;
+      <div class="filtros">${[['all','Todos'],['ameaca','Ameaças'],['analista','Analistas'],['carteira','Carteira'],['contagio','Contágio']].map(([k,l])=>`<button class="fbtn${sentMobFilter===k?' on':''}" data-msf="${k}">${l}</button>`).join('')}</div>`;
     if (sentMobFilter === 'contagio') {
       h += (sg.contagio || []).map(c => `<div class="sent-item"><b>${esc(c.ativo)}</b> ← <b>${esc(c.origem)}</b> (${fmtData(c.data)}): ${esc(c.titulo)}</div>`).join('') || '<div class="mut-c">Sem contágios propagados.</div>';
     } else {
-      h += fatos.slice(0, 30).map(f => `<div class="sent-item"><div><b>${esc(f.tk)}</b> ${posSet.has(f.tk)?'<span class="tese-b" style="background:#F3E6C4;color:#6E5010;border-color:#DFC47B">CART</span>':''} · ${fmtData(f.data)} · <span class="${f.impacto==='AMEACA_TESE'?'neg-c':'pos-c'}">${esc(f.form)}</span> ${f.url?`<a href="${esc(f.url)}" target="_blank">SEC ↗</a>`:''}</div><div>${esc(f.titulo)}</div><div style="color:var(--gray)">${esc(f.resumo)}</div></div>`).join('') || '<div class="mut-c">Sem fatos neste filtro.</div>';
+      h += fatos.slice(0, 30).map(f => `<div class="sent-item"><div><b>${esc(f.tk)}</b> ${posSet.has(f.tk)?'<span class="tese-b" style="background:#F3E6C4;color:#6E5010;border-color:#DFC47B">CART</span>':''} · ${fmtData(f.data)} · <span class="${f.impacto==='AMEACA_TESE'?'neg-c':(f.impacto==='OPINIAO_ANALISTA'?'':'pos-c')}" style="${f.impacto==='OPINIAO_ANALISTA'?'color:#875308;font-weight:700':''}">${esc(f.form)}</span> ${f.url?`<a href="${esc(f.url)}" target="_blank">SEC ↗</a>`:''}</div><div>${esc(f.titulo)}</div><div style="color:var(--gray)">${esc(f.resumo)}</div></div>`).join('') || '<div class="mut-c">Sem fatos neste filtro.</div>';
     }
     h += `</div>`;
   } else if (tab === 'alloc') {
