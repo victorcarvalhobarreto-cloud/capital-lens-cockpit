@@ -115,6 +115,8 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .tese-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC;margin-left:3px;vertical-align:middle}
 .tese-rev-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6;margin-left:3px;vertical-align:middle}
 .analista-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FFF4DE;color:#875308;border:1px solid #EBC783;margin-left:3px;vertical-align:middle}
+.pico-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FFF0DA;color:#9A4D06;border:1px solid #E5AA5C;margin-left:3px;vertical-align:middle}
+.vrd.wait{background:#E8F1FA;color:#1D528A;border:1px solid #B7D2EE}
 .fato-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#EEF2FF;color:#2E4A9E;border:1px solid #C3CEF7;margin-left:3px;vertical-align:middle}
 .hist-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;margin-left:3px;vertical-align:middle}
 .hist-b.curta{background:#FFF4DE;color:#875308;border:1px solid #EBC783}
@@ -316,6 +318,7 @@ function daysBetweenISO(iso) {
 function vrdBadge(v) {
   if (!v) return '<span class="vrd neu">—</span>';
   if (v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR') return `<span class="vrd buy">${esc(v)}</span>`;
+  if (v === 'AGUARDAR PISO') return `<span class="vrd wait">${esc(v)}</span>`;
   if (v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE') return `<span class="vrd trp">${esc(v)}</span>`;
   if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'AGUARDAR (ALERTA SEC)' || v === 'PROTEGER LUCRO (PARCIAL)') return `<span class="vrd str">${esc(v)}</span>`;
   if (v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
@@ -423,6 +426,9 @@ function recomputeAll() {
         precomputedSma200: pre200,
         precomputedSma50: pre50,
         weeklyBars: barsW,
+        minClose120d: tc.min120,
+        estagioBase: (tc.r || {}).estagio,
+        semanasEstagioBase: (tc.r || {}).semanasEstagio,
         crossState: (tc.r || {}).crossState,
         crossEvento: (tc.r || {}).crossEvento,
       });
@@ -500,6 +506,7 @@ function recomputeAll() {
         pesoAmarelo: (p.pesoLim[0] || 10) / 100,
         pesoMax: p.pesoLim[1] / 100,
         estagio: (p.tecnico || {}).estagio,
+        minClose120d: (p.tecnico || {}).minClose120d,
         travaRompida: !!(p.tecnico || {}).travaRompida,
         layerCor: layG.cor || 'v',
         layerPesoPct: layG.peso,
@@ -574,6 +581,7 @@ function recomputeAll() {
     else if (x.vereditoPosicao === 'PROTEGER LUCRO (PARCIAL)') atencao.push({ tk: x.tk, c: 'a', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
     else if (ok(x.resDias) && x.resDias >= 0 && x.resDias <= R.resultado[0]) atencao.push({ tk: x.tk, c: corLim(x.resDias, R.resultado, false), t: `resultado em ${x.resDias} d` });
     else if (x.vereditoPosicao === 'ACUMULAR') atencao.push({ tk: x.tk, c: 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
+    else if (x.vereditoPosicao === 'AGUARDAR PISO') atencao.push({ tk: x.tk, c: 'v', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
     if (x.tecnico && x.tecnico.travaRompida && x.vereditoPosicao !== 'PROTEGER LUCRO (PARCIAL)') atencao.push({ tk: x.tk, c: 'a', t: 'TRAVA ATR: rompeu Chandelier + MM50' });
     if (x.sentinela && (x.sentinela.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) atencao.push({ tk: x.tk, c: 'r', t: 'TESE ! alerta SEC / catalisador' });
   }
@@ -618,6 +626,7 @@ function recomputeAll() {
     const pInfo = posMap[ev.tk];
     const tc = tcByTk[ev.tk] || {};
     const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev);
+    ev.tecnico = tec;
     enrichHist(ev, tec, tc.vh || null);
     if (pInfo && pInfo.carbon) pInfo.carbon.baseHistorica = ev.baseHistorica;
   }
@@ -730,8 +739,14 @@ function coneBarHTML(c) {
 
 function momMobHTML(tec, vh) {
   if (!tec || !tec.etiquetaMomento) return '';
+  const semTxt = ok(tec.semanasEstagio) ? ` · ${tec.semanasEstagio} sem` : '';
   const pctTxt = (vh && ok(vh.percentil5a)) ? ` · Hist ${vh.percentil5a}º` : '';
-  return `<div><span class="mom-b mom-${esc(tec.tomMomento || 'neutro')}">${esc(tec.etiquetaMomento)}${pctTxt}</span></div>`;
+  return `<div><span class="mom-b mom-${esc(tec.tomMomento || 'neutro')}">${esc(tec.etiquetaMomento)}${semTxt}${pctTxt}</span></div>`;
+}
+
+function picoMobBadge(m5) {
+  if (!m5 || !m5.lucroDePico) return '';
+  return `<span class="pico-b">LUCRO DE PICO</span>`;
 }
 
 function sentMobMicro(sent) {
@@ -986,9 +1001,10 @@ function drawMobQuadrante() {
   const pxOf = x => padL + ((Math.max(-100, Math.min(100, x)) + 100) / 200) * pw;
   const pyOf = y => padT + ph - (yMap(y) / yMaxLog) * ph;
 
-  const x0 = pxOf(0), y15 = pyOf(1.5);
-  ctx.fillStyle = '#EEF8F4'; ctx.fillRect(x0, padT, padL + pw - x0, y15 - padT);
+  const x0 = pxOf(0), x50 = pxOf(50), y15 = pyOf(1.5);
   ctx.fillStyle = '#FFF9EE'; ctx.fillRect(padL, padT, x0 - padL, y15 - padT);
+  ctx.fillStyle = '#EEF4FF'; ctx.fillRect(x0, padT, x50 - x0, y15 - padT);
+  ctx.fillStyle = '#EEF8F4'; ctx.fillRect(x50, padT, padL + pw - x50, y15 - padT);
   ctx.fillStyle = '#F6F8FB'; ctx.fillRect(x0, y15, padL + pw - x0, padT + ph - y15);
   ctx.fillStyle = '#FDF2F2'; ctx.fillRect(padL, y15, x0 - padL, padT + ph - y15);
 
@@ -996,17 +1012,20 @@ function drawMobQuadrante() {
   ctx.setLineDash([3, 3]); ctx.strokeStyle = '#94A3B8';
   ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + ph); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(padL, y15); ctx.lineTo(padL + pw, y15); ctx.stroke();
+  ctx.strokeStyle = '#2563EB';
+  ctx.beginPath(); ctx.moveTo(x50, padT); ctx.lineTo(x50, y15); ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.font = '700 8.5px sans-serif';
-  ctx.fillStyle = '#156654'; ctx.fillText('NOBRE', x0 + 4, padT + 10);
-  ctx.fillStyle = '#94620E'; ctx.fillText('CONTRARIAN', padL + 4, padT + 10);
+  ctx.font = '700 8px sans-serif';
+  ctx.fillStyle = '#94620E'; ctx.fillText('CONTRARIAN', padL + 3, padT + 10);
+  ctx.fillStyle = '#1D528A'; ctx.fillText('ANTECÂMARA →', x0 + 3, padT + 10);
+  ctx.fillStyle = '#156654'; ctx.fillText('NOBRE (Est.2)', x50 + 3, padT + 10);
   ctx.fillStyle = '#475569'; ctx.fillText('PRECIFICADA', x0 + 4, padT + ph - 5);
   ctx.fillStyle = '#992825'; ctx.fillText('ARMADILHA', padL + 4, padT + ph - 5);
 
   ctx.fillStyle = '#5B6677'; ctx.font = '9px sans-serif';
   ctx.fillText('1,5×', 8, y15 + 3); ctx.fillText('5×', 14, pyOf(5) + 3); ctx.fillText('20×', 8, pyOf(20) + 3);
-  ctx.fillText('0', x0 - 2, h - 6); ctx.fillText('Revisão →', padL + pw - 48, h - 6);
+  ctx.fillText('0', x0 - 2, h - 6); ctx.fillText('Est.2', x50 - 10, h - 6); ctx.fillText('Revisão →', padL + pw - 46, h - 6);
 
   let pts = (LIVE.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') pts = pts.filter(p => p.tenho);
@@ -1018,12 +1037,13 @@ function drawMobQuadrante() {
   for (const p of pts) {
     const cx = pxOf(p.x), cy = pyOf(p.yRaw != null ? p.yRaw : p.y);
     let fill = '#3B5478';
-    if (p.veredito === 'COMPRA ASSIMÉTRICA') fill = '#1D7A68';
+    if (p.quad === 'NOBRE') fill = '#117A65';
+    else if (p.quad === 'ANTECAMARA') fill = '#2563EB';
     else if (p.veredito === 'ARMADILHA / EVITAR') fill = '#B03A37';
     else if (p.veredito === 'ESTICADA' || p.veredito === 'AGUARDAR (ALERTA SEC)') fill = '#C9831C';
 
     const sel = mobQuadSelTk === p.tk;
-    const r = p.tenho ? 5.5 : 3.8;
+    const r = p.tenho ? 5.5 : (p.quad === 'NOBRE' || p.quad === 'ANTECAMARA' ? 4.4 : 3.6);
     if (sel) {
       ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(35, 102, 168, 0.22)'; ctx.fill();
@@ -1035,9 +1055,14 @@ function drawMobQuadrante() {
       ctx.lineWidth = 1.8; ctx.strokeStyle = '#C8A24B'; ctx.stroke();
     }
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = fill; ctx.fill();
+    if (p.quad === 'ANTECAMARA') {
+      ctx.fillStyle = '#DBEAFE'; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#1D528A'; ctx.stroke();
+    } else {
+      ctx.fillStyle = fill; ctx.fill();
+    }
 
-    if (sel || p.tenho || p.veredito === 'COMPRA ASSIMÉTRICA') {
+    if (sel || p.tenho || p.quad === 'NOBRE' || p.quad === 'ANTECAMARA') {
       const lx = cx + r + 3, ly = cy + 3;
       const collide = !sel && !p.tenho && drawn.some(b => Math.abs(b.x - lx) < 26 && Math.abs(b.y - ly) < 10);
       if (!collide) {
@@ -1216,7 +1241,7 @@ function renderApp() {
     </div>
     ${mobQuadOpen ? `<div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
       <div class="quad-m-leg"><span><i style="background:#1D7A68"></i>Compra</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
-      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(qSelPt.veredito)} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.tenho?` · <b>${f1(qSelPt.tenhoPeso)}%</b>`:''}${qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA'?` · <i>${esc(qSelPt.baseHistRotulo)}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto do gráfico para ver o papel e abrir o Raio-X.</div>`}` : ''}
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(({NOBRE:'Nobre (Piso)',ANTECAMARA:'Antecâmara',CONTRARIAN:'Contrarian',QUALIDADE_PRECIFICADA:'Precificada',CAUTELA_OU_ARMADILHA:'Armadilha'})[qSelPt.quad]||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.lucroDePico?' · <b>Lucro de pico</b>':''}${qSelPt.semMargem5a || (qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA')?` · <i>${esc(qSelPt.baseHistRotulo||'Base curta')}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto do gráfico para ver o papel e abrir o Raio-X.</div>`}` : ''}
   </div>`;
 
   h += `<div class="tabs">${[
@@ -1229,7 +1254,7 @@ function renderApp() {
       const c = p.carbon;
       const ddPos = ok(p.dday) ? `<span class="dd ${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span>` : '';
       return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
-        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) : ''}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
+        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) + picoMobBadge(c.margem5a) : ''}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
         ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">G/P ${maskP(fP(p.gpp))}</span></div>`
           : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">Assim. <b>${c&&ok(c.assimetria)?fX(c.assimetria):'—'}</b></span></div>
              ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
@@ -1248,7 +1273,7 @@ function renderApp() {
         const ab = abertos.has('W:'+w.tk);
         const ddWl = ok(w.dday) ? `<span class="dd ${w.dday>=0?'pos-c':'neg-c'}">${fP(w.dday)}</span>` : '';
         h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
-          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(w.veredito)}</div>
+          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}${picoMobBadge(w.margem5a)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(w.veredito)}</div>
           <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">Assim. <b>${ok(w.assimetria)?fX(w.assimetria):'—'}</b></span></div>
           ${w.implied?`<div class="imp-1l ${esc(w.implied.tom||'neutro')}">${esc(w.implied.resumoCurto)}</div>`:''}
           ${momMobHTML(w.tecnico, w.valHist)}

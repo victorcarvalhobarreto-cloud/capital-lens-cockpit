@@ -76,7 +76,14 @@
     asymmetryBase: 1.50,
     asymmetryPeak: 1.85,
     peakPctThreshold: 0.85,
-    maxBuySharePerLayer: 0.25
+    maxBuySharePerLayer: 0.25,
+    // Parâmetros Ponto 1 (Antecâmara -> Porta Estágio 2 & Aviso de Margem 5a):
+    passRightWindowBars: 120,     // medido (372 portas): 100% dos pisos até Estágio 2 cabem em <= 120 pregões (fechamento)
+    passRightEntryPvMax: 0.85,    // desconto exigido na Antecâmara / base
+    passRightDoorPvMax: 1.00,     // teto de P/VJ ao cruzar a porta do Estágio 2 com direito de passagem
+    peakMarginPct5yMin: 90,       // percentil 5 anos da margem operacional
+    peakMarginOpMin: 0.15,        // parâmetro de julgamento (a rever): margem operacional atual mínima (15%)
+    peakMarginDelta5yMin: 0.08    // parâmetro de julgamento (a rever): expansão mínima (+8 pp) sobre a mediana de 5 anos
   };
 
   const LAYER_NORM = {
@@ -1517,15 +1524,45 @@
       const nAn = m.nAnalysts || 0;
       const recEstFlag = Boolean(m.recEst);
       const herdouVol = Boolean(nTri < 4 || nAn < 8);
+      // Série de 5 anos de margem operacional (100% invariante ao preço) para aviso "lucro de pico" e selo de base curta
+      const rawHistTk = (historyByTicker && historyByTicker[p.tk]) || [];
+      const cut5yIso = minusDaysIso(cutoffDate || '9999-12-31', 1835);
+      const rows5yMo = rawHistTk.filter((o) => o && isNum(o.mo) && o.d >= cut5yIso && o.d <= (cutoffDate || '9999-12-31'));
+      const curMo = isNum(m.opMargin) ? m.opMargin : null;
+      const temMargem5a = rows5yMo.length >= 6 && curMo != null;
+      let medMo5a = null, pctMo5a = null, deltaMo5a = null, lucroDePico = false;
+      if (temMargem5a) {
+        const mos = rows5yMo.map((o) => o.mo).concat([curMo]);
+        medMo5a = median(mos);
+        pctMo5a = Math.round((mos.filter((x) => x <= curMo).length / mos.length) * 100);
+        deltaMo5a = curMo - medMo5a;
+        lucroDePico = Boolean(
+          pctMo5a >= params.peakMarginPct5yMin &&
+          curMo >= params.peakMarginOpMin &&
+          deltaMo5a >= params.peakMarginDelta5yMin
+        );
+      }
+      const margem5a = {
+        tem: temMargem5a,
+        nPontos5a: rows5yMo.length,
+        atual: curMo != null ? Number(curMo.toFixed(4)) : null,
+        mediana5a: medMo5a != null ? Number(medMo5a.toFixed(4)) : null,
+        percentil5a: pctMo5a,
+        delta5a: deltaMo5a != null ? Number(deltaMo5a.toFixed(4)) : null,
+        lucroDePico
+      };
+
       const bhMotivos = [];
       if (nTri === 0) bhMotivos.push('0 trimestres no painel histórico');
       else if (nTri < 4) bhMotivos.push(`histórico curto no painel (${nTri} tris)`);
+      if (!temMargem5a) bhMotivos.push('sem 5 anos de histórico de margem operacional');
       if (nAn < 8) bhMotivos.push(nAn > 0 ? `cobertura rasa (${nAn} analistas)` : 'sem cobertura estruturada de analistas');
       if (recEstFlag) bhMotivos.push('receita 12m estimada pelo consenso (sem série trimestral no Yahoo)');
-      const bhNivel = nTri === 0 ? 'CURTA' : ((nTri < 4 || nAn < 6 || recEstFlag) ? 'PARCIAL' : 'COMPLETA');
+      const bhNivel = nTri === 0 ? 'CURTA' : ((nTri < 4 || !temMargem5a || nAn < 6 || recEstFlag) ? 'PARCIAL' : 'COMPLETA');
       const bhRotulo = bhNivel === 'CURTA' ? 'Base curta' : (bhNivel === 'PARCIAL' ? 'Base parcial' : 'Base completa');
       const bhImpactos = [];
       if (nTri < 4) bhImpactos.push('O Valor Justo usa a referência do ramo no lugar do múltiplo histórico próprio.');
+      if (!temMargem5a) bhImpactos.push('Sem série de 5 anos de margem operacional para testar alerta de lucro de pico.');
       if (herdouVol) bhImpactos.push('Para não subestimar risco nem inflar a Assimetria, o cone P15–P85 herda a volatilidade mediana dos pares.');
       if (recEstFlag) bhImpactos.push('Sem série trimestral completa, o valor justo fica mais sensível ao próximo balanço.');
       const baseHistorica = {
@@ -1535,6 +1572,7 @@
         nAnalistas: nAn,
         receitaEstimada: recEstFlag,
         herdouVolatilidade: herdouVol,
+        semMargem5a: !temMargem5a,
         motivos: bhMotivos,
         impacto: bhImpactos.length ? bhImpactos.join(' ') : 'Série completa no painel histórico e cobertura ampla de analistas.'
       };
@@ -1587,6 +1625,7 @@
         rpoRatio: m.rpoRatio,
         netDebtUSD: m.netDebtUSD,
         fcfExSbc12USD: m.fcfExSbc12USD,
+        margem5a,
         baseHistorica
       });
     }
@@ -1684,7 +1723,22 @@
       };
     }
 
-    if (ev.veredito === 'COMPRA ASSIMÉTRICA' && peso < pesoMax * 0.90) {
+    const minC120 = isNum(pos.minClose120d)
+      ? pos.minClose120d
+      : (ev.tecnico && isNum(ev.tecnico.minClose120d) ? ev.tecnico.minClose120d : ev.preco);
+    const minPv120 = (isNum(ev.valorJusto) && ev.valorJusto > 0 && isNum(minC120) && minC120 > 0)
+      ? (minC120 / ev.valorJusto)
+      : ev.pvJusto;
+    const teveDesconto120d = pos.teveDesconto120d != null
+      ? Boolean(pos.teveDesconto120d)
+      : Boolean(ev.pvJusto <= DEFAULT_PARAMS.passRightEntryPvMax || minPv120 <= DEFAULT_PARAMS.passRightEntryPvMax);
+    const revOk = isNum(ev.rev90) && ev.rev90 >= 0;
+    const canBuyOrPass = (
+      ev.veredito === 'COMPRA ASSIMÉTRICA' ||
+      (pos.estagio === 'ESTAGIO_2' && teveDesconto120d && ev.pvJusto < DEFAULT_PARAMS.passRightDoorPvMax && isNum(ev.assimetria) && ev.assimetria >= DEFAULT_PARAMS.asymmetryBase && revOk && !ev.trapMotivo && ev.veredito !== 'ESTICADA')
+    );
+
+    if (canBuyOrPass && peso < pesoMax * 0.90) {
       if (pos.layerCor === 'a' || pos.layerCor === 'r') {
         const lPesoTxt = isNum(pos.layerPesoPct) ? pos.layerPesoPct.toFixed(1).replace('.', ',') + '%' : 'limite';
         const lAmTxt = isNum(pos.layerLimAmarelo) ? pos.layerLimAmarelo.toFixed(0) + '%' : 'amarelo';
@@ -1698,18 +1752,29 @@
           motivo: `papel descontado (P/VJ ${ev.pvJusto.toFixed(2)}×), mas layer já em ${lPesoTxt} (amarelo ${lAmTxt})`
         };
       }
-      const belowP15 = ev.preco < ev.p15;
-      return {
-        acao: 'ACUMULAR',
-        pisoRevisao: ev.p15,
-        zonaCompra: ev.zonaCompra,
-        valorJusto: ev.valorJusto,
-        p50_12m: ev.p50,
-        tetoRealizar: ev.tetoRealizar,
-        motivo: belowP15
-          ? `desconto abaixo do P15 com fundamento intacto (assimetria ${ev.assimetria.toFixed(2)}×, P/VJ ${ev.pvJusto.toFixed(2)}×)`
-          : `assimetria ${ev.assimetria.toFixed(2)}× com P/VJ ${ev.pvJusto.toFixed(2)}×`
-      };
+      if (pos.estagio === 'ESTAGIO_2' && revOk) {
+        return {
+          acao: 'ACUMULAR',
+          pisoRevisao: ev.p15,
+          zonaCompra: ev.zonaCompra,
+          valorJusto: ev.valorJusto,
+          p50_12m: ev.p50,
+          tetoRealizar: ev.tetoRealizar,
+          motivo: `piso confirmado em Estágio 2 (assimetria ${ev.assimetria.toFixed(2)}×, P/VJ ${ev.pvJusto.toFixed(2)}×)`
+        };
+      }
+      if (revOk) {
+        const estTxt = pos.estagio ? pos.estagio.replace('ESTAGIO_', 'Est. ') : 'sem Est. 2';
+        return {
+          acao: 'AGUARDAR PISO',
+          pisoRevisao: ev.p15,
+          zonaCompra: ev.zonaCompra,
+          valorJusto: ev.valorJusto,
+          p50_12m: ev.p50,
+          tetoRealizar: ev.tetoRealizar,
+          motivo: `na Antecâmara (${estTxt}): descontado (P/VJ ${ev.pvJusto.toFixed(2)}×, assimetria ${ev.assimetria.toFixed(2)}×), aguardando Estágio 2`
+        };
+      }
     }
 
     return {
@@ -1723,22 +1788,71 @@
     };
   }
 
-  function computeQuadrantePoint(ev, posInfo) {
+  function computeQuadrantePoint(ev, posInfo, tecInfo) {
+    const tec = tecInfo || ev.tecnico || (posInfo && posInfo.tecnico) || {};
+    const est = tec.estagio || null;
+    const semEst = isNum(tec.semanasEstagio) ? Math.round(tec.semanasEstagio) : null;
     const rev90 = isNum(ev.rev90) ? ev.rev90 : null;
-    const gRev = isNum(ev.g_rev_cons) ? ev.g_rev_cons : null;
-    let score = 0.0;
-    if (rev90 != null) score += clamp(rev90 * 500.0, -65.0, 65.0);
-    if (gRev != null) score += clamp((gRev - 0.08) * 100.0, -25.0, 25.0);
-    if (ev.trapMotivo) score -= 45.0;
-    if (ev.isPeakSublayer) score -= 10.0;
-    score = clamp(Number(score.toFixed(1)), -100.0, 100.0);
+    const pv = isNum(ev.pvJusto) ? ev.pvJusto : 99.0;
+    const vj = isNum(ev.valorJusto) ? ev.valorJusto : 0.0;
+    const minC120 = isNum(tec.minClose120d) ? tec.minClose120d : ev.preco;
+    const minPv120 = (vj > 0 && isNum(minC120) && minC120 > 0) ? (minC120 / vj) : pv;
+    const teveDesconto120d = Boolean(pv <= DEFAULT_PARAMS.passRightEntryPvMax || minPv120 <= DEFAULT_PARAMS.passRightEntryPvMax);
 
     const asymRaw = Number(((isNum(ev.assimetria) ? ev.assimetria : 0)).toFixed(2));
     const asym = clamp(asymRaw, 0, 12.0);
+    const hasTrapOrSec = Boolean(ev.trapMotivo || ev.veredito === 'ARMADILHA / EVITAR' || ev.veredito === 'AGUARDAR (ALERTA SEC)');
+    const revOk = Boolean(rev90 != null && rev90 >= 0);
+
+    const isNobre = Boolean(
+      !hasTrapOrSec &&
+      ev.veredito !== 'ESTICADA' &&
+      asym >= DEFAULT_PARAMS.asymmetryBase &&
+      revOk &&
+      est === 'ESTAGIO_2' &&
+      (ev.veredito === 'COMPRA ASSIMÉTRICA' || (teveDesconto120d && pv < DEFAULT_PARAMS.passRightDoorPvMax))
+    );
+    const isAntecamara = Boolean(
+      !isNobre &&
+      !hasTrapOrSec &&
+      ev.veredito !== 'ESTICADA' &&
+      asym >= DEFAULT_PARAMS.asymmetryBase &&
+      revOk &&
+      (ev.veredito === 'COMPRA ASSIMÉTRICA' || pv <= DEFAULT_PARAMS.passRightEntryPvMax)
+    );
+
     let quad = 'QUALIDADE_PRECIFICADA';
-    if (ev.trapMotivo || asym < 1.0) quad = 'CAUTELA_OU_ARMADILHA';
-    else if (asym >= 1.5 && score >= 0) quad = 'NOBRE';
-    else if (asym >= 1.5 && score < 0) quad = 'CONTRARIAN';
+    if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR' || asym < 1.0) quad = 'CAUTELA_OU_ARMADILHA';
+    else if (isNobre) quad = 'NOBRE';
+    else if (isAntecamara) quad = 'ANTECAMARA';
+    else if (asym >= DEFAULT_PARAMS.asymmetryBase) quad = 'CONTRARIAN';
+
+    let score = 0.0;
+    if (quad === 'NOBRE') {
+      score = 56.0 + clamp((rev90 || 0) * 180.0, 0.0, 26.0) + clamp((1.0 - pv) * 40.0, 0.0, 14.0);
+      score = clamp(score, 54.0, 96.0);
+    } else if (quad === 'ANTECAMARA') {
+      const baseSt = est === 'ESTAGIO_1' ? 30.0 : (est === 'ESTAGIO_3' ? 22.0 : 8.0);
+      score = baseSt + clamp((rev90 || 0) * 70.0, 0.0, 14.0);
+      score = clamp(score, 4.0, 46.0);
+    } else if (asym >= DEFAULT_PARAMS.asymmetryBase) {
+      if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR') {
+        score = clamp(-55.0 + clamp((rev90 || 0) * 80.0, -35.0, 20.0), -95.0, -30.0);
+      } else {
+        score = clamp(-22.0 + clamp((rev90 || 0) * 120.0, -45.0, 16.0) - clamp((pv - 0.90) * 30.0, -6.0, 20.0), -88.0, -4.0);
+      }
+    } else {
+      if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR' || (rev90 != null && rev90 < 0)) {
+        score = clamp(-35.0 + clamp((rev90 || 0) * 150.0, -55.0, 25.0), -95.0, -5.0);
+      } else {
+        score = clamp(15.0 + clamp((rev90 || 0) * 200.0, 0.0, 75.0), 8.0, 92.0);
+      }
+    }
+    score = Number(score.toFixed(1));
+
+    const m5 = ev.margem5a || {};
+    const bh = ev.baseHistorica || {};
+    const semMargem5a = Boolean(!m5.tem || bh.semMargem5a);
 
     return {
       tk: ev.tk,
@@ -1755,8 +1869,16 @@
       tenho: !!posInfo,
       tenhoPeso: posInfo && isNum(posInfo.peso) ? Number(posInfo.peso.toFixed(1)) : null,
       trapMotivo: ev.trapMotivo || null,
-      baseHistNivel: ev.baseHistorica ? ev.baseHistorica.nivel : 'COMPLETA',
-      baseHistRotulo: ev.baseHistorica ? ev.baseHistorica.rotulo : 'Base completa',
+      estagio: est,
+      semanasEstagio: semEst,
+      minPv120d: Number(minPv120.toFixed(2)),
+      teveDesconto120d,
+      lucroDePico: Boolean(m5.lucroDePico),
+      margemOpPct: m5.atual != null ? Number((m5.atual * 100.0).toFixed(1)) : null,
+      margemMed5aPct: m5.mediana5a != null ? Number((m5.mediana5a * 100.0).toFixed(1)) : null,
+      semMargem5a,
+      baseHistNivel: bh.nivel || 'COMPLETA',
+      baseHistRotulo: bh.rotulo || 'Base completa',
       quad
     };
   }

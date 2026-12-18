@@ -399,6 +399,8 @@
         nBarras: 0,
         estagio: 'SEM_DADO',
         estagioNum: null,
+        semanasEstagio: null,
+        minClose120d: null,
         etiquetaMomento: 'Sem histórico OHLCV',
         tomMomento: 'neutro',
       };
@@ -512,7 +514,18 @@
       }
     }
 
+    // Mínima de fechamento em 120 pregões (direito de passagem da Antecâmara para o Estágio 2)
+    let minClose120 = Infinity;
+    for (let i = Math.max(0, n - 120); i < n; i++) {
+      if (isNum(bars[i][4]) && bars[i][4] > 0 && bars[i][4] < minClose120) minClose120 = bars[i][4];
+    }
+    if (n < 120 && isNum(ctx.minClose120d) && ctx.minClose120d > 0 && ctx.minClose120d < minClose120) {
+      minClose120 = ctx.minClose120d;
+    }
+    const minClose120d = Number.isFinite(minClose120) ? Number(minClose120.toFixed(4)) : null;
+
     // Weekly Stan Weinstein Stage (1..4) — usa weeklyBars se fornecido (ex.: Mobile compacto)
+    // Ponto 1: removido o atalho de 1 dia pela EMA21 no Estágio 1 (52% falha histórica) + contador de semanas no estágio.
     const weekly = (Array.isArray(ctx.weeklyBars) && ctx.weeklyBars.length)
       ? normalizeBars(ctx.weeklyBars)
       : aggregateBars(bars, '1W');
@@ -520,44 +533,86 @@
     const wCloses = weekly.map(b => b[4]);
     const sma30wArr = rollingSmaSeries(wCloses, 30);
     const sma10wArr = rollingSmaSeries(wCloses, 10);
-    let estagio = 'IPO_RECENTE';
-    let estagioNum = null;
-    if (n >= 50 && wN >= 12) {
-      const maArr = wN >= 34 ? sma30wArr : sma10wArr;
-      const maNow = maArr[wN - 1];
-      const maPrev = maArr[Math.max(0, wN - 5)];
+
+    function classifyStageAt(bIdx) {
+      const lenB = bIdx + 1;
+      if (lenB < 50 || wN < 12) return null;
+      const dtCut = bars[bIdx][0];
+      let wIdx = wN - 1;
+      while (wIdx > 0 && weekly[wIdx][0] > dtCut) wIdx--;
+      const lenW = wIdx + 1;
+      if (lenW < 12) return null;
+
+      const maArr = lenW >= 34 ? sma30wArr : sma10wArr;
+      const maNow = maArr[wIdx];
+      const maPrev = maArr[Math.max(0, lenW - 5)];
       const slope = isNum(maNow) && isNum(maPrev) && maPrev > 0 ? (maNow / maPrev - 1) : 0;
 
-      // Higher-low base check in last 40 daily bars after drawdown
+      const cNow = bars[bIdx][4];
+      const s50Now = isNum(ov.sma50[bIdx]) ? ov.sma50[bIdx] : (bIdx === n - 1 ? sma50 : null);
+      const s200Now = isNum(ov.sma200[bIdx]) ? ov.sma200[bIdx] : (bIdx === n - 1 ? sma200 : null);
+      const atrNow = ov.atr[bIdx];
+
+      let tArm = travaArmada, tRomp = travaRompida;
+      if (bIdx !== n - 1) {
+        let pk60 = 0;
+        for (let i = Math.max(0, lenB - 60); i < lenB; i++) if (bars[i][2] > pk60) pk60 = bars[i][2];
+        const cStop = isNum(atrNow) && pk60 > 0 ? (pk60 - 3.0 * atrNow) : null;
+        tArm = Boolean(isNum(vj) && vj > 0 && pk60 >= vj * 1.22);
+        tRomp = Boolean(
+          tArm && isNum(cStop) && cNow < cStop &&
+          (!isNum(s50Now) || cNow < s50Now) &&
+          ctx.veredito !== 'COMPRA ASSIMÉTRICA' &&
+          (!isNum(vj) || cNow >= vj * 0.90)
+        );
+      }
+
       let minEarly = Infinity, minLate = Infinity, hi180 = 0;
-      const start180 = Math.max(0, n - 180);
-      for (let i = start180; i < n; i++) if (bars[i][2] > hi180) hi180 = bars[i][2];
-      const splitMid = Math.max(0, n - 18);
-      for (let i = Math.max(0, n - 45); i < splitMid; i++) if (bars[i][3] < minEarly) minEarly = bars[i][3];
-      for (let i = splitMid; i < n; i++) if (bars[i][3] < minLate) minLate = bars[i][3];
+      for (let i = Math.max(0, lenB - 180); i < lenB; i++) if (bars[i][2] > hi180) hi180 = bars[i][2];
+      const splitMid = Math.max(0, lenB - 18);
+      for (let i = Math.max(0, lenB - 45); i < splitMid; i++) if (bars[i][3] < minEarly) minEarly = bars[i][3];
+      for (let i = splitMid; i < lenB; i++) if (bars[i][3] < minLate) minLate = bars[i][3];
       const drawdown180 = hi180 > 0 ? (minEarly / hi180 - 1) : 0;
       const formingHigherLow = drawdown180 <= -0.15 && minLate > minEarly * 1.015;
 
-      const oscVal = isNum(lastOsc) ? lastOsc : 0;
-      const aboveSma200 = isNum(sma200) && close >= sma200;
-      if (travaRompida || (travaArmada && isNum(sma50) && close < sma50 && (!isNum(sma200) || close >= sma200 * 0.92))) {
-        estagio = 'ESTAGIO_3';
-        estagioNum = 3;
-      } else if (isNum(maNow) && close > maNow && slope >= -0.002 && (!isNum(sma50) || close >= sma50 * 0.97) && (!isNum(sma200) || close >= sma200 * 0.99)) {
-        estagio = 'ESTAGIO_2';
-        estagioNum = 2;
-      } else if (!aboveSma200 && ((isNum(sma200) && close < sma200 && oscVal < -10 && !formingHigherLow) || (isNum(maNow) && close < maNow && slope < -0.003 && oscVal < -10 && !formingHigherLow))) {
-        estagio = 'ESTAGIO_4';
-        estagioNum = 4;
-      } else if (formingHigherLow || (oscVal > -5 && isNum(ema21) && close >= ema21 * 0.99)) {
-        estagio = 'ESTAGIO_1';
-        estagioNum = 1;
-      } else if (aboveSma200 || (isNum(maNow) && close >= maNow)) {
-        estagio = 'ESTAGIO_3';
-        estagioNum = 3;
-      } else {
-        estagio = 'ESTAGIO_4';
-        estagioNum = 4;
+      const oscVal = isNum(ov.osc[bIdx]) ? ov.osc[bIdx] : 0;
+      const aboveSma200 = isNum(s200Now) && cNow >= s200Now;
+
+      if (tRomp || (tArm && isNum(s50Now) && cNow < s50Now && (!isNum(s200Now) || cNow >= s200Now * 0.92))) {
+        return 3;
+      }
+      if (isNum(maNow) && cNow > maNow && slope >= -0.002 && (!isNum(s50Now) || cNow >= s50Now * 0.97) && (!isNum(s200Now) || cNow >= s200Now * 0.99)) {
+        return 2;
+      }
+      if (!aboveSma200 && ((isNum(s200Now) && cNow < s200Now && oscVal < -10 && !formingHigherLow) || (isNum(maNow) && cNow < maNow && slope < -0.003 && oscVal < -10 && !formingHigherLow))) {
+        return 4;
+      }
+      if (formingHigherLow) {
+        return 1;
+      }
+      if (aboveSma200 || (isNum(maNow) && cNow >= maNow)) {
+        return 3;
+      }
+      return 4;
+    }
+
+    let estagio = 'IPO_RECENTE';
+    let estagioNum = classifyStageAt(n - 1);
+    let semanasEstagio = null;
+    if (estagioNum != null) {
+      estagio = 'ESTAGIO_' + estagioNum;
+      semanasEstagio = 1;
+      let hitStart = false;
+      for (let step = 1; step <= 52; step++) {
+        const bPrev = (n - 1) - step * 5;
+        if (bPrev < 49) { hitStart = true; break; }
+        const stPrev = classifyStageAt(bPrev);
+        if (stPrev === null) { hitStart = true; break; }
+        if (stPrev === estagioNum) semanasEstagio++;
+        else break;
+      }
+      if (hitStart && n < 200 && ctx.estagioBase === estagio && isNum(ctx.semanasEstagioBase)) {
+        semanasEstagio = Math.max(semanasEstagio, ctx.semanasEstagioBase);
       }
     }
 
@@ -627,6 +682,8 @@
       rsDelta20dPct: ov.rsDelta20dPct,
       estagio,
       estagioNum,
+      semanasEstagio,
+      minClose120d,
       etiquetaMomento,
       tomMomento,
       anchors: ov.anchors,
