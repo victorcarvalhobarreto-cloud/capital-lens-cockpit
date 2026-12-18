@@ -1822,7 +1822,7 @@
     );
 
     let quad = 'QUALIDADE_PRECIFICADA';
-    if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR' || asym < 1.0) quad = 'CAUTELA_OU_ARMADILHA';
+    if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR' || asym < 1.0 || (asym < DEFAULT_PARAMS.asymmetryBase && rev90 != null && rev90 < 0)) quad = 'CAUTELA_OU_ARMADILHA';
     else if (isNobre) quad = 'NOBRE';
     else if (isAntecamara) quad = 'ANTECAMARA';
     else if (asym >= DEFAULT_PARAMS.asymmetryBase) quad = 'CONTRARIAN';
@@ -1836,13 +1836,13 @@
       score = baseSt + clamp((rev90 || 0) * 70.0, 0.0, 14.0);
       score = clamp(score, 4.0, 46.0);
     } else if (asym >= DEFAULT_PARAMS.asymmetryBase) {
-      if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR') {
+      if (quad === 'CAUTELA_OU_ARMADILHA') {
         score = clamp(-55.0 + clamp((rev90 || 0) * 80.0, -35.0, 20.0), -95.0, -30.0);
       } else {
         score = clamp(-22.0 + clamp((rev90 || 0) * 120.0, -45.0, 16.0) - clamp((pv - 0.90) * 30.0, -6.0, 20.0), -88.0, -4.0);
       }
     } else {
-      if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR' || (rev90 != null && rev90 < 0)) {
+      if (quad === 'CAUTELA_OU_ARMADILHA') {
         score = clamp(-35.0 + clamp((rev90 || 0) * 150.0, -55.0, 25.0), -95.0, -5.0);
       } else {
         score = clamp(15.0 + clamp((rev90 || 0) * 200.0, 0.0, 75.0), 8.0, 92.0);

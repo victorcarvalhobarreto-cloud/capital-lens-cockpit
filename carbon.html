@@ -141,6 +141,17 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .quad-m-leg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:5px;font-size:9.5px;color:var(--gray)}
 .quad-m-leg span{display:inline-flex;align-items:center;gap:3px}
 .quad-m-leg i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.quad-m-zbar{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.qmz-btn{flex:none;border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:12px;padding:3px 8px;font:600 10.5px -apple-system,sans-serif;cursor:pointer}
+.qmz-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.qmz-btn.on[data-mqz="NOBRE"]{background:#117A65;border-color:#117A65}
+.qmz-btn.on[data-mqz="ANTECAMARA"]{background:#1D528A;border-color:#1D528A}
+.qmz-btn.on[data-mqz="CONTRARIAN"]{background:#94620E;border-color:#94620E}
+.qmz-btn.on[data-mqz="QUALIDADE_PRECIFICADA"]{background:#475569;border-color:#475569}
+.qmz-btn.on[data-mqz="CAUTELA_OU_ARMADILHA"]{background:#992825;border-color:#992825}
+.quad-m-zlist{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--rule);max-height:52px;overflow-y:auto}
+.qmz-tk{border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy);border-radius:3px;padding:2px 6px;font:700 10px -apple-system,sans-serif;cursor:pointer}
+.qmz-tk.tenho{background:#FCF8EE;border-color:var(--gold)}
 .msp-bar{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0D2442;padding:4px;border-radius:8px;margin-bottom:9px;border:1px solid rgba(200,162,75,.4)}
 .msp-b{border:0;background:transparent;color:#CBD5E1;font:700 11.5px -apple-system,sans-serif;padding:7px 6px;border-radius:6px;cursor:pointer}
 .msp-b.on{background:var(--gold);color:var(--navy)}
@@ -203,7 +214,7 @@ const parseNum = s => { const v = parseFloat(String(s ?? '').replace(/[,%+]/g, '
 let ENC = null, AES_KEY = null, RAW_FEED = null, LIVE = null;
 let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilter = 'oport', mrxTf = '1D';
 let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
-let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadSelTk = null, mobQuadPts = [];
+let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadZone = 'all', mobQuadSelTk = null, mobQuadPts = [];
 let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
 let mobEspaco = 'cl', mobAllocMode = 'donut', mobFireSimAp = 1500;
 let chartPerfMob = null, chartFireMob = null;
@@ -705,6 +716,7 @@ function recomputeAll() {
       fBase.headroomBRL = patB - fBase.targetHojeBRL;
       fBase.headroomPct = fBase.targetHojeBRL > 0 ? (fBase.headroomBRL / fBase.targetHojeBRL * 100) : 0;
       fBase.acimaPacing = fBase.headroomBRL >= 0;
+      fBase.statusPlano = fBase.headroomPct >= 5 ? '✓ ACIMA DO PLANO' : (fBase.headroomPct >= -5 ? '○ NO PLANO (±5%)' : '✗ ABAIXO DO PLANO');
       if (fBase.independenciaFire) {
         const swr = (fBase.independenciaFire.swrPct || 4) / 100;
         fBase.independenciaFire.rendaPerpetuaLiqMensalBRL = Math.round(patL * swr / 12);
@@ -1002,11 +1014,27 @@ function drawMobQuadrante() {
   const pyOf = y => padT + ph - (yMap(y) / yMaxLog) * ph;
 
   const x0 = pxOf(0), x50 = pxOf(50), y15 = pyOf(1.5);
-  ctx.fillStyle = '#FFF9EE'; ctx.fillRect(padL, padT, x0 - padL, y15 - padT);
-  ctx.fillStyle = '#EEF4FF'; ctx.fillRect(x0, padT, x50 - x0, y15 - padT);
-  ctx.fillStyle = '#EEF8F4'; ctx.fillRect(x50, padT, padL + pw - x50, y15 - padT);
-  ctx.fillStyle = '#F6F8FB'; ctx.fillRect(x0, y15, padL + pw - x0, padT + ph - y15);
-  ctx.fillStyle = '#FDF2F2'; ctx.fillRect(padL, y15, x0 - padL, padT + ph - y15);
+  const zRects = {
+    CONTRARIAN: [padL, padT, x0 - padL, y15 - padT],
+    ANTECAMARA: [x0, padT, x50 - x0, y15 - padT],
+    NOBRE: [x50, padT, padL + pw - x50, y15 - padT],
+    QUALIDADE_PRECIFICADA: [x0, y15, padL + pw - x0, padT + ph - y15],
+    CAUTELA_OU_ARMADILHA: [padL, y15, x0 - padL, padT + ph - y15]
+  };
+  ctx.fillStyle = '#FFF9EE'; ctx.fillRect(...zRects.CONTRARIAN);
+  ctx.fillStyle = '#EEF4FF'; ctx.fillRect(...zRects.ANTECAMARA);
+  ctx.fillStyle = '#EEF8F4'; ctx.fillRect(...zRects.NOBRE);
+  ctx.fillStyle = '#F6F8FB'; ctx.fillRect(...zRects.QUALIDADE_PRECIFICADA);
+  ctx.fillStyle = '#FDF2F2'; ctx.fillRect(...zRects.CAUTELA_OU_ARMADILHA);
+
+  if (mobQuadZone !== 'all') {
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.68)';
+    for (const [zk, rc] of Object.entries(zRects)) {
+      if (zk === mobQuadZone) continue;
+      if (mobQuadZone === 'CAUTELA_OU_ARMADILHA' && zk === 'CONTRARIAN') continue;
+      ctx.fillRect(...rc);
+    }
+  }
 
   ctx.strokeStyle = '#C8D2E0'; ctx.lineWidth = 1; ctx.strokeRect(padL, padT, pw, ph);
   ctx.setLineDash([3, 3]); ctx.strokeStyle = '#94A3B8';
@@ -1015,6 +1043,20 @@ function drawMobQuadrante() {
   ctx.strokeStyle = '#2563EB';
   ctx.beginPath(); ctx.moveTo(x50, padT); ctx.lineTo(x50, y15); ctx.stroke();
   ctx.setLineDash([]);
+
+  if (mobQuadZone !== 'all' && zRects[mobQuadZone]) {
+    const zStroke = {NOBRE:'#117A65', ANTECAMARA:'#1D528A', CONTRARIAN:'#C9831C', QUALIDADE_PRECIFICADA:'#475569', CAUTELA_OU_ARMADILHA:'#B03A37'}[mobQuadZone] || '#0B1F3A';
+    ctx.save();
+    ctx.strokeStyle = zStroke;
+    ctx.lineWidth = 1.6;
+    if (mobQuadZone === 'CAUTELA_OU_ARMADILHA') {
+      ctx.strokeRect(padL + 0.5, padT + 0.5, x0 - padL - 1, ph - 1);
+    } else {
+      const [rx, ry, rw, rh] = zRects[mobQuadZone];
+      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+    }
+    ctx.restore();
+  }
 
   ctx.font = '700 8px sans-serif';
   ctx.fillStyle = '#94620E'; ctx.fillText('CONTRARIAN', padL + 3, padT + 10);
@@ -1030,9 +1072,19 @@ function drawMobQuadrante() {
   let pts = (LIVE.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') pts = pts.filter(p => p.tenho);
   else if (mobQuadFilter !== 'all') pts = pts.filter(p => p.layer === mobQuadFilter);
+  if (mobQuadZone !== 'all') pts = pts.filter(p => p.quad === mobQuadZone);
   pts.sort((a, b) => (a.tenho === b.tenho ? 0 : (a.tenho ? 1 : -1)));
 
   mobQuadPts = [];
+  if (!pts.length && mobQuadZone !== 'all' && zRects[mobQuadZone]) {
+    const [rx, ry, rw, rh] = zRects[mobQuadZone];
+    ctx.save();
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('0 papéis hoje', rx + rw / 2, ry + rh / 2 + 3);
+    ctx.restore();
+  }
   const drawn = [];
   for (const p of pts) {
     const cx = pxOf(p.x), cy = pyOf(p.yRaw != null ? p.yRaw : p.y);
@@ -1043,7 +1095,7 @@ function drawMobQuadrante() {
     else if (p.veredito === 'ESTICADA' || p.veredito === 'AGUARDAR (ALERTA SEC)') fill = '#C9831C';
 
     const sel = mobQuadSelTk === p.tk;
-    const r = p.tenho ? 5.5 : (p.quad === 'NOBRE' || p.quad === 'ANTECAMARA' ? 4.4 : 3.6);
+    const r = p.tenho ? 5.5 : (p.quad === 'NOBRE' || p.quad === 'ANTECAMARA' || mobQuadZone !== 'all' ? 4.4 : 3.6);
     if (sel) {
       ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(35, 102, 168, 0.22)'; ctx.fill();
@@ -1062,7 +1114,7 @@ function drawMobQuadrante() {
       ctx.fillStyle = fill; ctx.fill();
     }
 
-    if (sel || p.tenho || p.quad === 'NOBRE' || p.quad === 'ANTECAMARA') {
+    if (mobQuadZone !== 'all' || sel || p.tenho || p.quad === 'NOBRE' || p.quad === 'ANTECAMARA') {
       const lx = cx + r + 3, ly = cy + 3;
       const collide = !sel && !p.tenho && drawn.some(b => Math.abs(b.x - lx) < 26 && Math.abs(b.y - ly) < 10);
       if (!collide) {
@@ -1126,7 +1178,7 @@ function renderApp() {
       }
       h += `<div class="kpis">
         <div class="kpi"><div class="k">Patrimônio Bruto</div><div class="v">${maskB(fB(f.patrimonioBrutoBRL))}</div><div class="d">Líq. Pós-IR: <b>${maskB(fB(f.patrimonioLiquidoPosIrBRL))}</b></div></div>
-        <div class="kpi ${f.acimaPacing?'t':'a'}"><div class="k">Target P50 Hoje</div><div class="v">${maskB(fB(f.targetHojeBRL))}</div><div class="d"><b class="${f.acimaPacing?'pos-c':'neg-c'}">${maskB((f.headroomBRL>=0?'+':'')+fB(f.headroomBRL))}</b> (${fP(f.headroomPct,1)})</div></div>
+        <div class="kpi ${f.headroomPct>=5?'t':(f.headroomPct>=-5?'':'a')}"><div class="k">Target P50 Hoje</div><div class="v">${maskB(fB(f.targetHojeBRL))}</div><div class="d"><b class="${f.headroomPct>=5?'pos-c':(f.headroomPct>=-5?'':'neg-c')}">${esc(f.statusPlano||'')} · ${maskB((f.headroomBRL>=0?'+':'')+fB(f.headroomBRL))}</b> (${fP(f.headroomPct,1)})</div></div>
         <div class="kpi g"><div class="k">Renda Perpétua (${f1(ind.swrPct)}%)</div><div class="v">${maskB(fB(ind.rendaPerpetuaLiqMensalBRL))}<span style="font-size:10px">/mês</span></div><div class="d">${f1(ind.progressoFireLiqPct)}% da meta (${maskB(fB(ind.metaRendaMensalBRL))})</div></div>
         <div class="kpi"><div class="k">Mix BR × US Live</div><div class="v">${f1(brPct)}% / ${f1(100-brPct)}%</div><div class="d">BR ${maskB(fB(f.brTotalBRL))} · US ${maskU(fU(f.usTotalUSD))}</div></div>
       </div>`;
@@ -1229,19 +1281,36 @@ function renderApp() {
   </div>`;
 
   // Quadrante Risco x Retorno (Carbon Matrix) sempre acessível no celular
-  const qSelPt = mobQuadSelTk ? (d.quadrante || []).find(q => q.tk === mobQuadSelTk) : null;
+  let mqBase = (d.quadrante || []).slice();
+  if (mobQuadFilter === 'tenho') mqBase = mqBase.filter(p => p.tenho);
+  else if (mobQuadFilter !== 'all') mqBase = mqBase.filter(p => p.layer === mobQuadFilter);
+  const mqCnt = { NOBRE: 0, ANTECAMARA: 0, CONTRARIAN: 0, QUALIDADE_PRECIFICADA: 0, CAUTELA_OU_ARMADILHA: 0 };
+  for (const p of mqBase) if (mqCnt[p.quad] != null) mqCnt[p.quad]++;
+  const mqVis = mobQuadZone === 'all' ? mqBase : mqBase.filter(p => p.quad === mobQuadZone);
+  const mqSorted = mqVis.slice().sort((a, b) => (b.tenho - a.tenho) || ((b.yRaw || 0) - (a.yRaw || 0)));
+  const mqBtns = [
+    ['all', `Todos (${mqBase.length})`],
+    ['NOBRE', `Nobre (${mqCnt.NOBRE})`],
+    ['ANTECAMARA', `Antecâmara (${mqCnt.ANTECAMARA})`],
+    ['CONTRARIAN', `Contrarian (${mqCnt.CONTRARIAN})`],
+    ['QUALIDADE_PRECIFICADA', `Precificada (${mqCnt.QUALIDADE_PRECIFICADA})`],
+    ['CAUTELA_OU_ARMADILHA', `Armadilha (${mqCnt.CAUTELA_OU_ARMADILHA})`]
+  ];
+  const qSelPt = mobQuadSelTk ? mqVis.find(q => q.tk === mobQuadSelTk) : null;
   const qOpts = (d.grupos || []).map(g => `<option value="${esc(g.id)}"${mobQuadFilter===g.id?' selected':''}>${esc(g.nome)}</option>`).join('');
   h += `<div class="card">
     <div class="quad-m-hd">
       <b style="font:700 13.5px Georgia,serif;color:var(--navy)">Quadrante Risco × Retorno (Carbon Matrix)</b>
       <div style="display:flex;gap:5px;align-items:center">
-        <select id="mob-quad-sel"><option value="all"${mobQuadFilter==='all'?' selected':''}>Todos (95)</option><option value="tenho"${mobQuadFilter==='tenho'?' selected':''}>Carteira</option>${qOpts}</select>
+        <select id="mob-quad-sel"><option value="all"${mobQuadFilter==='all'?' selected':''}>Todos (${(d.quadrante||[]).length})</option><option value="tenho"${mobQuadFilter==='tenho'?' selected':''}>Carteira</option>${qOpts}</select>
         <button class="fbtn" id="btn-quad-tog">${mobQuadOpen ? '▴' : '▾'}</button>
       </div>
     </div>
-    ${mobQuadOpen ? `<div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
-      <div class="quad-m-leg"><span><i style="background:#1D7A68"></i>Compra</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
-      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(({NOBRE:'Nobre (Piso)',ANTECAMARA:'Antecâmara',CONTRARIAN:'Contrarian',QUALIDADE_PRECIFICADA:'Precificada',CAUTELA_OU_ARMADILHA:'Armadilha'})[qSelPt.quad]||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.lucroDePico?' · <b>Lucro de pico</b>':''}${qSelPt.semMargem5a || (qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA')?` · <i>${esc(qSelPt.baseHistRotulo||'Base curta')}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto do gráfico para ver o papel e abrir o Raio-X.</div>`}` : ''}
+    ${mobQuadOpen ? `<div class="quad-m-zbar">${mqBtns.map(([zk, zl]) => `<button class="qmz-btn${mobQuadZone===zk?' on':''}" data-mqz="${zk}">${zl}</button>`).join('')}</div>
+      <div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
+      <div class="quad-m-leg"><span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antecâmara</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
+      ${mobQuadZone !== 'all' && mqSorted.length ? `<div class="quad-m-zlist">${mqSorted.map(p => `<button class="qmz-tk${p.tenho?' tenho':''}" data-mqsel="${esc(p.tk)}">${esc(p.tk)} <span style="font-weight:400;color:#64748B">${fX(p.pvJusto)}</span></button>`).join('')}</div>` : ''}
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(({NOBRE:'Nobre (Piso)',ANTECAMARA:'Antecâmara',CONTRARIAN:'Contrarian',QUALIDADE_PRECIFICADA:'Precificada',CAUTELA_OU_ARMADILHA:'Armadilha'})[qSelPt.quad]||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.lucroDePico?' · <b>Lucro de pico</b>':''}${qSelPt.semMargem5a || (qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA')?` · <i>${esc(qSelPt.baseHistRotulo||'Base curta')}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto ou pílula acima para ver o papel e abrir o Raio-X.</div>`}` : ''}
   </div>`;
 
   h += `<div class="tabs">${[
@@ -1446,6 +1515,17 @@ async function atualizarAoVivo() {
 document.getElementById('root').addEventListener('click', async e => {
   const mtf = e.target.closest('[data-mrx-tf]'); if (mtf) { mrxTf = mtf.dataset.mrxTf; return renderApp(); }
   if (e.target.id === 'btn-quad-tog') { mobQuadOpen = !mobQuadOpen; return renderApp(); }
+  const mqz = e.target.closest('[data-mqz]');
+  if (mqz) {
+    const z = mqz.dataset.mqz;
+    mobQuadZone = (mobQuadZone === z && z !== 'all') ? 'all' : z;
+    return renderApp();
+  }
+  const mqsel = e.target.closest('[data-mqsel]');
+  if (mqsel) {
+    mobQuadSelTk = mqsel.dataset.mqsel;
+    return renderApp();
+  }
   const mj = e.target.closest('[data-mob-jump]');
   if (mj) {
     const tk = mj.dataset.mobJump;
