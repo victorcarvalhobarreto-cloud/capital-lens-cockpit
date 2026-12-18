@@ -1092,7 +1092,9 @@ function renderApp() {
       const tr = f.trechoAnual || {}, ind = f.independenciaFire || {}, pf = f.passivoFiscal || {}, rp = f.posturaRisco || {}, lq = f.liquidezOrtogonal || {}, bb = f.barbell || {}, cr = f.creditoBR || {};
       const brPct = f.patrimonioBrutoBRL > 0 ? (f.brTotalBRL / f.patrimonioBrutoBRL * 100) : 0;
       if (f.brDefasado) {
-        h += `<div class="banner" style="background:#FFF8EB;border:1px solid #EBC783;color:#6E4306"><b>Blocos Brasil em ${esc(f.dataBaseBR)} (${f.idadeBrDias}d):</b> Sleeve US (${maskU(fU(f.usTotalUSD))}) ao vivo; atualize saldos BR no notebook ou chat.</div>`;
+        const defTxt = f.blocosDefasadosResumo || 'XP Nacional, Previdências e Cripto';
+        const atuTxt = f.blocosAtualizadosResumo ? ` · Já em dia: ${esc(f.blocosAtualizadosResumo)}` : '';
+        h += `<div class="banner" style="background:#FFF8EB;border:1px solid #EBC783;color:#6E4306"><b>Pendentes BR (${esc(f.dataBaseBR)} · ${f.idadeBrDias}d):</b> ${esc(defTxt)} · Sleeve US (${maskU(fU(f.usTotalUSD))}) ao vivo${atuTxt}.</div>`;
       }
       for (const ev of (cr.eventosProximos || [])) {
         h += `<div class="banner" style="background:#EEF8F4;border:1px solid #9BD4C6;color:#0F4C3F"><b>${esc(ev.titulo)}:</b> líq. est. ${maskB(fB(ev.valorLiqBRL))} · ${esc(ev.impacto)}</div>`;
