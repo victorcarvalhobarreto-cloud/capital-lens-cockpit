@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0B1F3A">
+<link rel="icon" href="./carbon_icon.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <title>Cockpit Carbon · Mobile</title>
 <style>
 :root{
@@ -169,10 +171,13 @@ table.mst-tb th{background:#EEF3FA;color:var(--navy)}
 <body>
 
 <div class="hdr">
-  <div>
-    <div class="kick">Cockpit Carbon · Mobile Vivo</div>
-    <div class="ttl">Carteira AI Infra</div>
-    <div class="clks" id="clks">—</div>
+  <div style="display:flex;align-items:center;gap:9px;min-width:0">
+    <img src="./carbon_icon.png" alt="Cockpit Carbon" style="width:33px;height:33px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,.38);flex:none">
+    <div>
+      <div class="kick">Cockpit Carbon · Mobile Vivo</div>
+      <div class="ttl">Carteira AI Infra</div>
+      <div class="clks" id="clks">—</div>
+    </div>
   </div>
   <div class="hdr-act-m">
     <button class="btn-upd" id="btn-upd" hidden>↻ Atualizar</button>
@@ -216,7 +221,7 @@ let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilt
 let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
 let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadZone = 'all', mobQuadSelTk = null, mobQuadPts = [];
 let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
-let mobEspaco = 'cl', mobAllocMode = 'donut', mobFireSimAp = 1500;
+let mobEspaco = 'cl', mobAllocMode = 'donut', mobFireSimAp = 1500, mobFireLens = 'total';
 let chartPerfMob = null, chartFireMob = null;
 const maskU = s => hideVals ? 'US$ ••••••' : s;
 const maskB = s => hideVals ? 'R$ ••••••' : s;
@@ -700,34 +705,39 @@ function recomputeAll() {
       const fBase = d.fire ? JSON.parse(JSON.stringify(d.fire)) : null;
       if (!fBase) return null;
       const fxNow = ok(cambio) ? cambio : fBase.cambio;
-      const rm = fBase.rawParamsMobile || {};
-      const brTot = ok(rm.brTotal) ? rm.brTotal : fBase.brTotalBRL;
       const usBrlNow = totUS * fxNow;
-      const patB = brTot + usBrlNow;
-      const pasF = ok(rm.passivoFiscalBRL) ? rm.passivoFiscalBRL : ((fBase.passivoFiscal || {}).totalBRL || 0);
-      const patL = patB - pasF;
-      fBase.cambio = fxNow;
-      fBase.usTotalUSD = totUS;
-      fBase.usTotalBRL = usBrlNow;
-      fBase.usCaixaUSD = d.caixa;
-      fBase.usCaixaBRL = d.caixa * fxNow;
-      fBase.patrimonioBrutoBRL = patB;
-      fBase.patrimonioLiquidoPosIrBRL = patL;
-      fBase.headroomBRL = patB - fBase.targetHojeBRL;
-      fBase.headroomPct = fBase.targetHojeBRL > 0 ? (fBase.headroomBRL / fBase.targetHojeBRL * 100) : 0;
-      fBase.acimaPacing = fBase.headroomBRL >= 0;
-      fBase.statusPlano = fBase.headroomPct >= 5 ? '✓ ACIMA DO PLANO' : (fBase.headroomPct >= -5 ? '○ NO PLANO (±5%)' : '✗ ABAIXO DO PLANO');
-      if (fBase.independenciaFire) {
-        const swr = (fBase.independenciaFire.swrPct || 4) / 100;
-        fBase.independenciaFire.rendaPerpetuaLiqMensalBRL = Math.round(patL * swr / 12);
-        fBase.independenciaFire.progressoFireLiqPct = fBase.independenciaFire.patrimonioMinimoFireBRL > 0 ? (patL / fBase.independenciaFire.patrimonioMinimoFireBRL * 100) : 0;
-      }
-      if (Array.isArray(fBase.blocosPatrimonio)) {
-        for (const bl of fBase.blocosPatrimonio) {
-          if (bl.live) bl.valorBRL = usBrlNow;
-          bl.pesoTotalPct = patB > 0 ? (bl.valorBRL / patB * 100) : 0;
+      const recalcOne = fo => {
+        if (!fo) return;
+        const rm = fo.rawParamsMobile || {};
+        const brTot = ok(rm.brTotal) ? rm.brTotal : fo.brTotalBRL;
+        const patB = brTot + usBrlNow;
+        const pasF = ok(rm.passivoFiscalBRL) ? rm.passivoFiscalBRL : ((fo.passivoFiscal || {}).totalBRL || 0);
+        const patL = patB - pasF;
+        fo.cambio = fxNow;
+        fo.usTotalUSD = totUS;
+        fo.usTotalBRL = usBrlNow;
+        fo.usCaixaUSD = d.caixa;
+        fo.usCaixaBRL = d.caixa * fxNow;
+        fo.patrimonioBrutoBRL = patB;
+        fo.patrimonioLiquidoPosIrBRL = patL;
+        fo.headroomBRL = patB - fo.targetHojeBRL;
+        fo.headroomPct = fo.targetHojeBRL > 0 ? (fo.headroomBRL / fo.targetHojeBRL * 100) : 0;
+        fo.acimaPacing = fo.headroomBRL >= 0;
+        fo.statusPlano = fo.headroomPct >= 5 ? '✓ ACIMA DO PLANO' : (fo.headroomPct >= -5 ? '○ NO PLANO (±5%)' : '✗ ABAIXO DO PLANO');
+        if (fo.independenciaFire) {
+          const swr = (fo.independenciaFire.swrPct || 4) / 100;
+          fo.independenciaFire.rendaPerpetuaLiqMensalBRL = Math.round(patL * swr / 12);
+          fo.independenciaFire.progressoFireLiqPct = fo.independenciaFire.patrimonioMinimoFireBRL > 0 ? (patL / fo.independenciaFire.patrimonioMinimoFireBRL * 100) : 0;
         }
-      }
+        if (Array.isArray(fo.blocosPatrimonio)) {
+          for (const bl of fo.blocosPatrimonio) {
+            if (bl.live) bl.valorBRL = usBrlNow;
+            bl.pesoTotalPct = patB > 0 ? (bl.valorBRL / patB * 100) : 0;
+          }
+        }
+      };
+      recalcOne(fBase);
+      recalcOne(fBase.lenteLivre);
       return fBase;
     })()
   };
@@ -1162,16 +1172,27 @@ function renderApp() {
   if (d.sintetico) h += `<div class="banner test"><b>Modo Teste Sintético.</b> Quantidades fictícias · 97 papéis + CarbonEngine rodando ao vivo no aparelho.</div>`;
 
   if (mobEspaco === 'fire') {
-    const f = d.fire;
-    if (!f) {
+    const fTotal = d.fire;
+    let f = fTotal;
+    if (!fTotal) {
       h += `<div class="card">Dados do FIRE não disponíveis neste feed.</div>`;
     } else {
-      const tr = f.trechoAnual || {}, ind = f.independenciaFire || {}, pf = f.passivoFiscal || {}, rp = f.posturaRisco || {}, lq = f.liquidezOrtogonal || {}, bb = f.barbell || {}, cr = f.creditoBR || {};
+      const isLivre = mobFireLens === 'livre' && !!fTotal.lenteLivre;
+      f = isLivre ? fTotal.lenteLivre : fTotal;
+      const tr = f.trechoAnual || {}, ind = f.independenciaFire || {}, pf = f.passivoFiscal || {}, rp = f.posturaRisco || {}, lq = f.liquidezOrtogonal || {}, bb = f.barbell || {}, cr = f.creditoBR || fTotal.creditoBR || {};
       const brPct = f.patrimonioBrutoBRL > 0 ? (f.brTotalBRL / f.patrimonioBrutoBRL * 100) : 0;
-      if (f.brDefasado) {
-        const defTxt = f.blocosDefasadosResumo || 'XP Nacional, Previdências e Cripto';
-        const atuTxt = f.blocosAtualizadosResumo ? ` · Já em dia: ${esc(f.blocosAtualizadosResumo)}` : '';
-        h += `<div class="banner" style="background:#FFF8EB;border:1px solid #EBC783;color:#6E4306"><b>Pendentes BR (${esc(f.dataBaseBR)} · ${f.idadeBrDias}d):</b> ${esc(defTxt)} · Sleeve US (${maskU(fU(f.usTotalUSD))}) ao vivo${atuTxt}.</div>`;
+      h += `<div class="msp-bar" style="margin-top:-2px">
+        <button class="msp-b${!isLivre?' on':''}" data-mflens="total">🏛 Patrimônio Total</button>
+        <button class="msp-b${isLivre?' on':''}" data-mflens="livre">⚡ Carteira Livre (s/ FGTS·Prev)</button>
+      </div>`;
+      if (isLivre) {
+        const trancExcl = fTotal.trancadoTotalBRL || f.trancadoExcluidoBRL || 0;
+        h += `<div class="banner" style="background:#EEF8F4;border:1px solid #9BD4C6;color:#0F4C3F"><b>Carteira Livre:</b> exclui ${maskB(fB(trancExcl))} de FGTS + 4 Previdências (incl. PGBL XP)${f.patrimonioMercadoBRL ? ` · A mercado: <b>${maskB(fB(f.patrimonioMercadoBRL))}</b>` : ''}.</div>`;
+      }
+      if (fTotal.brDefasado) {
+        const defTxt = fTotal.blocosDefasadosResumo || 'XP Nacional, Previdências e Cripto';
+        const atuTxt = fTotal.blocosAtualizadosResumo ? ` · Já em dia: ${esc(fTotal.blocosAtualizadosResumo)}` : '';
+        h += `<div class="banner" style="background:#FFF8EB;border:1px solid #EBC783;color:#6E4306"><b>Pendentes BR (${esc(fTotal.dataBaseBR)} · ${fTotal.idadeBrDias}d):</b> ${esc(defTxt)} · Sleeve US (${maskU(fU(fTotal.usTotalUSD))}) ao vivo${atuTxt}.</div>`;
       }
       for (const ev of (cr.eventosProximos || [])) {
         h += `<div class="banner" style="background:#EEF8F4;border:1px solid #9BD4C6;color:#0F4C3F"><b>${esc(ev.titulo)}:</b> líq. est. ${maskB(fB(ev.valorLiqBRL))} · ${esc(ev.impacto)}</div>`;
@@ -1539,6 +1560,7 @@ document.getElementById('root').addEventListener('click', async e => {
   }
   const msf = e.target.closest('[data-msf]'); if (msf) { sentMobFilter = msf.dataset.msf; return renderApp(); }
   const msp = e.target.closest('[data-mspace]'); if (msp) { mobEspaco = msp.dataset.mspace; return renderApp(); }
+  const mfl = e.target.closest('[data-mflens]'); if (mfl) { mobFireLens = mfl.dataset.mflens; return renderApp(); }
   const malm = e.target.closest('[data-malm]'); if (malm) { mobAllocMode = malm.dataset.malm; return renderApp(); }
   const mac = e.target.closest('[data-mac]'); if (mac) { audMobCntp = mac.dataset.mac === '1'; return renderApp(); }
   const t = e.target;
