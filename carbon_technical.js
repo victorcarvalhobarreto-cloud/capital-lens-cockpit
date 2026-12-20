@@ -448,16 +448,17 @@
     const chandelierStop = isNum(atr20) && peak60 > 0 ? Number((peak60 - 3.0 * atr20).toFixed(2)) : null;
 
     const vj = ctx.valorJusto;
-    // Arma Chandelier exclusivamente por euforia fundamental independente do preço de hoje
-    const travaArmada = Boolean(isNum(vj) && vj > 0 && peak60 >= vj * 1.22);
+    const isEtf = Boolean(ctx.isEtf);
+    // Arma Chandelier por euforia fundamental nos papéis ou permanentemente nos ETFs de entorno
+    const travaArmada = Boolean(isEtf ? isNum(chandelierStop) : (isNum(vj) && vj > 0 && peak60 >= vj * 1.22));
     const travaRompida = Boolean(
       travaArmada &&
       isNum(chandelierStop) &&
       close < chandelierStop &&
       (!isNum(sma50) || close < sma50) &&
-      ctx.veredito !== 'COMPRA ASSIMÉTRICA' &&
-      (!isNum(vj) || close >= vj * 0.90)
+      (isEtf || (ctx.veredito !== 'COMPRA ASSIMÉTRICA' && (!isNum(vj) || close >= vj * 0.90)))
     );
+    const abaixoChandelier = Boolean(isEtf && isNum(chandelierStop) && close < chandelierStop && !travaRompida);
 
     // Volume ratio vs 20d avg
     let volRatio20 = null;
@@ -558,12 +559,11 @@
         let pk60 = 0;
         for (let i = Math.max(0, lenB - 60); i < lenB; i++) if (bars[i][2] > pk60) pk60 = bars[i][2];
         const cStop = isNum(atrNow) && pk60 > 0 ? (pk60 - 3.0 * atrNow) : null;
-        tArm = Boolean(isNum(vj) && vj > 0 && pk60 >= vj * 1.22);
+        tArm = Boolean(isEtf ? isNum(cStop) : (isNum(vj) && vj > 0 && pk60 >= vj * 1.22));
         tRomp = Boolean(
           tArm && isNum(cStop) && cNow < cStop &&
           (!isNum(s50Now) || cNow < s50Now) &&
-          ctx.veredito !== 'COMPRA ASSIMÉTRICA' &&
-          (!isNum(vj) || cNow >= vj * 0.90)
+          (isEtf || (ctx.veredito !== 'COMPRA ASSIMÉTRICA' && (!isNum(vj) || cNow >= vj * 0.90)))
         );
       }
 
@@ -578,7 +578,11 @@
       const oscVal = isNum(ov.osc[bIdx]) ? ov.osc[bIdx] : 0;
       const aboveSma200 = isNum(s200Now) && cNow >= s200Now;
 
-      if (tRomp || (tArm && isNum(s50Now) && cNow < s50Now && (!isNum(s200Now) || cNow >= s200Now * 0.92))) {
+      if (isEtf) {
+        if ((tRomp || (isNum(s50Now) && cNow < s50Now)) && (!isNum(s200Now) || cNow >= s200Now * 0.985)) {
+          return 3;
+        }
+      } else if (tRomp || (tArm && isNum(s50Now) && cNow < s50Now && (!isNum(s200Now) || cNow >= s200Now * 0.92))) {
         return 3;
       }
       if (isNum(maNow) && cNow > maNow && slope >= -0.002 && (!isNum(s50Now) || cNow >= s50Now * 0.97) && (!isNum(s200Now) || cNow >= s200Now * 0.99)) {
@@ -623,6 +627,15 @@
     if (n < 50) {
       etiquetaMomento = 'IPO Recente (histórico curto)';
       tomMomento = 'neutro';
+    } else if (isEtf && estagio === 'ESTAGIO_4') {
+      etiquetaMomento = travaRompida ? 'Pressão Vendedora (Est. 4) · Trava rompida' : 'Pressão Vendedora (Estágio 4)';
+      tomMomento = 'vermelho';
+    } else if (isEtf && travaRompida) {
+      etiquetaMomento = `Perdeu Trava ATR + MM50 (Est. ${estagioNum || 3})`;
+      tomMomento = 'alerta';
+    } else if (isEtf && abaixoChandelier) {
+      etiquetaMomento = 'Alerta Trava ATR · Testando MM50';
+      tomMomento = 'amarelo';
     } else if (travaRompida) {
       etiquetaMomento = 'Perdeu Trava ATR · Proteger lucro';
       tomMomento = 'alerta';
@@ -669,6 +682,7 @@
       chandelierStop,
       travaArmada,
       travaRompida,
+      abaixoChandelier,
       volRatio20,
       avwapTopo: isNum(avwapTopo) ? Number(avwapTopo.toFixed(2)) : null,
       avwapFundo: isNum(avwapFundo) ? Number(avwapFundo.toFixed(2)) : null,

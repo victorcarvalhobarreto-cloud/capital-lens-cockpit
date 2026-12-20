@@ -333,10 +333,10 @@ function daysBetweenISO(iso) {
 
 function vrdBadge(v) {
   if (!v) return '<span class="vrd neu">—</span>';
-  if (v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR') return `<span class="vrd buy">${esc(v)}</span>`;
-  if (v === 'AGUARDAR PISO') return `<span class="vrd wait">${esc(v)}</span>`;
-  if (v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE') return `<span class="vrd trp">${esc(v)}</span>`;
-  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'AGUARDAR (ALERTA SEC)' || v === 'PROTEGER LUCRO (PARCIAL)') return `<span class="vrd str">${esc(v)}</span>`;
+  if (v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR' || v === 'MARÉ FAVORÁVEL') return `<span class="vrd buy">${esc(v)}</span>`;
+  if (v === 'AGUARDAR PISO' || v === 'EM TRANSIÇÃO') return `<span class="vrd wait">${esc(v)}</span>`;
+  if (v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE' || v === 'MARÉ CONTRA') return `<span class="vrd trp">${esc(v)}</span>`;
+  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'AGUARDAR (ALERTA SEC)' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PERDEU TRAVA') return `<span class="vrd str">${esc(v)}</span>`;
   if (v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
   if (v === 'SLEEVE QUANTUM') return `<span class="vrd qnt">${esc(v)}</span>`;
   return `<span class="vrd neu">${esc(v)}</span>`;
@@ -670,6 +670,116 @@ function recomputeAll() {
     };
   });
 
+  // Recalcular os 8 ETFs de Entorno & Maré ao vivo no aparelho + ponte com a Antecâmara
+  const etfCat = d.etfCatalog || [];
+  const etfByTkC = ((d.etfCompact || {}).byTk) || {};
+  const etfRawM = {};
+  for (const cfg of etfCat) {
+    const tk = cfg.tk;
+    const ec = etfByTkC[tk] || {};
+    const cq = q[tk];
+    let barsD = Array.isArray(ec.d) ? ec.d.slice() : [];
+    let barsW = Array.isArray(ec.w) ? ec.w.slice() : null;
+    if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical && barsD.length) {
+      barsD = window.CarbonTechnical.applyLiveQuoteToBars(barsD, cq, todayIso);
+      if (barsW && barsW.length) barsW = window.CarbonTechnical.applyLiveQuoteToBars(barsW, cq, todayIso);
+    }
+    const px = (cq && ok(cq.last) && cq.last > 0) ? cq.last : (barsD.length ? barsD[barsD.length - 1][4] : null);
+    const prev = (cq && ok(cq.prev) && cq.prev > 0) ? cq.prev : (barsD.length >= 2 ? barsD[barsD.length - 2][4] : null);
+    const dday = (ok(px) && ok(prev) && prev > 0) ? (px / prev - 1) * 100 : null;
+    const ret20d = (ok(px) && barsD.length >= 21 && barsD[barsD.length - 21][4] > 0) ? (px / barsD[barsD.length - 21][4] - 1) * 100 : null;
+    const maxW = (barsW && barsW.length) ? Math.max(...barsW.map(b => b[2])) : null;
+    const minW = (barsW && barsW.length) ? Math.min(...barsW.map(b => b[3])) : null;
+    const max52 = Math.max(...[cq && cq.max52, maxW, px].filter(ok));
+    const dd52 = (ok(px) && ok(max52) && max52 > 0) ? (px / max52 - 1) * 100 : null;
+    let tecE = { ...(ec.r || {}) };
+    if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical && barsD.length) {
+      const pre200 = ok(ec.s200) ? Number(((ec.s200 + cq.last) / 200).toFixed(4)) : null;
+      const pre50 = ok(ec.s50) ? Number(((ec.s50 + cq.last) / 50).toFixed(4)) : null;
+      const profE = window.CarbonTechnical.computeTechnicalProfile(barsD, soxLive, {
+        isEtf: true, species: 'ETF', preco: px,
+        precomputedSma200: pre200, precomputedSma50: pre50, weeklyBars: barsW,
+        minClose120d: ec.min120, estagioBase: (ec.r || {}).estagio,
+        semanasEstagioBase: (ec.r || {}).semanasEstagio,
+        crossState: (ec.r || {}).crossState, crossEvento: (ec.r || {}).crossEvento
+      });
+      tecE = { ...tecE, ...profE };
+    }
+    etfRawM[tk] = { preco: px, dday, ret20d, min52: ok(minW) ? minW : null, max52: Number.isFinite(max52) ? max52 : null, dd52, tec: tecE, vh: ec.vh || null };
+  }
+
+  const spyM = etfRawM['SPY'] || {};
+  const wlOk = wl.filter(w => w.status === 'OK');
+  const etfsEntorno = etfCat.map(cfg => {
+    const tk = cfg.tk;
+    const m = etfRawM[tk] || {};
+    const tec = m.tec || {};
+    const est = tec.estagio || 'SEM_DADO';
+    const ch = tec.chandelierStop;
+    const distTravaPct = (ok(m.preco) && ok(ch) && ch > 0) ? (m.preco / ch - 1) * 100 : null;
+    let vereditoMare = 'EM TRANSIÇÃO';
+    let fraseMare = est === 'ESTAGIO_1' ? 'Formando base (Estágio 1) — monitorar reconquista da MM50.' : 'Lateral / distribuição acima da MM200 (Estágio 3).';
+    if (est === 'ESTAGIO_4') {
+      vereditoMare = 'MARÉ CONTRA';
+      fraseMare = 'Abaixo da MM200 com pressão vendedora — exigir piso confirmado.';
+    } else if (tec.travaRompida || tec.abaixoChandelier) {
+      vereditoMare = 'PERDEU TRAVA';
+      fraseMare = tec.travaRompida ? 'Rompeu Trava Chandelier (3×ATR) e MM50 — cautela e proteção.' : 'Abaixo da Trava Chandelier (3×ATR), testando MM50.';
+    } else if (est === 'ESTAGIO_2' && (!ok(tec.vsSma50Pct) || tec.vsSma50Pct >= -1.5)) {
+      vereditoMare = 'MARÉ FAVORÁVEL';
+      fraseMare = 'Tendência limpa (Estágio 2) com trava intacta — vento a favor para a Antecâmara.';
+    }
+    const lays = cfg.layers_alvo || [];
+    const tksEsp = new Set(cfg.tks_alvo || []);
+    const cesta = lays.includes('all') ? wlOk : wlOk.filter(w => lays.includes(w.layer) || tksEsp.has(w.tk));
+    const nC = cesta.length;
+    const n50 = cesta.filter(w => w.tecnico && ok(w.tecnico.vsSma50Pct) && w.tecnico.vsSma50Pct >= 0).length;
+    const n200 = cesta.filter(w => w.tecnico && ok(w.tecnico.vsSma200Pct) && w.tecnico.vsSma200Pct >= 0).length;
+    const estCnt = { e1: 0, e2: 0, e3: 0, e4: 0 };
+    const perderamTrava = [];
+    const rsArr = [];
+    for (const w of cesta) {
+      const we = (w.tecnico || {}).estagio;
+      if (we === 'ESTAGIO_1') estCnt.e1++; else if (we === 'ESTAGIO_2') estCnt.e2++; else if (we === 'ESTAGIO_3') estCnt.e3++; else if (we === 'ESTAGIO_4') estCnt.e4++;
+      if ((w.tecnico || {}).travaRompida) perderamTrava.push(w.tk);
+      if (w.tecnico && ok(w.tecnico.rsDelta20dPct)) rsArr.push({ tk: w.tk, rs20d: Number(w.tecnico.rsDelta20dPct.toFixed(1)) });
+    }
+    rsArr.sort((a, b) => b.rs20d - a.rs20d);
+    const lideres20d = rsArr.slice(0, 4);
+    const cestaSet = new Set(cesta.map(w => w.tk));
+    const antCesta = quadrante.filter(qp => qp.quad === 'ANTECAMARA' && cestaSet.has(qp.tk)).sort((a, b) => (b.yRaw || 0) - (a.yRaw || 0));
+    const posCesta = d.pos.filter(p => !p.quantum && (lays.includes('all') || lays.includes(p.layerId) || tksEsp.has(p.tk)))
+      .map(p => ({ tk: p.tk, peso: Number((p.peso || 0).toFixed(1)), acao: p.vereditoPosicao }));
+    const pesoCarteiraPct = Number(posCesta.reduce((s, x) => s + x.peso, 0).toFixed(1));
+    const spread20 = (tk === 'RSP' && ok(m.ret20d) && ok(spyM.ret20d)) ? Number((m.ret20d - spyM.ret20d).toFixed(1)) : null;
+    const diagAmplitude = spread20 == null ? null : (spread20 >= 0.8 ? `Amplitude forte (+${f1(spread20)} p.p. vs SPY 20d)` : (spread20 <= -1.2 ? `Amplitude estreita (${f1(spread20)} p.p. vs SPY 20d)` : `Amplitude neutra (${spread20>0?'+':''}${f1(spread20)} p.p. vs SPY 20d)`));
+    return {
+      tk, ref: cfg.ref, rotulo: `${cfg.ref} · ${tk}`, nome: cfg.nome, escopo: cfg.escopo, papelCio: cfg.papel_cio,
+      preco: m.preco, dday: m.dday, ret20d: m.ret20d, min52: m.min52, max52: m.max52, dd52: m.dd52,
+      vereditoMare, fraseMare, distTravaPct, spreadSpy20dPp: spread20, diagAmplitude,
+      tecnico: tec, valHist: m.vh,
+      breakdown: {
+        nPapeis: nC,
+        acimaMm50Pct: nC ? Math.round(n50 / nC * 100) : 0,
+        acimaMm200Pct: nC ? Math.round(n200 / nC * 100) : 0,
+        est2Pct: nC ? Math.round(estCnt.e2 / nC * 100) : 0,
+        estagios: estCnt,
+        perderamTrava,
+        lideres20d,
+        antecamara: antCesta,
+        carteira: posCesta,
+        pesoCarteiraPct
+      }
+    };
+  });
+
+  const etfByTkLive = Object.fromEntries(etfsEntorno.map(e => [e.tk, e]));
+  const LAYER_MAE = { demand: 'QQQ', compute: 'SMH', memory: 'SMH', networking: 'SMH', storage: 'SMH', software: 'IGV', physical: 'GRID', financing: 'HYG' };
+  for (const item of [...wl, ...quadrante]) {
+    const em = etfByTkLive[LAYER_MAE[item.layer]];
+    if (em) item.mareEtf = { tk: em.tk, ref: em.ref, rotulo: em.rotulo, vereditoMare: em.vereditoMare, estagio: (em.tecnico || {}).estagio };
+  }
+
   const balIdade = daysBetweenISO(cutoff);
   LIVE = {
     sintetico: d.sintetico,
@@ -689,6 +799,7 @@ function recomputeAll() {
     reguas,
     atencao,
     wl,
+    etfsEntorno,
     quadrante,
     cutoff,
     balIdade: balIdade != null ? -balIdade : null,
@@ -798,10 +909,11 @@ function mountMobRaioX(cv) {
   const key = cv.dataset.mrxKey;
   const tk = key.split(':')[1];
   const tcAll = RAW_FEED.techCompact || {};
-  const tc = (tcAll.byTk || {})[tk];
+  const tc = (tcAll.byTk || {})[tk] || (((RAW_FEED.etfCompact || {}).byTk) || {})[tk];
   if (!tc || !window.CarbonTechnical) return;
   const posObj = (LIVE.pos || []).find(x => x.tk === tk);
   const wlObj = (LIVE.wl || []).find(x => x.tk === tk);
+  const etfObj = (LIVE.etfsEntorno || []).find(x => x.tk === tk);
   const c = (posObj && posObj.carbon) || wlObj || {};
   const vh = tc.vh || {};
   const cq = (quotesOverride || {})[tk];
@@ -899,7 +1011,8 @@ function mountMobRaioX(cv) {
   drawL(ov.sma50, '#38BDF8', 1.1, [3,3]);
 
   // Linha horizontal de MM200 pré-calculada caso esteja no range visível
-  const rPre = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || {};
+  const rPre = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || (etfObj && etfObj.tecnico) || {};
+  if (rPre.travaArmada) drawL(ov.chandelier, '#FB923C', 1.1, [2, 3]);
   if (ok(rPre.sma200) && rPre.sma200 >= pMin && rPre.sma200 <= pMax) {
     const ym2 = y1At(rPre.sma200);
     ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.4;
@@ -958,6 +1071,50 @@ function mountMobRaioX(cv) {
 }
 
 function detCardHTML(cardKey, tk, posObj, wlObj) {
+  const etfObj = (LIVE.etfsEntorno || []).find(e => e.tk === tk);
+  if (etfObj && !posObj && !wlObj) {
+    const t = etfObj.tecnico || {};
+    const vhE = etfObj.valHist || {};
+    const bk = etfObj.breakdown || {};
+    const ec = (((RAW_FEED.etfCompact || {}).byTk) || {})[tk];
+    let eh = '';
+    if (ec && (ec.d || []).length) {
+      eh += `<div class="mrx-card">
+        <div class="mrx-top">
+          <b>Raio-X 3 Andares · ${esc(etfObj.rotulo)}</b>
+          <div><button class="mrx-tf${mrxTf==='1D'?' on':''}" data-mrx-tf="1D">Diário</button> <button class="mrx-tf${mrxTf==='1W'?' on':''}" data-mrx-tf="1W">Semanal</button></div>
+        </div>
+        ${t.confluencia?`<div class="mrx-ban"><b>Confluência:</b> ${esc(t.confluencia.frase)}</div>`:''}
+        ${t.travaRompida?`<div class="mrx-ban warn"><b>Perdeu Trava ATR:</b> abaixo de ${fU(t.chandelierStop,1)} e da MM50.</div>`:''}
+        <canvas class="mrx-cv" data-mrx-key="${esc(cardKey)}"></canvas>
+        <div style="font-size:10px;color:#94A3B8;margin-top:4px">${esc(vhE.fraseHistorica||'')}</div>
+      </div>`;
+    }
+    eh += `<div class="expl"><b>${esc(etfObj.vereditoMare)}:</b> ${esc(etfObj.fraseMare)}</div>`;
+    if (etfObj.diagAmplitude) eh += `<div class="imp-box neutro"><b>AMPLITUDE:</b> ${esc(etfObj.diagAmplitude)}</div>`;
+    eh += `<div class="kv"><span class="k">Trava Chandelier (3×ATR)</span><span class="v ${t.travaRompida?'neg-c':'pos-c'}">${ok(t.chandelierStop)?fU(t.chandelierStop,2):'—'} (${ok(etfObj.distTravaPct)?fP(etfObj.distTravaPct,1):'—'})</span></div>`;
+    eh += `<div class="kv"><span class="k">MM50 · MM200</span><span class="v">${ok(t.sma50)?fU(t.sma50,1)+' ('+fP(t.vsSma50Pct)+')':'—'} · ${ok(t.sma200)?fU(t.sma200,1)+' ('+fP(t.vsSma200Pct)+')':'—'}</span></div>`;
+    eh += `<div class="kv"><span class="k">20 dias · Topo 52s</span><span class="v">${ok(etfObj.ret20d)?fP(etfObj.ret20d):'—'} · ${ok(etfObj.dd52)?fP(etfObj.dd52):'—'}</span></div>`;
+    eh += `<div class="kv"><span class="k">No Mapa (${bk.nPapeis||0} papéis)</span><span class="v"><b>${bk.acimaMm50Pct||0}%</b> &gt;MM50 · <b>${bk.acimaMm200Pct||0}%</b> &gt;MM200 · <b>${bk.est2Pct||0}%</b> Est.2</span></div>`;
+    if ((bk.perderamTrava || []).length) {
+      eh += `<div class="kv"><span class="k">Perderam Trava na Cesta</span><span class="v neg-c">${esc(bk.perderamTrava.join(', '))}</span></div>`;
+    }
+    if ((bk.lideres20d || []).length) {
+      eh += `<div style="margin-top:5px;font-size:10.5px;font-weight:700;color:var(--navy)">Líderes Força Relativa 20d:</div>`;
+      eh += `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${bk.lideres20d.map(l => `<button class="qmz-tk" data-mob-jump="${esc(l.tk)}">${esc(l.tk)} <span class="${l.rs20d>=0?'pos-c':'neg-c'}">${fP(l.rs20d)}</span></button>`).join('')}</div>`;
+    }
+    const antM = bk.antecamara || [];
+    if (antM.length) {
+      eh += `<div style="margin-top:6px;font-size:10.5px;font-weight:700;color:var(--navy)">Antecâmara sob esta Maré (${antM.length}):</div>`;
+      eh += `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${antM.map(a => `<button class="qmz-tk" data-mob-jump="${esc(a.tk)}">${esc(a.tk)} <span style="font-weight:400;color:#1D528A">${fX(a.pvJusto)}</span></button>`).join('')}</div>`;
+    }
+    const cartM = bk.carteira || [];
+    if (cartM.length) {
+      eh += `<div style="margin-top:6px;font-size:10.5px;font-weight:700;color:var(--navy)">Sua Carteira sob esta Maré (${f1(bk.pesoCarteiraPct||0)}%):</div>`;
+      eh += `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${cartM.map(cp => `<button class="qmz-tk tenho" data-mob-jump="${esc(cp.tk)}">${esc(cp.tk)} <span style="font-weight:400;color:#6E5010">${f1(cp.peso)}%</span></button>`).join('')}</div>`;
+    }
+    return `<div class="det">${eh}</div>`;
+  }
   const c = (posObj && posObj.carbon) || wlObj;
   const tec = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || {};
   const vh = (posObj && posObj.valHist) || (wlObj && wlObj.valHist) || {};
@@ -1331,7 +1488,7 @@ function renderApp() {
       <div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
       <div class="quad-m-leg"><span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antecâmara</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
       ${mobQuadZone !== 'all' && mqSorted.length ? `<div class="quad-m-zlist">${mqSorted.map(p => `<button class="qmz-tk${p.tenho?' tenho':''}" data-mqsel="${esc(p.tk)}">${esc(p.tk)} <span style="font-weight:400;color:#64748B">${fX(p.pvJusto)}</span></button>`).join('')}</div>` : ''}
-      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(({NOBRE:'Nobre (Piso)',ANTECAMARA:'Antecâmara',CONTRARIAN:'Contrarian',QUALIDADE_PRECIFICADA:'Precificada',CAUTELA_OU_ARMADILHA:'Armadilha'})[qSelPt.quad]||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.lucroDePico?' · <b>Lucro de pico</b>':''}${qSelPt.semMargem5a || (qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA')?` · <i>${esc(qSelPt.baseHistRotulo||'Base curta')}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto ou pílula acima para ver o papel e abrir o Raio-X.</div>`}` : ''}
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(({NOBRE:'Nobre (Piso)',ANTECAMARA:'Antecâmara',CONTRARIAN:'Contrarian',QUALIDADE_PRECIFICADA:'Precificada',CAUTELA_OU_ARMADILHA:'Armadilha'})[qSelPt.quad]||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''}${qSelPt.mareEtf?` · Maré ${esc(qSelPt.mareEtf.ref)} (${esc(qSelPt.mareEtf.vereditoMare)})`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.lucroDePico?' · <b>Lucro de pico</b>':''}${qSelPt.semMargem5a || (qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA')?` · <i>${esc(qSelPt.baseHistRotulo||'Base curta')}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto ou pílula acima para ver o papel e abrir o Raio-X.</div>`}` : ''}
   </div>`;
 
   h += `<div class="tabs">${[
@@ -1354,6 +1511,26 @@ function renderApp() {
     }).join('')}</div>`;
   } else if (tab === 'wl') {
     h += `<div class="filtros">${[['oport','Oportunidades'],['compra','Compra Assim.'],['evitar','Evitar'],['todos',`Todos (${d.wl.length})`]].map(([k,l]) => `<button class="fbtn${wlFilter===k?' on':''}" data-wf="${k}">${l}</button>`).join('')}</div><div class="lista">`;
+    const etfsM = d.etfsEntorno || [];
+    if (etfsM.length) {
+      const etfClosedM = openGroups.has('etfs_closed');
+      const visEm = etfClosedM ? [] : etfsM.filter(e => wlFilter === 'todos' || wlFilter === 'oport' || openGroups.has('etfs_entorno') || (wlFilter === 'compra' ? e.vereditoMare === 'MARÉ FAVORÁVEL' : (e.vereditoMare === 'PERDEU TRAVA' || e.vereditoMare === 'MARÉ CONTRA')));
+      const escEm = etfsM.length - visEm.length;
+      h += `<div class="grp-hd" style="background:#EBF1F8;border-top:2px solid var(--navy2)"><span><b>Entorno &amp; Maré · ETFs</b> (${etfsM.length})</span>${etfClosedM?`<button class="fbtn" data-og="etfs_closed">mostrar ${etfsM.length}</button>`:(escEm>0?`<button class="fbtn" data-og="etfs_entorno">+${escEm}</button>`:`<button class="fbtn" data-og="etfs_closed">recolher</button>`)}</div>`;
+      for (const e of visEm) {
+        const abE = abertos.has('E:' + e.tk);
+        const t = e.tecnico || {};
+        const bk = e.breakdown || {};
+        const ddE = ok(e.dday) ? `<span class="dd ${e.dday>=0?'pos-c':'neg-c'}">${fP(e.dday)}</span>` : '';
+        const antN = (bk.antecamara || []).length;
+        h += `<div class="row${abE?' aberta':''}" data-open="E:${esc(e.tk)}">
+          <div class="r1"><div class="r1-l"><span class="tk" style="color:var(--navy2)">${esc(e.ref)}</span><span style="color:var(--gray);margin:0 2px">·</span><span class="tk">${esc(e.tk)}</span><span class="nm">${esc(e.escopo||'')}</span></div><span class="px-w"><span class="px">${fU(e.preco,2)}</span>${ddE}</span>${vrdBadge(e.vereditoMare)}</div>
+          <div class="imp-1l ${t.travaRompida||e.vereditoMare==='MARÉ CONTRA'?'extremo':(e.vereditoMare==='MARÉ FAVORÁVEL'?'desconto':'neutro')}">${esc(e.diagAmplitude || `Mapa: ${bk.acimaMm50Pct||0}% >MM50 (${bk.est2Pct||0}% Est.2)${antN?' · Antecâmara: '+antN:''}`)}</div>
+          ${momMobHTML(t, e.valHist)}
+          <div class="r3"><span>Trava 3×ATR: <b>${ok(t.chandelierStop)?fU(t.chandelierStop,1):'—'}</b> (${t.travaRompida?'<span class="neg-c">PERDEU</span>':(ok(e.distTravaPct)?fP(e.distTravaPct,1):'—')})</span><span>20d: <b class="${ok(e.ret20d)?(e.ret20d>=0?'pos-c':'neg-c'):''}">${ok(e.ret20d)?fP(e.ret20d):'—'}</b> · Topo ${ok(e.dd52)?fP(e.dd52):'—'}</span></div>
+        </div>${abE ? detCardHTML('E:' + e.tk, e.tk, null, null) : ''}`;
+      }
+    }
     for (const g of d.grupos) {
       const listAll = d.wl.filter(w => w.layer === g.id);
       const vis = listAll.filter(w => wlFilter==='todos' || openGroups.has(g.id) || (wlFilter==='compra' ? w.veredito==='COMPRA ASSIMÉTRICA' : (wlFilter==='evitar' ? w.veredito==='ARMADILHA / EVITAR' : (w.veredito==='COMPRA ASSIMÉTRICA' || w.veredito==='AGUARDAR (ALERTA SEC)' || w.tenho || g.id==='demand'))));
@@ -1522,6 +1699,7 @@ async function atualizarAoVivo() {
     const tks = new Set(['US10Y', '.SOX', '.VIX', 'BRL=', 'IONQ', 'QBTS', 'QNT', 'QUBT', 'RGTI']);
     for (const grp of RAW_FEED.layers) for (const p of grp.papeis) tks.add(p.tk);
     for (const tkE of (RAW_FEED.publicExtraTickers || [])) tks.add(tkE);
+    for (const eCfg of (RAW_FEED.etfCatalog || [])) if (eCfg && eCfg.tk) tks.add(eCfg.tk);
     quotesOverride = await fetchLiveQuotes(Array.from(tks));
     aoVivo = true;
     recomputeAll();
