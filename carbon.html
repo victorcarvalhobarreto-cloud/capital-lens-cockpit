@@ -126,12 +126,24 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .hist-box{border-radius:4px;padding:6px 8px;margin-bottom:6px;font-size:10.5px;line-height:1.4;background:#FFF9EC;border:1px solid #F0D9A7;border-left:3px solid #D97706;color:#5C3A06}
 .hist-box.parcial{background:#F8FAFC;border-color:#CBD5E1;border-left-color:#64748B;color:#334155}
 .mrx-card{background:#0D1522;color:#E2E8F0;border:1px solid #1E293B;border-radius:6px;padding:8px;margin-bottom:8px}
-.mrx-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px}
-.mrx-tf{border:1px solid #334155;background:#162235;color:#CBD5E1;border-radius:4px;padding:3px 8px;font:600 10.5px -apple-system,sans-serif;cursor:pointer}
+.mrx-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:11px}
+.mrx-bar{display:flex;align-items:center;gap:4px;overflow-x:auto;padding-bottom:3px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mrx-bar::-webkit-scrollbar{display:none}
+.mrx-sep{flex:none;width:1px;height:14px;background:#263549;margin:0 2px}
+.mrx-tf,.mrx-rng,.mrx-opt,.mrx-zbtn{flex:none;border:1px solid #334155;background:#162235;color:#CBD5E1;border-radius:4px;padding:3px 7px;font:600 10px -apple-system,sans-serif;cursor:pointer;white-space:nowrap}
 .mrx-tf.on{background:#C8A24B;color:#0B1F3A;border-color:#C8A24B}
+.mrx-rng.on{background:#2563EB;color:#fff;border-color:#3B82F6}
+.mrx-opt.on{background:#123832;color:#86EFAC;border-color:#22C55E}
+.mrx-zbtn.act{background:#1D528A;color:#E0F2FE;border-color:#38BDF8}
+.mrx-zbtn.exp{background:#0F2A44;color:#FDE68A;border-color:#C8A24B}
 .mrx-ban{background:#162235;border-left:3px solid #22C55E;padding:4px 6px;border-radius:3px;font-size:10.5px;color:#D1FAE5;margin-bottom:5px}
 .mrx-ban.warn{border-left-color:#F59E0B;color:#FEF3C7;background:#261E14}
-.mrx-cv{width:100%;height:290px;display:block}
+.mrx-cv{width:100%;height:310px;display:block;touch-action:pan-y;user-select:none}
+.mrx-cv.lupa-on{touch-action:none}
+.mrx-read{background:#08101C;border:1px solid #1E293B;border-radius:4px;padding:4px 6px;margin-top:4px;font-size:9.8px;color:#CBD5E1;line-height:1.35;font-variant-numeric:tabular-nums;min-height:20px}
+.mrx-modal{position:fixed;inset:0;z-index:9999;background:#080E18;color:#E2E8F0;display:flex;flex-direction:column;padding:8px 10px;box-sizing:border-box}
+.mrx-modal[hidden]{display:none!important}
+.mrx-modal-cv{flex:1;min-height:200px;width:100%;display:block;touch-action:none;user-select:none}
 .sent-item{border-bottom:1px dashed #E2E8F0;padding:4px 0;font-size:10.5px}
 .sent-item:last-child{border-bottom:0}
 .sent-item a{color:var(--azul);text-decoration:none;font-weight:600}
@@ -189,6 +201,7 @@ table.mst-tb th{background:#EEF3FA;color:var(--navy)}
   <div class="card">Carregando cofre cifrado…</div>
 </div>
 
+<div id="mrx-modal" class="mrx-modal" hidden></div>
 <script src="./carbon_engine.js"></script>
 <script src="./carbon_technical.js"></script>
 <script>
@@ -217,7 +230,43 @@ const fmtData = iso => {
 const parseNum = s => { const v = parseFloat(String(s ?? '').replace(/[,%+]/g, '')); return Number.isFinite(v) ? v : null; };
 
 let ENC = null, AES_KEY = null, RAW_FEED = null, LIVE = null;
-let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilter = 'oport', mrxTf = '1D';
+let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilter = 'oport';
+let mrxTf = '1D', mrxRng = '6M', mrxModalTk = null;
+let mrxOpt = { mm: true, avwapTopo: true, avwapBal: false, trava: true, cone: true, fitCone: false, lupa: false };
+const mrxView = {}, mrxPin = {}, mrxOvCache = new Map();
+const OHLCV_5Y_BY_TK = {}, OHLCV_SHARDS_DONE = new Set(), OHLCV_SHARDS_PEND = {};
+let OHLCV_5Y_SOX = null;
+const MRX_PRESETS = {
+  '1D': { '1M': 22, '3M': 63, '6M': 126, '1A': 252, '3A': 756, '5A': 1260 },
+  '1W': { '1M': 8,  '3M': 14, '6M': 26,  '1A': 52,  '3A': 156, '5A': 260 },
+  '1M': { '1M': 8,  '3M': 12, '6M': 18,  '1A': 24,  '3A': 36,  '5A': 60 },
+};
+function mrxPresetBars(rng, tf) { return (MRX_PRESETS[tf] && MRX_PRESETS[tf][rng]) || 126; }
+function getMrxView(tk) { if (!mrxView[tk]) mrxView[tk] = { win: null, offset: 0 }; return mrxView[tk]; }
+function ohlcvShardIdx(tk) {
+  const c = String(tk || '').replace(/^[\^.]+/, '').slice(0, 1).toUpperCase();
+  const B = ['AB', 'CD', 'EFG', 'HIJKL', 'MN', 'OPQR', 'ST', 'UVWXYZ'];
+  for (let i = 0; i < B.length; i++) if (B[i].includes(c)) return i;
+  return 7;
+}
+function unpackDeltaBars(packed, dates) {
+  if (!Array.isArray(packed) || packed.length !== 6 || !Array.isArray(dates)) return [];
+  const [di, od, cd, hd, ld, vd] = packed;
+  const n = di.length, out = new Array(n);
+  let idx = 0, prevC = 0, prevV = 0;
+  for (let k = 0; k < n; k++) {
+    idx += di[k];
+    const oC = prevC + od[k];
+    const cC = oC + cd[k];
+    const hC = Math.max(oC, cC) + hd[k];
+    const lC = Math.min(oC, cC) - ld[k];
+    const vq = prevV + vd[k];
+    const volK = Math.max(0, Math.expm1(vq / 100));
+    out[k] = [dates[idx], oC / 100, hC / 100, lC / 100, cC / 100, Math.round(volK)];
+    prevC = cC; prevV = vq;
+  }
+  return out;
+}
 let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
 let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadZone = 'all', mobQuadSelTk = null, mobQuadPts = [];
 let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
@@ -315,10 +364,52 @@ async function deriveKeyFromPass(pass, salB64, iter) {
   );
 }
 
-async function tryDecryptWithKey(key) {
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(ENC.iv) }, key, un64(ENC.dados));
-  const txt = ENC.gz ? await gunzipBytes(new Uint8Array(pt)) : new TextDecoder().decode(pt);
+async function tryDecryptEnvelope(encObj, key) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(encObj.iv) }, key, un64(encObj.dados));
+  const txt = encObj.gz ? await gunzipBytes(new Uint8Array(pt)) : new TextDecoder().decode(pt);
   return JSON.parse(txt);
+}
+
+async function tryDecryptWithKey(key) {
+  return tryDecryptEnvelope(ENC, key);
+}
+
+function redrawMobRaioXForTk(tk) {
+  document.querySelectorAll('[data-mrx-key]').forEach(cv => {
+    const k = cv.dataset.mrxKey || '';
+    if (k.split(':')[1] === tk) mountMobRaioX(cv, cv.dataset.mrxModal === '1');
+  });
+}
+
+function ensureMobile5yTicker(tk) {
+  if (!tk || OHLCV_5Y_BY_TK[tk] || !AES_KEY) return;
+  const sIdx = ohlcvShardIdx(tk);
+  if (OHLCV_SHARDS_DONE.has(sIdx)) return;
+  if (OHLCV_SHARDS_PEND[sIdx]) return;
+  OHLCV_SHARDS_PEND[sIdx] = (async () => {
+    try {
+      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const env = await r.json();
+      const dec = await tryDecryptEnvelope(env, AES_KEY);
+      const dates = dec.dates || [];
+      if (!OHLCV_5Y_SOX && dec.sox) OHLCV_5Y_SOX = unpackDeltaBars(dec.sox, dates);
+      const byTk = dec.byTk || {};
+      for (const t of Object.keys(byTk)) {
+        const entry = byTk[t] || {};
+        const bars = unpackDeltaBars(entry.b, dates);
+        const vhS = Array.isArray(entry.v) ? entry.v.map(p => [dates[p[0]], p[1]]).filter(p => p[0]) : [];
+        OHLCV_5Y_BY_TK[t] = { d: bars, v: vhS };
+      }
+      OHLCV_SHARDS_DONE.add(sIdx);
+      Object.keys(byTk).forEach(t => redrawMobRaioXForTk(t));
+      if (mrxModalTk && byTk[mrxModalTk]) syncMobRxModal();
+    } catch (_) {
+      // Offline ou indisponível: mantém fallback compactado do feed principal
+    } finally {
+      delete OHLCV_SHARDS_PEND[sIdx];
+    }
+  })();
 }
 
 function daysBetweenISO(iso) {
@@ -905,169 +996,432 @@ function histMobBox(bh) {
   return `<div class="hist-box${cls}"><b>${esc((bh.rotulo || 'Base curta') + mot)}:</b> ${esc(bh.impacto || '')}</div>`;
 }
 
-function mountMobRaioX(cv) {
-  const key = cv.dataset.mrxKey;
-  const tk = key.split(':')[1];
+function mrxBarsAndVh(tk, tf) {
   const tcAll = RAW_FEED.techCompact || {};
-  const tc = (tcAll.byTk || {})[tk] || (((RAW_FEED.etfCompact || {}).byTk) || {})[tk];
-  if (!tc || !window.CarbonTechnical) return;
-  const posObj = (LIVE.pos || []).find(x => x.tk === tk);
-  const wlObj = (LIVE.wl || []).find(x => x.tk === tk);
-  const etfObj = (LIVE.etfsEntorno || []).find(x => x.tk === tk);
-  const c = (posObj && posObj.carbon) || wlObj || {};
-  const vh = tc.vh || {};
+  const tc = (tcAll.byTk || {})[tk] || (((RAW_FEED.etfCompact || {}).byTk) || {})[tk] || {};
+  const full5 = OHLCV_5Y_BY_TK[tk];
   const cq = (quotesOverride || {})[tk];
   const todayIso = new Date().toISOString().slice(0, 10);
 
-  let bars = mrxTf === '1W' ? (tc.w || []).slice() : (tc.d || []).slice();
-  if (cq && ok(cq.last) && cq.last > 0) {
-    bars = window.CarbonTechnical.applyLiveQuoteToBars(bars, cq, todayIso);
+  let bars1D = (full5 && full5.d && full5.d.length) ? full5.d.slice() : ((tc.d || []).slice());
+  if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical) {
+    bars1D = window.CarbonTechnical.applyLiveQuoteToBars(bars1D, cq, todayIso);
   }
-  const sox = mrxTf === '1W' ? (tcAll.soxW || []) : (tcAll.sox || []);
-  if (!bars.length) return;
-  const ov = window.CarbonTechnical.computeSeriesOverlays(bars, sox, null);
-  const win = bars.length;
+  const has5y = Boolean(full5 && full5.d && full5.d.length);
+  let bars = bars1D;
+  if (tf === '1W') {
+    bars = has5y ? window.CarbonTechnical.aggregateBars(bars1D, '1W') : ((tc.w || []).slice());
+    if (!has5y && cq && ok(cq.last) && cq.last > 0) bars = window.CarbonTechnical.applyLiveQuoteToBars(bars, cq, todayIso);
+  } else if (tf === '1M') {
+    const srcM = has5y ? bars1D : ((tc.w || []).length ? tc.w : bars1D);
+    bars = window.CarbonTechnical.aggregateBars(srcM, '1M');
+  }
+  let sox = (OHLCV_5Y_SOX && OHLCV_5Y_SOX.length && has5y)
+    ? window.CarbonTechnical.aggregateBars(OHLCV_5Y_SOX, tf)
+    : (tf === '1W' ? (tcAll.soxW || []) : (tcAll.sox || []));
+  const vhBase = tc.vh || {};
+  const vhSerie = (full5 && full5.v && full5.v.length) ? full5.v : (vhBase.serie || []);
+  return { tc, bars, sox, vh: { ...vhBase, serie: vhSerie }, has5y };
+}
 
-  const vhMap = new Map((vh.serie || []).map(p => [p[0], p[1]]));
-  const vhKeys = (vh.serie || []).map(p => p[0]);
+function mrxControlsHTML(tk, isEtfCard, isModal) {
+  const v = getMrxView(tk);
+  const zoomed = v.win != null || (v.offset || 0) > 0;
+  const rngs = ['1M', '3M', '6M', '1A', '3A', '5A'].map(rg =>
+    `<button class="mrx-rng${mrxRng===rg && v.win==null?' on':''}" data-mrx-rng="${rg}" data-mrx-for="${esc(tk)}">${rg}</button>`
+  ).join('');
+  return `<div class="mrx-bar">
+    ${rngs}<span class="mrx-sep"></span>
+    <button class="mrx-tf${mrxTf==='1D'?' on':''}" data-mrx-tf="1D">Diário</button>
+    <button class="mrx-tf${mrxTf==='1W'?' on':''}" data-mrx-tf="1W">Semanal</button>
+    <button class="mrx-tf${mrxTf==='1M'?' on':''}" data-mrx-tf="1M">Mensal</button>
+  </div>
+  <div class="mrx-bar">
+    <button class="mrx-zbtn" data-mrx-zoom="out" data-mrx-for="${esc(tk)}">−</button>
+    <button class="mrx-zbtn" data-mrx-zoom="in" data-mrx-for="${esc(tk)}">+</button>
+    <button class="mrx-zbtn${zoomed?' act':''}" data-mrx-zoom="reset" data-mrx-for="${esc(tk)}">↺</button>
+    <button class="mrx-opt${mrxOpt.lupa?' on':''}" data-mrx-opt="lupa">🎯 Lupa</button>
+    <span class="mrx-sep"></span>
+    <button class="mrx-opt${mrxOpt.mm?' on':''}" data-mrx-opt="mm">MM50/200</button>
+    <button class="mrx-opt${mrxOpt.avwapTopo?' on':''}" data-mrx-opt="avwapTopo">aVWAP Topo</button>
+    <button class="mrx-opt${mrxOpt.trava?' on':''}" data-mrx-opt="trava">Trava ATR</button>
+    ${!isEtfCard ? `
+      <button class="mrx-opt${mrxOpt.avwapBal?' on':''}" data-mrx-opt="avwapBal">aVWAP Bal.</button>
+      <button class="mrx-opt${mrxOpt.cone?' on':''}" data-mrx-opt="cone">Cone</button>
+      ${mrxOpt.cone ? `<button class="mrx-opt${mrxOpt.fitCone?' on':''}" data-mrx-opt="fitCone">Enquadrar Cone</button>` : ''}
+    ` : ''}
+    ${isModal ? '' : `<button class="mrx-zbtn exp" data-mrx-expand="${esc(tk)}">⛶ Expandir</button>`}
+  </div>`;
+}
+
+function applyMrxRange(rng, tk) {
+  mrxRng = rng;
+  if (rng === '1M' && mrxTf !== '1D') mrxTf = '1D';
+  else if (rng === '3M' && mrxTf === '1M') mrxTf = '1D';
+  else if (rng === '5A' && mrxTf === '1D') mrxTf = '1W';
+  if (tk) mrxView[tk] = { win: null, offset: 0 };
+  else Object.keys(mrxView).forEach(k => { mrxView[k] = { win: null, offset: 0 }; });
+  if (tk) delete mrxPin[tk];
+}
+
+function zoomMrx(tk, action, anchorRatio) {
+  const { bars } = mrxBarsAndVh(tk, mrxTf);
+  const total = bars.length;
+  if (total < 10) return;
+  const v = getMrxView(tk);
+  if (action === 'reset') { mrxView[tk] = { win: null, offset: 0 }; delete mrxPin[tk]; return; }
+  const curWin = Math.max(10, Math.min(total, v.win || mrxPresetBars(mrxRng, mrxTf)));
+  const curEnd = Math.max(Math.min(10, total), total - Math.max(0, v.offset || 0));
+  const curStart = Math.max(0, curEnd - curWin);
+  const ratio = ok(anchorRatio) ? Math.max(0, Math.min(1, anchorRatio)) : 0.8;
+  const anchorIdx = curStart + curWin * ratio;
+  const newWin = Math.max(10, Math.min(total, Math.round(curWin * (action === 'in' ? 0.72 : 1.38))));
+  let newEnd = Math.round(anchorIdx + newWin * (1 - ratio));
+  newEnd = Math.max(newWin, Math.min(total, newEnd));
+  v.win = newWin;
+  v.offset = Math.max(0, total - newEnd);
+}
+
+function syncMobRxModal() {
+  const mod = document.getElementById('mrx-modal');
+  if (!mod) return;
+  if (!mrxModalTk) { mod.hidden = true; mod.innerHTML = ''; return; }
+  const tk = mrxModalTk;
+  const etfObj = (LIVE.etfsEntorno || []).find(e => e.tk === tk);
+  const posObj = (LIVE.pos || []).find(x => x.tk === tk);
+  const wlObj = (LIVE.wl || []).find(x => x.tk === tk);
+  const isEtfCard = Boolean(etfObj && !posObj && !wlObj);
+  const ttl = isEtfCard ? etfObj.rotulo : tk;
+  mod.hidden = false;
+  mod.innerHTML = `<div class="mrx-top" style="margin-bottom:4px">
+    <b>Raio-X 3 Andares · ${esc(ttl)}</b>
+    <button class="mrx-zbtn exp" data-mrx-close="1">✕ Fechar</button>
+  </div>
+  ${mrxControlsHTML(tk, isEtfCard, true)}
+  <canvas class="mrx-modal-cv${mrxOpt.lupa?' lupa-on':''}" data-mrx-key="M:${esc(tk)}" data-mrx-modal="1"></canvas>
+  <div class="mrx-read" data-mrx-readout="M:${esc(tk)}">—</div>`;
+  const mcv = mod.querySelector('canvas[data-mrx-key]');
+  if (mcv) mountMobRaioX(mcv, true);
+}
+
+function mountMobRaioX(cv, isModalFlag) {
+  const key = cv.dataset.mrxKey;
+  const isModal = Boolean(isModalFlag || cv.dataset.mrxModal === '1');
+  const tk = key.split(':')[1];
+  ensureMobile5yTicker(tk);
+  const { tc, bars: barsAll, sox, vh, has5y } = mrxBarsAndVh(tk, mrxTf);
+  if (!barsAll.length || !window.CarbonTechnical) return;
+
+  const posObj = (LIVE.pos || []).find(x => x.tk === tk);
+  const wlObj = (LIVE.wl || []).find(x => x.tk === tk);
+  const etfObj = (LIVE.etfsEntorno || []).find(x => x.tk === tk);
+  const isEtfCard = Boolean(etfObj && !posObj && !wlObj);
+  const c = (posObj && posObj.carbon) || wlObj || {};
+  const rPre = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || (etfObj && etfObj.tecnico) || {};
+
+  const lastAll = barsAll[barsAll.length - 1] || [];
+  const ovKey = `${tk}|${mrxTf}|${barsAll.length}|${lastAll[0]||''}|${lastAll[4]||''}|${tc.resIso||''}|${has5y?1:0}`;
+  let ovFull = mrxOvCache.get(ovKey);
+  if (!ovFull) {
+    ovFull = window.CarbonTechnical.computeSeriesOverlays(barsAll, sox, tc.resIso || null);
+    if (mrxOvCache.size > 30) mrxOvCache.delete(mrxOvCache.keys().next().value);
+    mrxOvCache.set(ovKey, ovFull);
+  }
+
+  const v = getMrxView(tk);
+  const minBars = Math.min(10, barsAll.length);
+  const rawWin = v.win != null ? v.win : mrxPresetBars(mrxRng, mrxTf);
+  const win = Math.max(minBars, Math.min(barsAll.length, rawWin));
+  const maxOff = Math.max(0, barsAll.length - win);
+  const offset = Math.max(0, Math.min(maxOff, v.offset || 0));
+  v.offset = offset;
+  const end = barsAll.length - offset;
+  const start = Math.max(0, end - win);
+  const bars = barsAll.slice(start, end);
+  const sl = arr => (arr ? arr.slice(start, end) : new Array(bars.length).fill(null));
+  const sma50 = sl(ovFull.sma50), sma200 = sl(ovFull.sma200);
+  const avTopo = sl(ovFull.avwapHigh), avBal = sl(ovFull.avwapEarn);
+  const chand = sl(ovFull.chandelier), osc = sl(ovFull.osc), rs = sl(ovFull.rsSeries);
+
+  const vhSer = vh.serie || [];
+  const vhMap = new Map(vhSer.map(p => [p[0], p[1]]));
+  const vhKeys = vhSer.map(p => p[0]);
   const vhAligned = bars.map(b => {
     const dt = b[0];
     if (vhMap.has(dt)) return vhMap.get(dt);
     for (let i = vhKeys.length - 1; i >= 0; i--) if (vhKeys[i] <= dt) return vhMap.get(vhKeys[i]);
-    return vh.serie && vh.serie.length ? vh.serie[0][1] : null;
+    return vhSer.length ? vhSer[0][1] : null;
   });
 
   const dpr = window.devicePixelRatio || 1;
   const rect = cv.getBoundingClientRect();
-  const W = Math.max(280, rect.width), H = Math.max(260, rect.height);
+  const W = Math.max(260, rect.width), H = Math.max(200, rect.height);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const ctx = cv.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.fillStyle = '#0D1522'; ctx.fillRect(0, 0, W, H);
 
-  const padL = 6, padR = 42, profW = Math.round((W - padL - padR) * 0.13);
+  const padL = 6, padR = 44, profW = Math.round((W - padL - padR) * 0.13);
   const plotW = W - padL - padR - profW;
-  const f1Top = 10, f1H = 142;
-  const f2Top = f1Top + f1H + 10, f2H = 48;
-  const f3Top = f2Top + f2H + 10, f3H = H - f3Top - 16;
+  const innerH = H - 42;
+  const f1Top = 10, f1H = Math.round(innerH * 0.60);
+  const f2Top = f1Top + f1H + 10, f2H = Math.round(innerH * 0.19);
+  const f3Top = f2Top + f2H + 10, f3H = Math.max(30, H - f3Top - 16);
 
-  let pMin = Infinity, pMax = -Infinity;
-  for (let i = 0; i < win; i++) {
-    pMin = Math.min(pMin, bars[i][3]); pMax = Math.max(pMax, bars[i][2]);
-    if (ok(ov.avwapHigh[i])) { pMin = Math.min(pMin, ov.avwapHigh[i]); pMax = Math.max(pMax, ov.avwapHigh[i]); }
+  // Escala vertical inteligente (sem achatar candles pelo Cone)
+  let cMin = Infinity, cMax = -Infinity;
+  for (let i = 0; i < bars.length; i++) {
+    cMin = Math.min(cMin, bars[i][3]); cMax = Math.max(cMax, bars[i][2]);
   }
-  if (ok(c.p15) && ok(c.p85)) { pMin = Math.min(pMin, c.p15 * 0.96); pMax = Math.max(pMax, Math.min(pMax * 1.4, c.p85 * 1.03)); }
+  const cSpan = Math.max(0.01, cMax - cMin);
+  const gLo = cMin - Math.max(cSpan * 0.35, cMin * 0.12);
+  const gHi = cMax + Math.max(cSpan * 0.35, cMax * 0.12);
+  let pMin = cMin, pMax = cMax;
+  const grow = val => { if (ok(val) && val >= gLo && val <= gHi) { if (val < pMin) pMin = val; if (val > pMax) pMax = val; } };
+  for (let i = 0; i < bars.length; i++) {
+    if (mrxOpt.mm) { grow(sma200[i]); grow(sma50[i]); }
+    if (mrxOpt.avwapTopo) grow(avTopo[i]);
+    if (mrxOpt.avwapBal && !isEtfCard) grow(avBal[i]);
+    if (mrxOpt.trava && rPre.travaArmada) grow(chand[i]);
+  }
+  const showCone = mrxOpt.cone && !isEtfCard && ok(c.p15) && ok(c.p85);
+  if (showCone && mrxOpt.fitCone) {
+    pMin = Math.min(pMin, c.p15 * 0.96);
+    pMax = Math.max(pMax, Math.min(cMax * 1.65, c.p85 * 1.03));
+  }
   const pSpan = Math.max(0.01, pMax - pMin);
   pMin -= pSpan * 0.05; pMax += pSpan * 0.05;
-  const xAt = i => padL + ((i + 0.5) / win) * plotW;
-  const y1At = v => f1Top + f1H - ((v - pMin) / (pMax - pMin)) * f1H;
+  const xAt = i => padL + ((i + 0.5) / bars.length) * plotW;
+  const y1At = val => f1Top + f1H - ((val - pMin) / (pMax - pMin)) * f1H;
 
-  if (ok(c.p15) && ok(c.p85)) {
+  ctx.save(); ctx.beginPath(); ctx.rect(padL, f1Top, plotW + profW, f1H); ctx.clip();
+  if (showCone) {
     const y85 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p85)));
     const y15 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p15)));
     if (y15 > y85) { ctx.fillStyle = 'rgba(56,189,248,0.08)'; ctx.fillRect(padL, y85, plotW, y15 - y85); }
     if (ok(c.valorJusto) && c.valorJusto >= pMin && c.valorJusto <= pMax) {
       const yvj = y1At(c.valorJusto);
-      ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = 'rgba(200,162,75,0.75)';
+      ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = 'rgba(200,162,75,0.78)';
       ctx.beginPath(); ctx.moveTo(padL, yvj); ctx.lineTo(padL + plotW, yvj); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#C8A24B'; ctx.font = '600 8.5px sans-serif'; ctx.fillText('VJ ' + Math.round(c.valorJusto), padL + 3, Math.max(f1Top + 9, yvj - 2));
     }
   }
 
-  ctx.strokeStyle = '#1E293B'; ctx.fillStyle = '#64748B'; ctx.font = '9px sans-serif';
+  ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1;
   for (let k = 0; k <= 3; k++) {
-    const val = pMin + ((pMax - pMin) * k) / 3, y = y1At(val);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillText(val >= 100 ? Math.round(val) : val.toFixed(1), W - padR + 3, y + 3);
+    const y = y1At(pMin + ((pMax - pMin) * k) / 3);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW + profW, y); ctx.stroke();
   }
 
-  for (const b of (ov.volProf && ov.volProf.bins) || []) {
-    if (b.mid < pMin || b.mid > pMax) continue;
+  // Volume Profile dinâmico sobre a janela visível
+  const vpDyn = window.CarbonTechnical.computeVolumeProfile(bars, 24);
+  for (const b of (vpDyn && vpDyn.bins) || []) {
+    if (b.hi < pMin || b.lo > pMax) continue;
     const yT = y1At(b.hi), yB = y1At(b.lo);
     const bw = Math.max(2, b.rel * profW);
     ctx.fillStyle = b.rel > 0.8 ? 'rgba(200,162,75,0.45)' : 'rgba(100,116,139,0.3)';
     ctx.fillRect(padL + plotW + profW - bw, yT, bw, Math.max(2, yB - yT - 1));
   }
 
-  const cw = Math.max(2, Math.min(7, (plotW / win) * 0.65));
-  for (let i = 0; i < win; i++) {
+  const cw = Math.max(1.2, Math.min(9, (plotW / bars.length) * 0.66));
+  for (let i = 0; i < bars.length; i++) {
     const [, o, h, l, cl] = bars[i], x = xAt(i), up = cl >= o;
     ctx.strokeStyle = up ? '#22C55E' : '#EF4444'; ctx.fillStyle = up ? '#22C55E' : '#EF4444';
+    ctx.lineWidth = bars.length > 220 ? 0.8 : 1;
     ctx.beginPath(); ctx.moveTo(x, y1At(h)); ctx.lineTo(x, y1At(l)); ctx.stroke();
     const yO = y1At(o), yC = y1At(cl);
-    ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
+    ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.2, Math.abs(yC - yO)));
   }
 
   const drawL = (arr, col, w, dash) => {
     ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash);
     ctx.beginPath(); let st = false;
-    for (let i = 0; i < win; i++) {
-      if (!ok(arr[i]) || arr[i] < pMin || arr[i] > pMax) { st = false; continue; }
+    for (let i = 0; i < bars.length; i++) {
+      if (!ok(arr[i]) || arr[i] < pMin - pSpan * 0.5 || arr[i] > pMax + pSpan * 0.5) { st = false; continue; }
       const x = xAt(i), y = y1At(arr[i]);
       if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
     }
     ctx.stroke(); ctx.restore();
   };
-  drawL(ov.avwapHigh, '#60A5FA', 1.4);
-  drawL(ov.sma50, '#38BDF8', 1.1, [3,3]);
-
-  // Linha horizontal de MM200 pré-calculada caso esteja no range visível
-  const rPre = (posObj && posObj.tecnico) || (wlObj && wlObj.tecnico) || (etfObj && etfObj.tecnico) || {};
-  if (rPre.travaArmada) drawL(ov.chandelier, '#FB923C', 1.1, [2, 3]);
-  if (ok(rPre.sma200) && rPre.sma200 >= pMin && rPre.sma200 <= pMax) {
-    const ym2 = y1At(rPre.sma200);
-    ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(padL, ym2); ctx.lineTo(padL + plotW, ym2); ctx.stroke();
-    ctx.fillStyle = '#FACC15'; ctx.fillText('200d', padL + 3, ym2 - 2);
+  if (mrxOpt.mm) {
+    const hasSma200Curve = sma200.some(ok);
+    if (hasSma200Curve) drawL(sma200, '#FACC15', 1.6);
+    else if (ok(rPre.sma200) && rPre.sma200 >= pMin && rPre.sma200 <= pMax) {
+      const ym2 = y1At(rPre.sma200);
+      ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(padL, ym2); ctx.lineTo(padL + plotW, ym2); ctx.stroke();
+      ctx.fillStyle = '#FACC15'; ctx.font = '9px sans-serif'; ctx.fillText('200d', padL + 3, ym2 - 2);
+    }
+    drawL(sma50, '#38BDF8', 1.2, [3, 3]);
   }
-  if (rPre.confluencia && rPre.confluencia.precoMedio >= pMin && rPre.confluencia.precoMedio <= pMax) {
-    const cx = xAt(win - 1), cy = y1At(rPre.confluencia.precoMedio);
+  if (mrxOpt.avwapTopo) drawL(avTopo, '#60A5FA', 1.45);
+  if (mrxOpt.avwapBal && !isEtfCard) drawL(avBal, '#C084FC', 1.25);
+  if (mrxOpt.trava) {
+    drawL(chand, rPre.travaArmada ? '#FB923C' : 'rgba(251,146,60,0.45)', rPre.travaArmada ? 1.2 : 0.9, [2, 3]);
+  }
+  if (offset === 0 && rPre.confluencia && rPre.confluencia.precoMedio >= pMin && rPre.confluencia.precoMedio <= pMax) {
+    const cx = xAt(bars.length - 1), cy = y1At(rPre.confluencia.precoMedio);
     ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(34,197,94,0.28)'; ctx.fill();
     ctx.lineWidth = 1.6; ctx.strokeStyle = '#4ADE80'; ctx.stroke();
   }
-
-  // Floor 2
-  const f2Mid = f2Top + f2H * 0.55;
-  ctx.fillStyle = '#94A3B8'; ctx.fillText('Impulso / RS SOX', padL + 2, f2Top + 8);
-  for (let i = 0; i < win; i++) {
-    const v = ov.osc[i]; if (!ok(v)) continue;
-    const bh = (Math.abs(v) / 100) * (f2H * 0.40);
-    ctx.fillStyle = v >= 0 ? 'rgba(56,189,248,0.85)' : 'rgba(248,113,113,0.85)';
-    ctx.fillRect(xAt(i) - cw / 2, v >= 0 ? f2Mid - bh : f2Mid, cw, Math.max(1, bh));
+  if (showCone && !mrxOpt.fitCone) {
+    ctx.font = '600 8.5px sans-serif';
+    if (c.p85 > pMax) {
+      const tT = `▲ P85 ${fU(c.p85, 0)}${ok(c.valorJusto) && c.valorJusto > pMax ? ' · VJ ' + fU(c.valorJusto, 0) : ''}`;
+      const tw = ctx.measureText(tT).width + 8;
+      ctx.fillStyle = 'rgba(14,34,58,0.92)'; ctx.fillRect(padL + 3, f1Top + 2, tw, 13);
+      ctx.fillStyle = '#7DD3FC'; ctx.fillText(tT, padL + 7, f1Top + 11.5);
+    }
+    if (c.p15 < pMin) {
+      const tB = `▼ P15 ${fU(c.p15, 0)}${ok(c.valorJusto) && c.valorJusto < pMin ? ' · VJ ' + fU(c.valorJusto, 0) : ''}`;
+      const tw = ctx.measureText(tB).width + 8;
+      ctx.fillStyle = 'rgba(14,34,58,0.92)'; ctx.fillRect(padL + 3, f1Top + f1H - 15, tw, 13);
+      ctx.fillStyle = '#7DD3FC'; ctx.fillText(tB, padL + 7, f1Top + f1H - 5.5);
+    }
   }
-  const rsV = (ov.rsSeries || []).filter(ok);
+  ctx.restore();
+
+  ctx.fillStyle = '#64748B'; ctx.font = '9px sans-serif';
+  for (let k = 0; k <= 3; k++) {
+    const val = pMin + ((pMax - pMin) * k) / 3;
+    ctx.fillText(val >= 100 ? Math.round(val) : val.toFixed(1), W - padR + 3, y1At(val) + 3);
+  }
+
+  // Floor 2: Impulso / RS SOX
+  const f2Mid = f2Top + f2H * 0.56;
+  ctx.fillStyle = '#94A3B8'; ctx.font = '9px sans-serif'; ctx.fillText('Impulso / RS SOX', padL + 2, f2Top + 8);
+  for (let i = 0; i < bars.length; i++) {
+    const val = osc[i]; if (!ok(val)) continue;
+    const bh = (Math.abs(val) / 100) * (f2H * 0.40);
+    ctx.fillStyle = val >= 0 ? 'rgba(56,189,248,0.85)' : 'rgba(248,113,113,0.85)';
+    ctx.fillRect(xAt(i) - cw / 2, val >= 0 ? f2Mid - bh : f2Mid, Math.max(1, cw), Math.max(1, bh));
+  }
+  const rsV = rs.filter(ok);
   if (rsV.length >= 2) {
     const rm = Math.max(10, ...rsV.map(Math.abs));
     ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.1; ctx.beginPath(); let stR = false;
-    for (let i = 0; i < win; i++) {
-      if (!ok(ov.rsSeries[i])) { stR = false; continue; }
-      const x = xAt(i), y = f2Mid - (ov.rsSeries[i] / rm) * (f2H * 0.38);
+    for (let i = 0; i < bars.length; i++) {
+      if (!ok(rs[i])) { stR = false; continue; }
+      const x = xAt(i), y = f2Mid - (rs[i] / rm) * (f2H * 0.38);
       if (!stR) { ctx.moveTo(x, y); stR = true; } else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
 
-  // Floor 3
-  ctx.fillStyle = '#94A3B8'; ctx.fillText(vh.metrica || 'Valuation Hist.', padL + 2, f3Top + 8);
+  // Floor 3: Valuation histórico 5a
+  ctx.fillStyle = '#94A3B8'; ctx.font = '9px sans-serif'; ctx.fillText(vh.metrica || 'Valuation Hist.', padL + 2, f3Top + 8);
   const vhV = vhAligned.filter(ok);
   if (vhV.length >= 2) {
     const mn = Math.min(...vhV) * 0.9, mx = Math.max(...vhV) * 1.1, sp = Math.max(0.1, mx - mn);
-    const y3 = v => f3Top + 11 + (f3H - 14) - ((v - mn) / sp) * (f3H - 14);
+    const y3 = val => f3Top + 11 + (f3H - 14) - ((val - mn) / sp) * (f3H - 14);
     if (ok(vh.mediana5a) && vh.mediana5a >= mn && vh.mediana5a <= mx) {
       const ym = y3(vh.mediana5a);
       ctx.save(); ctx.setLineDash([2,2]); ctx.strokeStyle = '#64748B';
       ctx.beginPath(); ctx.moveTo(padL, ym); ctx.lineTo(padL + plotW, ym); ctx.stroke(); ctx.restore();
     }
     ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 1.4; ctx.beginPath(); let stV = false;
-    for (let i = 0; i < win; i++) {
+    for (let i = 0; i < bars.length; i++) {
       if (!ok(vhAligned[i])) { stV = false; continue; }
       const x = xAt(i), y = y3(vhAligned[i]);
       if (!stV) { ctx.moveTo(x, y); stV = true; } else ctx.lineTo(x, y);
     }
     ctx.stroke();
-    const lastV = vhAligned[win - 1];
+    const lastV = vhAligned[bars.length - 1];
     if (ok(lastV)) { ctx.fillStyle = '#FDE68A'; ctx.fillText(lastV.toFixed(1) + '×', W - padR + 3, y3(lastV) + 3); }
   }
+
+  // Datas no eixo X
+  ctx.fillStyle = '#64748B'; ctx.font = '8.5px sans-serif';
+  [0, Math.floor(bars.length / 2), bars.length - 1].forEach(idx => {
+    if (bars[idx]) ctx.fillText(fmtData(bars[idx][0]), Math.max(padL, Math.min(padL + plotW - 44, xAt(idx) - 18)), H - 4);
+  });
+
+  // Barra de leitura + mira vertical (Lupa / toque)
+  const readIdx = ok(mrxPin[tk]) ? Math.max(0, Math.min(bars.length - 1, mrxPin[tk])) : bars.length - 1;
+  if (ok(mrxPin[tk])) {
+    const px = xAt(readIdx);
+    ctx.save(); ctx.setLineDash([2, 2]); ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, f1Top); ctx.lineTo(px, f3Top + f3H); ctx.stroke(); ctx.restore();
+  }
+  const rdEl = document.querySelector(`[data-mrx-readout="${CSS.escape(key)}"]`);
+  if (rdEl && bars[readIdx]) {
+    const b = bars[readIdx], mv = vhAligned[readIdx];
+    const rngNote = `${bars.length} barras${has5y?' · 5a':''}${!has5y && OHLCV_SHARDS_PEND[ohlcvShardIdx(tk)]?' · carregando 5a…':''}`;
+    rdEl.innerHTML = `<b style="color:#FDE68A">${fmtData(b[0])}</b> · Fec <b>${fU(b[4],2)}</b> (${fU(b[3],1)}–${fU(b[2],1)})` +
+      `${ok(sma50[readIdx])?` · MM50 ${fU(sma50[readIdx],1)}`:''}${ok(sma200[readIdx])?` · MM200 ${fU(sma200[readIdx],1)}`:''}` +
+      `${ok(avTopo[readIdx])?` · aVWAP ${fU(avTopo[readIdx],1)}`:''}${mrxOpt.trava && ok(chand[readIdx])?` · Trava ${fU(chand[readIdx],1)}`:''}` +
+      `${ok(osc[readIdx])?` · Imp ${osc[readIdx]>0?'+':''}${Math.round(osc[readIdx])}`:''}${ok(mv)?` · ${vh.metrica||''} ${mv.toFixed(1)}×`:''}` +
+      ` <span style="color:#64748B">[${rngNote}]</span>`;
+  }
+
+  // Gestos Touch: Pinça (2 dedos), Pan horizontal ou Lupa (1 dedo), Tap (mira)
+  let tState = null;
+  cv.ontouchstart = ev => {
+    if (ev.touches.length === 2) {
+      ev.preventDefault();
+      const [a, b] = ev.touches;
+      const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+      tState = { mode: 'pinch', dist0: Math.max(10, dist), win0: win, off0: offset, midX0: (a.clientX + b.clientX) / 2 };
+    } else if (ev.touches.length === 1) {
+      const t0 = ev.touches[0];
+      tState = { mode: mrxOpt.lupa ? 'lupa' : 'pending', x0: t0.clientX, y0: t0.clientY, off0: offset, moved: false };
+      if (mrxOpt.lupa) {
+        const rcv = cv.getBoundingClientRect();
+        mrxPin[tk] = Math.max(0, Math.min(bars.length - 1, Math.floor(((t0.clientX - rcv.left - padL) / plotW) * bars.length)));
+        redrawMobRaioXForTk(tk);
+      }
+    }
+  };
+  cv.ontouchmove = ev => {
+    if (!tState) return;
+    if (ev.touches.length === 2 && tState.mode === 'pinch') {
+      ev.preventDefault();
+      const [a, b] = ev.touches;
+      const dist = Math.max(10, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY));
+      const nextWin = Math.max(minBars, Math.min(barsAll.length, Math.round(tState.win0 * (tState.dist0 / dist))));
+      const midX = (a.clientX + b.clientX) / 2;
+      const dBars = Math.round(((midX - tState.midX0) / Math.max(80, plotW)) * nextWin);
+      v.win = nextWin;
+      v.offset = Math.max(0, Math.min(barsAll.length - nextWin, tState.off0 + dBars));
+      redrawMobRaioXForTk(tk);
+      return;
+    }
+    if (ev.touches.length === 1) {
+      const t0 = ev.touches[0];
+      const dx = t0.clientX - tState.x0, dy = t0.clientY - tState.y0;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) tState.moved = true;
+      if (tState.mode === 'lupa') {
+        ev.preventDefault();
+        const rcv = cv.getBoundingClientRect();
+        mrxPin[tk] = Math.max(0, Math.min(bars.length - 1, Math.floor(((t0.clientX - rcv.left - padL) / plotW) * bars.length)));
+        redrawMobRaioXForTk(tk);
+        return;
+      }
+      if (tState.mode === 'pending' && Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy)) {
+        tState.mode = 'pan';
+      }
+      if (tState.mode === 'pan') {
+        ev.preventDefault();
+        const dBars = Math.round((dx / Math.max(80, plotW)) * bars.length);
+        const nextOff = Math.max(0, Math.min(maxOff, tState.off0 + dBars));
+        if (nextOff !== v.offset) { v.offset = nextOff; delete mrxPin[tk]; redrawMobRaioXForTk(tk); }
+      }
+    }
+  };
+  cv.ontouchend = ev => {
+    if (tState && !tState.moved && tState.mode !== 'pinch') {
+      const rcv = cv.getBoundingClientRect();
+      mrxPin[tk] = Math.max(0, Math.min(bars.length - 1, Math.floor(((tState.x0 - rcv.left - padL) / plotW) * bars.length)));
+      redrawMobRaioXForTk(tk);
+    }
+    tState = null;
+  };
+  cv.onclick = ev => {
+    const rcv = cv.getBoundingClientRect();
+    mrxPin[tk] = Math.max(0, Math.min(bars.length - 1, Math.floor(((ev.clientX - rcv.left - padL) / plotW) * bars.length)));
+    redrawMobRaioXForTk(tk);
+  };
 }
 
 function detCardHTML(cardKey, tk, posObj, wlObj) {
@@ -1080,13 +1434,12 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
     let eh = '';
     if (ec && (ec.d || []).length) {
       eh += `<div class="mrx-card">
-        <div class="mrx-top">
-          <b>Raio-X 3 Andares · ${esc(etfObj.rotulo)}</b>
-          <div><button class="mrx-tf${mrxTf==='1D'?' on':''}" data-mrx-tf="1D">Diário</button> <button class="mrx-tf${mrxTf==='1W'?' on':''}" data-mrx-tf="1W">Semanal</button></div>
-        </div>
+        <div class="mrx-top"><b>Raio-X 3 Andares · ${esc(etfObj.rotulo)}</b></div>
+        ${mrxControlsHTML(tk, true, false)}
         ${t.confluencia?`<div class="mrx-ban"><b>Confluência:</b> ${esc(t.confluencia.frase)}</div>`:''}
         ${t.travaRompida?`<div class="mrx-ban warn"><b>Perdeu Trava ATR:</b> abaixo de ${fU(t.chandelierStop,1)} e da MM50.</div>`:''}
-        <canvas class="mrx-cv" data-mrx-key="${esc(cardKey)}"></canvas>
+        <canvas class="mrx-cv${mrxOpt.lupa?' lupa-on':''}" data-mrx-key="${esc(cardKey)}" data-mrx-modal="0"></canvas>
+        <div class="mrx-read" data-mrx-readout="${esc(cardKey)}">—</div>
         <div style="font-size:10px;color:#94A3B8;margin-top:4px">${esc(vhE.fraseHistorica||'')}</div>
       </div>`;
     }
@@ -1121,15 +1474,14 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
   const sent = (posObj && posObj.sentinela) || (wlObj && wlObj.sentinela) || {};
   const p = (RAW_FEED.parlaByTicker || {})[tk];
   let h = '';
-  if ((RAW_FEED.techCompact || {}).byTk && ((RAW_FEED.techCompact.byTk[tk] || {}).d || []).length) {
+  if (((RAW_FEED.techCompact || {}).byTk && ((RAW_FEED.techCompact.byTk[tk] || {}).d || []).length) || (OHLCV_5Y_BY_TK[tk] && (OHLCV_5Y_BY_TK[tk].d || []).length)) {
     h += `<div class="mrx-card">
-      <div class="mrx-top">
-        <b>Raio-X 3 Andares · ${esc(tk)}</b>
-        <div><button class="mrx-tf${mrxTf==='1D'?' on':''}" data-mrx-tf="1D">Diário</button> <button class="mrx-tf${mrxTf==='1W'?' on':''}" data-mrx-tf="1W">Semanal</button></div>
-      </div>
+      <div class="mrx-top"><b>Raio-X 3 Andares · ${esc(tk)}</b></div>
+      ${mrxControlsHTML(tk, false, false)}
       ${tec.confluencia?`<div class="mrx-ban"><b>Confluência:</b> ${esc(tec.confluencia.frase)}</div>`:''}
       ${vh.alertaCiclico?`<div class="mrx-ban warn">${esc(vh.alertaCiclico)}</div>`:''}
-      <canvas class="mrx-cv" data-mrx-key="${esc(cardKey)}"></canvas>
+      <canvas class="mrx-cv${mrxOpt.lupa?' lupa-on':''}" data-mrx-key="${esc(cardKey)}" data-mrx-modal="0"></canvas>
+      <div class="mrx-read" data-mrx-readout="${esc(cardKey)}">—</div>
       <div style="font-size:10px;color:#94A3B8;margin-top:4px">${esc(vh.fraseHistorica||'')}</div>
     </div>`;
   }
@@ -1712,6 +2064,14 @@ async function atualizarAoVivo() {
 }
 
 document.getElementById('root').addEventListener('click', async e => {
+  const mrng = e.target.closest('[data-mrx-rng]');
+  if (mrng) { applyMrxRange(mrng.dataset.mrxRng, mrng.dataset.mrxFor || null); return renderApp(); }
+  const mzm = e.target.closest('[data-mrx-zoom]');
+  if (mzm) { zoomMrx(mzm.dataset.mrxFor, mzm.dataset.mrxZoom, 0.8); return renderApp(); }
+  const mopt = e.target.closest('[data-mrx-opt]');
+  if (mopt) { const k = mopt.dataset.mrxOpt; mrxOpt[k] = !mrxOpt[k]; return renderApp(); }
+  const mexp = e.target.closest('[data-mrx-expand]');
+  if (mexp) { mrxModalTk = mexp.dataset.mrxExpand; ensureMobile5yTicker(mrxModalTk); return syncMobRxModal(); }
   const mtf = e.target.closest('[data-mrx-tf]'); if (mtf) { mrxTf = mtf.dataset.mrxTf; return renderApp(); }
   if (e.target.id === 'btn-quad-tog') { mobQuadOpen = !mobQuadOpen; return renderApp(); }
   const mqz = e.target.closest('[data-mqz]');
@@ -1749,6 +2109,21 @@ document.getElementById('root').addEventListener('click', async e => {
   const op = t.closest('[data-open]'); if (op && !t.closest('.det')) { const k = op.dataset.open; if (abertos.has(k)) abertos.delete(k); else abertos.add(k); return renderApp(); }
   if (t.id === 'btn-sair') { await clearStoredKey(); location.reload(); }
 });
+
+document.getElementById('mrx-modal').addEventListener('click', e => {
+  if (e.target.closest('[data-mrx-close]')) { mrxModalTk = null; syncMobRxModal(); return renderApp(); }
+  const mrng = e.target.closest('[data-mrx-rng]');
+  if (mrng) { applyMrxRange(mrng.dataset.mrxRng, mrxModalTk); renderApp(); return syncMobRxModal(); }
+  const mzm = e.target.closest('[data-mrx-zoom]');
+  if (mzm) { zoomMrx(mrxModalTk, mzm.dataset.mrxZoom, 0.8); renderApp(); return syncMobRxModal(); }
+  const mopt = e.target.closest('[data-mrx-opt]');
+  if (mopt) { const k = mopt.dataset.mrxOpt; mrxOpt[k] = !mrxOpt[k]; renderApp(); return syncMobRxModal(); }
+  const mtf = e.target.closest('[data-mrx-tf]');
+  if (mtf) { mrxTf = mtf.dataset.mrxTf; renderApp(); return syncMobRxModal(); }
+});
+
+window.addEventListener('resize', () => { if (mrxModalTk) syncMobRxModal(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { if (mrxModalTk) syncMobRxModal(); }, 180); });
 
 function renderLock(errMsg) {
   document.getElementById('root').innerHTML = `<div class="lock">

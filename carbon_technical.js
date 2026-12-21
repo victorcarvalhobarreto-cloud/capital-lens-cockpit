@@ -363,7 +363,7 @@
     const avwapEarn = anchoredVwapSeries(bars, earnIdx);
 
     const chandelier = new Array(n).fill(null);
-    for (let i = winStart; i < n; i++) {
+    for (let i = 0; i < n; i++) {
       if (!isNum(atr[i])) continue;
       let pk = 0;
       for (let j = Math.max(0, i - 59); j <= i; j++) {
@@ -720,6 +720,7 @@
   const api = {
     aggregateBars,
     applyLiveQuoteToBars,
+    computeVolumeProfile,
     computeSeriesOverlays,
     computeTechnicalProfile,
     evaluateBatch,
