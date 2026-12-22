@@ -178,6 +178,39 @@ table.mst-tb{width:100%;border-collapse:collapse;font-size:10px;text-align:cente
 table.mst-tb th,table.mst-tb td{border:1px solid var(--rule);padding:4px 3px}
 table.mst-tb th{background:#EEF3FA;color:var(--navy)}
 .mst-ok{background:#E3F3EE;color:#0F4C3F}.mst-amb{background:#FFF4DE;color:#7C4A05}.mst-bad{background:#FCE8E7;color:#8E211E}
+.vis-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.vis-hd b{font:700 13.5px Georgia,serif;color:var(--navy)}
+.vis-pills{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.vis-sep{height:1px;background:#E5E9F0;margin:10px 0 8px}
+.alloc-grid-m{display:grid;grid-template-columns:138px 1fr;gap:10px;align-items:center}
+@media(max-width:380px){.alloc-grid-m{grid-template-columns:1fr}}
+.donut-box-m{position:relative;height:142px}
+.al-list{display:flex;flex-direction:column;gap:4px;min-width:0}
+.al-row{font-size:10.5px;min-width:0}
+.al-row.vazio{opacity:.48}
+.al-top{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.2}
+.al-lbl{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.al-lbl i{width:7px;height:7px;border-radius:2px;flex:none;display:inline-block}
+.al-pct{font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.al-pct .lim{font-weight:500;color:var(--gray);font-size:9px;margin-left:2px}
+.al-pct .lim-a{color:#9E620A;font-weight:700}
+.al-pct .lim-r{color:var(--neg);font-weight:700}
+.al-bar{height:4px;background:#EBF0F7;border-radius:2px;overflow:hidden;margin-top:2px}
+.al-bar span{display:block;height:100%;border-radius:2px}
+.perf-kpis-m{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
+.perf-kpi-m{background:#F6F8FC;border:1px solid #E2E8F0;border-radius:4px;padding:4px 7px;font-variant-numeric:tabular-nums}
+.perf-kpi-m .pk{display:block;font:600 9px/1.15 -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--gray)}
+.perf-kpi-m .pv{font:700 12.5px/1.25 Georgia,serif;color:var(--navy)}
+.perf-box-m{position:relative;height:235px;margin-top:4px}
+.perf-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.pchip{display:inline-flex;align-items:center;gap:4px;border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy);border-radius:12px;padding:3px 7px;font:600 9.8px/1.1 -apple-system,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+.pchip i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.pchip.off{opacity:.38;text-decoration:line-through;background:#F1F5F9}
+.pchip.pri{border-color:#0B1F3A;background:#EEF2F7}
+table.perf-tb-m{width:100%;border-collapse:collapse;font-size:10px;margin-top:8px;font-variant-numeric:tabular-nums}
+table.perf-tb-m th,table.perf-tb-m td{border-bottom:1px solid #ECE7DC;padding:4px 3px;text-align:right}
+table.perf-tb-m th:first-child,table.perf-tb-m td:first-child{text-align:left}
+table.perf-tb-m th{background:#F4F7FC;color:var(--navy);font-weight:700}
 </style>
 </head>
 <body>
@@ -204,6 +237,7 @@ table.mst-tb th{background:#EEF3FA;color:var(--navy)}
 <div id="mrx-modal" class="mrx-modal" hidden></div>
 <script src="./carbon_engine.js"></script>
 <script src="./carbon_technical.js"></script>
+<script src="./chart.umd.js"></script>
 <script>
 const KEY_NS = 'cl_carbon_key_v1';
 const CNBC = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&symbols=';
@@ -270,7 +304,8 @@ function unpackDeltaBars(packed, dates) {
 let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
 let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadZone = 'all', mobQuadSelTk = null, mobQuadPts = [];
 let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
-let mobEspaco = 'cl', mobAllocMode = 'donut', mobFireSimAp = 1500, mobFireLens = 'total';
+let mobEspaco = 'cl', mobVisOpen = true, mobAllocMode = 'both', mobPerfUnit = 'pct', mobFireSimAp = 1500, mobFireLens = 'total';
+const mobPerfHidden = new Set();
 let chartPerfMob = null, chartFireMob = null;
 const maskU = s => hideVals ? 'US$ ••••••' : s;
 const maskB = s => hideVals ? 'R$ ••••••' : s;
@@ -1515,6 +1550,126 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
   return `<div class="det">${h || 'Sem detalhes adicionais.'}</div>`;
 }
 
+const PERF_CMAP = {'Carteira US (Dietz)':'#0B1F3A','Carteira US em R$':'#1D7A68','S&P 500':'#C8A24B','CDI':'#5B6677','IPCA+6':'#D08F2C','IBOV':'#6E5291','Dólar':'#3E6E8E','Ouro (GLD)':'#A8567E'};
+
+function renderAllocPerfBlocksHTML(d, mode) {
+  let out = '';
+  const showAlloc = mode === 'donut' || mode === 'both';
+  const showPerf = mode === 'perf' || mode === 'both';
+  if (showAlloc) {
+    const grpMap = Object.fromEntries((d.grupos || []).map(g => [g.id, g]));
+    const maxPeso = Math.max(1, ...(d.alloc || []).map(a => Number(a.peso) || 0));
+    out += `<div class="alloc-grid-m">
+      <div class="donut-box-m"><canvas id="mobDonut"></canvas></div>
+      <div class="al-list">${(d.alloc || []).map(a => {
+        const g = grpMap[a.id];
+        const maskP = hideVals && a.id === 'caixa';
+        const limTxt = g && Array.isArray(g.lim)
+          ? `<span class="lim${g.cor==='r'?' lim-r':(g.cor==='a'?' lim-a':'')}">/ ${g.lim[1]}%</span>`
+          : '';
+        const barW = maskP ? 0 : Math.max(0, Math.min(100, ((a.peso || 0) / maxPeso) * 100));
+        return `<div class="al-row${(a.val||0)>0?'':' vazio'}">
+          <div class="al-top">
+            <span class="al-lbl"><i style="background:${a.cor}"></i>${esc(a.nome)}</span>
+            <span class="al-pct">${maskP?'•••%':f1(a.peso)+'%'}${limTxt}</span>
+          </div>
+          <div class="al-bar"><span style="width:${barW.toFixed(1)}%;background:${a.cor}"></span></div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }
+  if (showAlloc && showPerf) out += `<div class="vis-sep"></div>`;
+  if (showPerf) {
+    const pf = d.perf || { labels: [], series: [], resumo: {} };
+    const pr = pf.resumo || {};
+    const usePct = mobPerfUnit === 'pct';
+    out += `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
+      <b style="font:700 12px Georgia,serif;color:var(--navy)">Curva de Rendimentos (${esc(pr.ultimoLabel||'dez*')} YTD)</b>
+      <button class="fbtn" style="padding:2px 7px;font-size:10px" data-mpunit="1">${usePct?'Ver Base 100':'Ver % YTD'}</button>
+    </div>
+    <div class="perf-kpis-m">
+      <div class="perf-kpi-m"><span class="pk">Carteira US$ YTD</span><span class="pv ${ok(pr.ytdUsPct)?(pr.ytdUsPct>=0?'pos-c':'neg-c'):''}">${ok(pr.ytdUsPct)?fP(pr.ytdUsPct):'—'}</span> ${ok(pr.mtdUsPct)?`<span class="mut-c" style="font-size:9px">(${fP(pr.mtdUsPct)} mês)</span>`:''}</div>
+      <div class="perf-kpi-m"><span class="pk">Alpha vs S&amp;P 500</span><span class="pv ${ok(pr.alphaSp500Pp)?(pr.alphaSp500Pp>=0?'pos-c':'neg-c'):''}">${ok(pr.alphaSp500Pp)?(pr.alphaSp500Pp>0?'+':'')+f1(pr.alphaSp500Pp)+' p.p.':'—'}</span></div>
+      <div class="perf-kpi-m"><span class="pk">Carteira em R$ YTD</span><span class="pv ${ok(pr.ytdBrlPct)?(pr.ytdBrlPct>=0?'pos-c':'neg-c'):''}">${ok(pr.ytdBrlPct)?fP(pr.ytdBrlPct):'—'}</span></div>
+      <div class="perf-kpi-m"><span class="pk">vs CDI (em R$)</span><span class="pv ${ok(pr.excessoCdiBrlPp)?(pr.excessoCdiBrlPp>=0?'pos-c':'neg-c'):''}">${ok(pr.excessoCdiBrlPp)?(pr.excessoCdiBrlPp>0?'+':'')+f1(pr.excessoCdiBrlPp)+' p.p.':'—'}</span></div>
+    </div>`;
+    if ((pf.labels || []).length && (pf.series || []).length) {
+      out += `<div class="perf-box-m"><canvas id="mobPerfChart"></canvas></div>
+      <div class="perf-chips">${pf.series.map((s, idx) => {
+        const arr = usePct ? (s.pct || (s.d || []).map(v => v != null ? v - 100 : null)) : (s.d || []);
+        const last = arr.length ? arr[arr.length - 1] : null;
+        const off = mobPerfHidden.has(s.n);
+        const col = PERF_CMAP[s.n] || '#64748B';
+        const valTxt = ok(last) ? (usePct ? fP(last, 1) : f1(last)) : '—';
+        return `<button class="pchip${idx<3?' pri':''}${off?' off':''}" data-mpser="${esc(s.n)}"><i style="background:${col}"></i>${esc(s.n)}: ${valTxt}</button>`;
+      }).join('')}</div>
+      <div style="font-size:9.5px;color:var(--gray);margin-top:4px">Toque na curva para ver todos os valores do mês · toque nas pílulas para ocultar/mostrar benchmarks.</div>`;
+    } else {
+      out += `<div class="mut-c" style="font-size:11px;padding:8px 0">Série de rendimentos ainda indisponível neste pacote.</div>`;
+    }
+  }
+  return out;
+}
+
+function mountAllocPerfCharts(d) {
+  if (!window.Chart) return;
+  const donutEl = document.getElementById('mobDonut');
+  if (donutEl) {
+    if (chartAlloc) { chartAlloc.destroy(); chartAlloc = null; }
+    const fatias = (d.alloc || []).filter(a => a.val > 0);
+    if (fatias.length) {
+      chartAlloc = new Chart(donutEl, {
+        type: 'doughnut',
+        data: { labels: fatias.map(a => a.nome), datasets: [{ data: fatias.map(a => a.val), backgroundColor: fatias.map(a => a.cor), borderColor: '#fff', borderWidth: 2 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '58%', animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return a.id === 'caixa' ? ' Caixa USD: •••%' : ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)} (${f1(a.peso)}%)`; } } }
+          }
+        }
+      });
+    }
+  }
+  const perfEl = document.getElementById('mobPerfChart');
+  if (perfEl) {
+    if (chartPerfMob) { chartPerfMob.destroy(); chartPerfMob = null; }
+    const pf = d.perf || { labels: [], series: [] };
+    if ((pf.labels || []).length && (pf.series || []).length) {
+      const usePct = mobPerfUnit === 'pct';
+      chartPerfMob = new Chart(perfEl, {
+        type: 'line',
+        data: {
+          labels: pf.labels,
+          datasets: pf.series.map(s => ({
+            label: s.n,
+            hidden: mobPerfHidden.has(s.n),
+            data: usePct ? (s.pct || (s.d || []).map(v => v != null ? v - 100 : null)) : s.d,
+            borderColor: PERF_CMAP[s.n] || '#64748B',
+            borderDash: s.n === 'Carteira US em R$' ? [4, 3] : [],
+            borderWidth: s.n === 'Carteira US (Dietz)' ? 2.6 : (s.n === 'Carteira US em R$' ? 2.0 : (s.n === 'S&P 500' ? 1.9 : 1.3)),
+            pointRadius: (s.n === 'Carteira US (Dietz)' || s.n === 'S&P 500') ? 2 : 0,
+            pointHoverRadius: 4,
+            tension: 0.22
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: x => ` ${x.dataset.label}: ${usePct ? fP(x.parsed.y, 1) : f1(x.parsed.y)}` } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 0 } },
+            y: { ticks: { font: { size: 9 }, callback: v => usePct ? ((v > 0 ? '+' : '') + v + '%') : v } }
+          }
+        }
+      });
+    }
+  }
+}
+
 function drawMobQuadrante() {
   const cv = document.getElementById('mobQuadCv');
   if (!cv || !LIVE || !mobQuadOpen) return;
@@ -1810,6 +1965,22 @@ function renderApp() {
     ${movMob.length ? `<div class="radar-m"><b>Movimento Hoje:</b> ${movMob.map(p => `<span class="chip"><b>${esc(p.tk)}</b> <span class="${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span></span>`).join('')}</div>` : ''}
   </div>`;
 
+  // Bloco Alocação por Layer + Curva de Rendimentos sempre em destaque (exceto na aba alloc, para evitar IDs duplicados)
+  if (tab !== 'alloc') {
+    h += `<div class="card">
+      <div class="vis-hd">
+        <b>Alocação &amp; Curva de Rendimentos</b>
+        <div class="vis-pills">
+          <button class="fbtn${mobAllocMode==='both'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="both">Ambos</button>
+          <button class="fbtn${mobAllocMode==='donut'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="donut">Alocação</button>
+          <button class="fbtn${mobAllocMode==='perf'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="perf">Curva YTD</button>
+          <button class="fbtn" style="padding:3px 7px;font-size:10px" id="btn-vis-tog">${mobVisOpen ? '▴' : '▾'}</button>
+        </div>
+      </div>
+      ${mobVisOpen ? renderAllocPerfBlocksHTML(d, mobAllocMode) : ''}
+    </div>`;
+  }
+
   // Quadrante Risco x Retorno (Carbon Matrix) sempre acessível no celular
   let mqBase = (d.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') mqBase = mqBase.filter(p => p.tenho);
@@ -1844,7 +2015,7 @@ function renderApp() {
   </div>`;
 
   h += `<div class="tabs">${[
-    ['carteira',`Carteira`],['wl',`Watchlist`],['sent','Sentinela'],['alloc','Alocação'],['cal','Auditoria']
+    ['carteira',`Carteira`],['wl',`Watchlist`],['sent','Sentinela'],['alloc','Aloc. & Perf.'],['cal','Auditoria']
   ].map(([k,l]) => `<button class="tbtn${tab===k?' on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
 
   if (tab === 'carteira') {
@@ -1919,17 +2090,34 @@ function renderApp() {
     }
     h += `</div>`;
   } else if (tab === 'alloc') {
-    const pr = (d.perf || {}).resumo || {};
+    const pf = d.perf || { labels: [], series: [], resumo: {} };
     h += `<div class="card">
-      <div class="filtros" style="margin-bottom:8px">
-        <button class="fbtn${mobAllocMode==='donut'?' on':''}" data-malm="donut">Alocação por Layer</button>
-        <button class="fbtn${mobAllocMode==='perf'?' on':''}" data-malm="perf">Performance YTD (dez*)</button>
+      <div class="vis-hd">
+        <b>Alocação por Layer &amp; Rendimentos</b>
+        <div class="vis-pills">
+          <button class="fbtn${mobAllocMode==='both'?' on':''}" data-malm="both">Ambos</button>
+          <button class="fbtn${mobAllocMode==='donut'?' on':''}" data-malm="donut">Alocação</button>
+          <button class="fbtn${mobAllocMode==='perf'?' on':''}" data-malm="perf">Curva YTD</button>
+        </div>
       </div>
-      ${mobAllocMode === 'donut' ? `<div class="donut-box"><canvas id="mobDonut"></canvas></div><div class="leg">${d.alloc.map(a => `<span><i style="background:${a.cor}"></i>${esc(a.nome)} ${(hideVals && a.id==='caixa')?'•••%':f1(a.peso)+'%'}</span>`).join('')}</div>` : `
-        <div class="kv"><span class="k">Carteira US$ YTD (${esc(pr.ultimoLabel||'dez*')})</span><span class="v ${pr.ytdUsPct>=0?'pos-c':'neg-c'}"><b>${ok(pr.ytdUsPct)?fP(pr.ytdUsPct):'—'}</b> ${ok(pr.mtdUsPct)?'('+fP(pr.mtdUsPct)+' mês)':''}</span></div>
-        <div class="kv"><span class="k">Alpha vs S&amp;P 500 · Carteira R$ YTD</span><span class="v"><b>${ok(pr.alphaSp500Pp)?(pr.alphaSp500Pp>0?'+':'')+f1(pr.alphaSp500Pp)+' p.p.':'—'}</b> · ${ok(pr.ytdBrlPct)?fP(pr.ytdBrlPct):'—'}</span></div>
-        <div style="position:relative;height:210px;margin-top:6px"><canvas id="mobPerfChart"></canvas></div>
-      `}
+      ${renderAllocPerfBlocksHTML(d, mobAllocMode)}
+      ${(pf.labels || []).length && (pf.series || []).length ? `<table class="perf-tb-m">
+        <thead><tr><th>Série</th><th>Mês (${esc(pf.labels[pf.labels.length-1]||'—')})</th><th>YTD</th><th>Base 100</th></tr></thead>
+        <tbody>${pf.series.map(s => {
+          const pcts = s.pct || [];
+          const ds = s.d || [];
+          const lastP = pcts.length ? pcts[pcts.length - 1] : null;
+          const prevD = ds.length >= 2 ? ds[ds.length - 2] : null;
+          const lastD = ds.length ? ds[ds.length - 1] : null;
+          const mtd = (ok(lastD) && ok(prevD) && prevD > 0) ? ((lastD / prevD - 1) * 100) : null;
+          return `<tr>
+            <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${PERF_CMAP[s.n]||'#64748B'};margin-right:4px"></span>${esc(s.n)}</td>
+            <td class="${ok(mtd)?(mtd>=0?'pos-c':'neg-c'):''}">${ok(mtd)?fP(mtd,1):'—'}</td>
+            <td class="${ok(lastP)?(lastP>=0?'pos-c':'neg-c'):''}"><b>${ok(lastP)?fP(lastP,1):'—'}</b></td>
+            <td>${ok(lastD)?f1(lastD):'—'}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>` : ''}
     </div>`;
   } else {
     const ar = d.auditoriaResumo || {};
@@ -1979,41 +2167,7 @@ function renderApp() {
   const mat = document.getElementById('mob-aud-t0');
   if (mat) mat.onchange = e => { audMobT0 = e.target.value; renderApp(); };
 
-  if (tab === 'alloc' && window.Chart) {
-    if (mobAllocMode === 'donut' && document.getElementById('mobDonut')) {
-      if (chartAlloc) chartAlloc.destroy();
-      const fatias = d.alloc.filter(a => a.val > 0);
-      chartAlloc = new Chart(document.getElementById('mobDonut'), {
-        type: 'doughnut',
-        data: { labels: fatias.map(a => a.nome), datasets: [{ data: fatias.map(a => a.val), backgroundColor: fatias.map(a => a.cor), borderColor: '#fff', borderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return a.id === 'caixa' ? ' Caixa USD: •••%' : ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)}`; } } } } }
-      });
-    } else if (mobAllocMode === 'perf' && document.getElementById('mobPerfChart')) {
-      if (chartPerfMob) chartPerfMob.destroy();
-      const pf = d.perf || { labels: [], series: [] };
-      const cMap = {'Carteira US (Dietz)':'#0B1F3A','Carteira US em R$':'#1D7A68','S&P 500':'#C8A24B','CDI':'#5B6677','IPCA+6':'#D08F2C','IBOV':'#6E5291','Dólar':'#3E6E8E','Ouro (GLD)':'#A8567E'};
-      chartPerfMob = new Chart(document.getElementById('mobPerfChart'), {
-        type: 'line',
-        data: {
-          labels: pf.labels,
-          datasets: (pf.series || []).map((s, idx) => ({
-            label: s.n,
-            data: s.pct || (s.d || []).map(v => v != null ? v - 100 : null),
-            borderColor: cMap[s.n] || '#64748B',
-            borderDash: s.n === 'Carteira US em R$' ? [4, 3] : [],
-            borderWidth: idx === 0 ? 2.4 : 1.4,
-            pointRadius: idx < 3 ? 2 : 0,
-            tension: 0.22
-          }))
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false, animation: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 9 } } } },
-          scales: { x: { grid: { display: false }, ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 9 }, callback: v => (v > 0 ? '+' : '') + v + '%' } } }
-        }
-      });
-    }
-  }
+  mountAllocPerfCharts(d);
 }
 
 async function fetchLiveQuotes(tickers) {
@@ -2099,7 +2253,10 @@ document.getElementById('root').addEventListener('click', async e => {
   const msf = e.target.closest('[data-msf]'); if (msf) { sentMobFilter = msf.dataset.msf; return renderApp(); }
   const msp = e.target.closest('[data-mspace]'); if (msp) { mobEspaco = msp.dataset.mspace; return renderApp(); }
   const mfl = e.target.closest('[data-mflens]'); if (mfl) { mobFireLens = mfl.dataset.mflens; return renderApp(); }
-  const malm = e.target.closest('[data-malm]'); if (malm) { mobAllocMode = malm.dataset.malm; return renderApp(); }
+  const malm = e.target.closest('[data-malm]'); if (malm) { mobAllocMode = malm.dataset.malm; mobVisOpen = true; return renderApp(); }
+  if (e.target.id === 'btn-vis-tog') { mobVisOpen = !mobVisOpen; return renderApp(); }
+  const mpu = e.target.closest('[data-mpunit]'); if (mpu) { mobPerfUnit = mobPerfUnit === 'pct' ? 'b100' : 'pct'; return renderApp(); }
+  const mps = e.target.closest('[data-mpser]'); if (mps) { const sn = mps.dataset.mpser; if (mobPerfHidden.has(sn)) mobPerfHidden.delete(sn); else mobPerfHidden.add(sn); return renderApp(); }
   const mac = e.target.closest('[data-mac]'); if (mac) { audMobCntp = mac.dataset.mac === '1'; return renderApp(); }
   const t = e.target;
   const reg = t.closest('[data-reg]'); if (reg) { regSel = regSel === reg.dataset.reg ? null : reg.dataset.reg; return renderApp(); }
