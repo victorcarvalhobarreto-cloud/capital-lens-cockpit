@@ -527,6 +527,7 @@
 
     // Weekly Stan Weinstein Stage (1..4) — usa weeklyBars se fornecido (ex.: Mobile compacto)
     // Ponto 1: removido o atalho de 1 dia pela EMA21 no Estágio 1 (52% falha histórica) + contador de semanas no estágio.
+    const isV2 = ctx.modelVersion === 'v2';
     const weekly = (Array.isArray(ctx.weeklyBars) && ctx.weeklyBars.length)
       ? normalizeBars(ctx.weeklyBars)
       : aggregateBars(bars, '1W');
@@ -534,6 +535,27 @@
     const wCloses = weekly.map(b => b[4]);
     const sma30wArr = rollingSmaSeries(wCloses, 30);
     const sma10wArr = rollingSmaSeries(wCloses, 10);
+    const pre200Prev20 = isNum(ctx.precomputedSma200Prev20) ? ctx.precomputedSma200Prev20 : null;
+
+    function resolveS200At(bIdx) {
+      if (isNum(ov.sma200[bIdx])) return ov.sma200[bIdx];
+      if (bIdx === n - 1) return sma200;
+      if (n < 200 && isNum(sma200)) {
+        const back = (n - 1) - bIdx;
+        if (back <= 25 && isNum(pre200Prev20)) {
+          const t = Math.min(1, Math.max(0, back / 20));
+          return sma200 + t * (pre200Prev20 - sma200);
+        }
+        if (back <= 20) return sma200;
+      }
+      return null;
+    }
+
+    function resolveS200Prev20At(bIdx) {
+      if (bIdx >= 20 && isNum(ov.sma200[bIdx - 20])) return ov.sma200[bIdx - 20];
+      if (bIdx === n - 1 && isNum(pre200Prev20)) return pre200Prev20;
+      return null;
+    }
 
     function classifyStageAt(bIdx) {
       const lenB = bIdx + 1;
@@ -544,6 +566,7 @@
       const lenW = wIdx + 1;
       if (lenW < 12) return null;
 
+      const has30w = lenW >= 34 && isNum(sma30wArr[wIdx]);
       const maArr = lenW >= 34 ? sma30wArr : sma10wArr;
       const maNow = maArr[wIdx];
       const maPrev = maArr[Math.max(0, lenW - 5)];
@@ -551,21 +574,7 @@
 
       const cNow = bars[bIdx][4];
       const s50Now = isNum(ov.sma50[bIdx]) ? ov.sma50[bIdx] : (bIdx === n - 1 ? sma50 : null);
-      const s200Now = isNum(ov.sma200[bIdx]) ? ov.sma200[bIdx] : (bIdx === n - 1 ? sma200 : null);
-      const atrNow = ov.atr[bIdx];
-
-      let tArm = travaArmada, tRomp = travaRompida;
-      if (bIdx !== n - 1) {
-        let pk60 = 0;
-        for (let i = Math.max(0, lenB - 60); i < lenB; i++) if (bars[i][2] > pk60) pk60 = bars[i][2];
-        const cStop = isNum(atrNow) && pk60 > 0 ? (pk60 - 3.0 * atrNow) : null;
-        tArm = Boolean(isEtf ? isNum(cStop) : (isNum(vj) && vj > 0 && pk60 >= vj * 1.22));
-        tRomp = Boolean(
-          tArm && isNum(cStop) && cNow < cStop &&
-          (!isNum(s50Now) || cNow < s50Now) &&
-          (isEtf || (ctx.veredito !== 'COMPRA ASSIMÉTRICA' && (!isNum(vj) || cNow >= vj * 0.90)))
-        );
-      }
+      const s200Now = resolveS200At(bIdx);
 
       let minEarly = Infinity, minLate = Infinity, hi180 = 0;
       for (let i = Math.max(0, lenB - 180); i < lenB; i++) if (bars[i][2] > hi180) hi180 = bars[i][2];
@@ -573,32 +582,96 @@
       for (let i = Math.max(0, lenB - 45); i < splitMid; i++) if (bars[i][3] < minEarly) minEarly = bars[i][3];
       for (let i = splitMid; i < lenB; i++) if (bars[i][3] < minLate) minLate = bars[i][3];
       const drawdown180 = hi180 > 0 ? (minEarly / hi180 - 1) : 0;
-      const formingHigherLow = drawdown180 <= -0.15 && minLate > minEarly * 1.015;
-
       const oscVal = isNum(ov.osc[bIdx]) ? ov.osc[bIdx] : 0;
       const aboveSma200 = isNum(s200Now) && cNow >= s200Now;
 
-      if (isEtf) {
-        if ((tRomp || (isNum(s50Now) && cNow < s50Now)) && (!isNum(s200Now) || cNow >= s200Now * 0.985)) {
+      if (isV2) {
+        // V2 Clássico: reproduz fielmente o classificador pré-reforma (55a5eaa)
+        const atrNow = ov.atr[bIdx];
+        let tArm = travaArmada, tRomp = travaRompida;
+        if (bIdx !== n - 1) {
+          let pk60 = 0;
+          for (let i = Math.max(0, lenB - 60); i < lenB; i++) if (bars[i][2] > pk60) pk60 = bars[i][2];
+          const cStop = isNum(atrNow) && pk60 > 0 ? (pk60 - 3.0 * atrNow) : null;
+          tArm = Boolean(isEtf ? isNum(cStop) : (isNum(vj) && vj > 0 && pk60 >= vj * 1.22));
+          tRomp = Boolean(
+            tArm && isNum(cStop) && cNow < cStop &&
+            (!isNum(s50Now) || cNow < s50Now) &&
+            (isEtf || (ctx.veredito !== 'COMPRA ASSIMÉTRICA' && (!isNum(vj) || cNow >= vj * 0.90)))
+          );
+        }
+        const formingHigherLowV2 = drawdown180 <= -0.15 && minLate > minEarly * 1.015;
+        if (isEtf) {
+          if ((tRomp || (isNum(s50Now) && cNow < s50Now)) && (!isNum(s200Now) || cNow >= s200Now * 0.985)) {
+            return 3;
+          }
+        } else if (tRomp || (tArm && isNum(s50Now) && cNow < s50Now && (!isNum(s200Now) || cNow >= s200Now * 0.92))) {
           return 3;
         }
-      } else if ((tRomp || (tArm && isNum(s50Now) && cNow < s50Now)) && (!isNum(s200Now) || cNow >= s200Now * 0.92)) {
-        return 3;
-      }
-      if (isNum(maNow) && cNow > maNow && slope >= -0.002 && (!isNum(s50Now) || cNow >= s50Now * 0.97) && (!isNum(s200Now) || cNow >= s200Now * 0.99)) {
-        return 2;
-      }
-      if (!aboveSma200 && ((isNum(s200Now) && cNow < s200Now && oscVal < -10 && !formingHigherLow) || (isNum(maNow) && cNow < maNow && slope < -0.003 && oscVal < -10 && !formingHigherLow))) {
+        if (isNum(maNow) && cNow > maNow && slope >= -0.002 && (!isNum(s50Now) || cNow >= s50Now * 0.97) && (!isNum(s200Now) || cNow >= s200Now * 0.99)) {
+          return 2;
+        }
+        if (!aboveSma200 && ((isNum(s200Now) && cNow < s200Now && oscVal < -10 && !formingHigherLowV2) || (isNum(maNow) && cNow < maNow && slope < -0.003 && oscVal < -10 && !formingHigherLowV2))) {
+          return 4;
+        }
+        if (formingHigherLowV2) {
+          return 1;
+        }
+        if (aboveSma200 || (isNum(maNow) && cNow >= maNow)) {
+          return 3;
+        }
         return 4;
       }
-      if (formingHigherLow) {
+
+      // V3 Calibrado (pós-Fable 5.2): 100% puro em preço/volume (zero vj / zero veredito / zero look-ahead)
+      // Estágio 2 exige MM50, MM200 e MM30s válidas com Preço > MM50, Preço > MM200, Preço > MM30s e inclinação semanal >= -0,2%
+      if (has30w && isNum(s50Now) && isNum(s200Now) && cNow > s50Now && cNow > s200Now && cNow > maNow && slope >= -0.002) {
+        return 2;
+      }
+
+      // Estágio 1 endurecido: exige estabilização real perto da MM50 e proíbe ativos afundados (< -20% da MM200) ou já esticados acima das médias
+      const formingHigherLowV3 = Boolean(
+        drawdown180 <= -0.15 &&
+        minLate > minEarly * 1.015 &&
+        oscVal >= -20 &&
+        (!isNum(s50Now) || (cNow >= s50Now * 0.92 && cNow <= s50Now * 1.12)) &&
+        (!isNum(s200Now) || (cNow >= s200Now * 0.80 && cNow <= s200Now * 1.05))
+      );
+
+      // Estágio 4 exige evidência real de queda (abaixo da MM50 + impulso negativo + rompimento < 0,92×MM200 ou MM200+MM30s em declínio)
+      const s200Prev = resolveS200Prev20At(bIdx);
+      const hasSlope200 = isNum(s200Now) && isNum(s200Prev) && s200Prev > 0;
+      const slope200 = hasSlope200 ? (s200Now / s200Prev - 1) : 0;
+      const belowSma50 = !isNum(s50Now) || cNow < s50Now;
+      const deepBelow200 = isNum(s200Now) && cNow < s200Now * 0.92;
+      const falling200Break = isNum(s200Now) && cNow < s200Now * 0.96 && hasSlope200 && slope200 < -0.003 && slope < -0.005;
+      const shortHistBreak = !isNum(s200Now) && isNum(maNow) && cNow < maNow * 0.92 && slope < -0.005;
+      if (belowSma50 && oscVal < -10 && !formingHigherLowV3 && (deepBelow200 || falling200Break || shortHistBreak)) {
+        return 4;
+      }
+
+      if (formingHigherLowV3) {
         return 1;
       }
-      if (aboveSma200 || (isNum(maNow) && cNow >= maNow)) {
-        return 3;
-      }
-      return 4;
+
+      // Sem return 4 residual cego: lateralização / transição fica em Estágio 3
+      return 3;
     }
+
+    const has30wLast = wN >= 34 && isNum(sma30wArr[wN - 1]);
+    const sma30wLast = has30wLast ? sma30wArr[wN - 1] : null;
+    const sma30wPrev = has30wLast ? sma30wArr[Math.max(0, wN - 5)] : null;
+    const slopeLast = (has30wLast && isNum(sma30wPrev) && sma30wPrev > 0) ? (sma30wLast / sma30wPrev - 1) : null;
+    const slopeSemanalPct = isNum(slopeLast) ? Number((slopeLast * 100).toFixed(2)) : null;
+    const vsSma30wPct = (isNum(sma30wLast) && sma30wLast > 0) ? Number((((close / sma30wLast) - 1) * 100).toFixed(2)) : null;
+    const margemPiorMediaPct = (isNum(vsSma50Pct) && isNum(vsSma200Pct))
+      ? Number(Math.min(vsSma50Pct, vsSma200Pct).toFixed(2))
+      : (isNum(vsSma50Pct) ? vsSma50Pct : null);
+    const portaTec = {
+      mm50: Boolean(isNum(sma50) && close > sma50),
+      mm200: Boolean(isNum(sma200) && close > sma200),
+      inclSemanal: Boolean(has30wLast && isNum(sma30wLast) && close > sma30wLast && isNum(slopeLast) && slopeLast >= -0.002),
+    };
 
     let estagio = 'IPO_RECENTE';
     let estagioNum = classifyStageAt(n - 1);
@@ -658,14 +731,23 @@
 
     return {
       status: 'OK',
+      modelVersion: isV2 ? 'v2' : 'v3',
       nBarras: n,
       ultimaData: lastBar[0],
       close: Number(close.toFixed(2)),
+      ultimoClose: Number(close.toFixed(4)),
       sma50: isNum(sma50) ? Number(sma50.toFixed(2)) : null,
       sma200: isNum(sma200) ? Number(sma200.toFixed(2)) : null,
+      sma30w: isNum(sma30wLast) ? Number(sma30wLast.toFixed(2)) : null,
+      temMm30w: Boolean(has30wLast),
       ema21: isNum(ema21) ? Number(ema21.toFixed(2)) : null,
       vsSma50Pct,
       vsSma200Pct,
+      vsSma30wPct,
+      slopeSemanalPct,
+      margemPiorMediaPct,
+      semMm200: !isNum(sma200),
+      portaTec,
       crossState,
       crossEvento,
       atr20: isNum(atr20) ? Number(atr20.toFixed(2)) : null,
@@ -685,7 +767,7 @@
       virouAzulRecente,
       rsAtual: ov.rsAtual,
       rsDelta20dPct: ov.rsDelta20dPct,
-      benchLabel: ctx.benchLabel || 'SOX',
+      benchLabel: isV2 ? 'SOX' : (ctx.benchLabel || 'SOX'),
       estagio,
       estagioNum,
       semanasEstagio,
@@ -696,20 +778,47 @@
     };
   }
 
+  const LAYER_BENCH_ETF_V3 = {
+    demand: 'QQQ',
+    compute: 'SMH',
+    memory: 'SMH',
+    networking: 'SMH',
+    storage: 'SMH',
+    software: 'IGV',
+    physical: 'GRID',
+    financing: 'SPY',
+  };
+
+  function resolveBenchLabel(tk, ev, modelVersion) {
+    if (modelVersion === 'v2') return 'SOX';
+    const e = ev || {};
+    if (e.isEtf) return tk === 'SPY' ? 'RSP' : 'SPY';
+    if (tk === 'MPWR') return 'SMH';
+    if (tk === 'P' || e.species === 'HIGH_SBC_SOFTWARE') return 'IGV';
+    if (e.species === 'DATACENTER_REIT' || e.layer === 'financing') return 'SPY';
+    return LAYER_BENCH_ETF_V3[e.layer] || 'SOX';
+  }
+
   function evaluateBatch(payload) {
     const tickers = (payload && payload.tickers) || {};
     const soxBars = (payload && payload.soxBars) || [];
     const benchMap = (payload && payload.benchMap) || {};
+    const modelVer = (payload && payload.modelVersion) || null;
     const out = {};
     const keys = Object.keys(tickers);
     for (let i = 0; i < keys.length; i++) {
       const tk = keys[i];
       const item = tickers[tk];
-      const bTk = item.benchTk || (item.ctx && item.ctx.benchLabel) || null;
-      const bBars = (item.benchBars && item.benchBars.length)
-        ? item.benchBars
-        : (bTk && benchMap[bTk] && benchMap[bTk].length ? benchMap[bTk] : soxBars);
-      out[tk] = computeTechnicalProfile(item.bars || [], bBars, item.ctx || {});
+      const ctxIn = Object.assign({}, item.ctx || {});
+      if (modelVer && !ctxIn.modelVersion) ctxIn.modelVersion = modelVer;
+      const isV2 = ctxIn.modelVersion === 'v2';
+      const bTk = isV2 ? 'SOX' : (item.benchTk || ctxIn.benchLabel || null);
+      const bBars = isV2
+        ? soxBars
+        : ((item.benchBars && item.benchBars.length)
+          ? item.benchBars
+          : (bTk && benchMap[bTk] && benchMap[bTk].length ? benchMap[bTk] : soxBars));
+      out[tk] = computeTechnicalProfile(item.bars || [], bBars, ctxIn);
     }
     return out;
   }
@@ -720,6 +829,7 @@
     computeVolumeProfile,
     computeSeriesOverlays,
     computeTechnicalProfile,
+    resolveBenchLabel,
     evaluateBatch,
   };
 
