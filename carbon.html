@@ -53,14 +53,21 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .reg.s-r{border-left-color:var(--neg);background:#FDF4F3}.reg.s-o{border-left-color:var(--azul);background:#F2F7FC}
 .reg.s-z{background:#F5F7FA}.reg.s-z .v{color:var(--gray);font:600 10.5px -apple-system,sans-serif;font-style:italic}
 .reg.on{outline:2px solid var(--navy)}
-.reg-det{font-size:11px;color:#3A4759;margin-top:7px;min-height:14px}
+.reg-det{font-size:11px;color:#3A4759;margin-top:6px}
+.reg-det:empty{display:none}
 .at-box{margin-top:8px;padding-top:7px;border-top:1px dashed var(--rule);font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .at-box .lab{flex-basis:100%;font:700 9.5px/1 -apple-system,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--navy)}
 .sdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#A5AFBD}
 .sdot.s-v{background:var(--pos)}.sdot.s-a{background:var(--amber)}.sdot.s-r{background:var(--neg)}.sdot.s-o{background:var(--azul)}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-bottom:10px}
-.tbtn{border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:4px;padding:6px 2px;font:600 10px/1.15 -apple-system,sans-serif;text-align:center;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.tbtn{border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:4px;padding:7px 4px;font:600 11px/1.15 -apple-system,sans-serif;text-align:center;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mare-m-strip{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.mare-m-card{flex:0 0 154px;border:1px solid #DCE3EE;border-left:4px solid #64748B;border-radius:4px;padding:7px 8px;background:#fff;display:flex;flex-direction:column;gap:4px}
+.mare-m-card.m-ok{border-left-color:var(--pos)}.mare-m-card.m-tr{border-left-color:var(--azul)}
+.mare-m-card.m-al{border-left-color:var(--amber);background:#FFFDF8}.mare-m-card.m-bd{border-left-color:var(--neg);background:#FEF8F8}
+.hist-chips-m{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.hist-chip-m{font:600 9.5px/1.2 -apple-system,sans-serif;padding:2px 6px;border-radius:10px;background:#FFF8EB;border:1px solid #EBC783;color:#7C4A05}
 .lista{background:#fff;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-bottom:10px}
 .row{padding:9px 10px;border-bottom:1px solid #ECE7DC;cursor:pointer}
 .row.tenho{background:#FCF9F1}.row.aberta{background:#EDF2F9}
@@ -264,7 +271,7 @@ const fmtData = iso => {
 const parseNum = s => { const v = parseFloat(String(s ?? '').replace(/[,%+]/g, '')); return Number.isFinite(v) ? v : null; };
 
 let ENC = null, AES_KEY = null, RAW_FEED = null, LIVE = null;
-let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilter = 'oport';
+let quotesOverride = {}, aoVivo = false, regSel = null, tab = 'carteira', wlFilter = 'oport', wlEtfMobFilter = null;
 let mrxTf = '1D', mrxRng = '6M', mrxModalTk = null;
 let mrxOpt = { mm: true, avwapTopo: true, avwapBal: false, trava: true, cone: true, fitCone: false, lupa: false };
 const mrxView = {}, mrxPin = {}, mrxOvCache = new Map();
@@ -459,11 +466,11 @@ function daysBetweenISO(iso) {
 
 function vrdBadge(v) {
   if (!v) return '<span class="vrd neu">—</span>';
-  if (v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR' || v === 'MARÉ FAVORÁVEL') return `<span class="vrd buy">${esc(v)}</span>`;
-  if (v === 'AGUARDAR PISO' || v === 'EM TRANSIÇÃO') return `<span class="vrd wait">${esc(v)}</span>`;
-  if (v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE' || v === 'MARÉ CONTRA') return `<span class="vrd trp">${esc(v)}</span>`;
-  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'AGUARDAR (ALERTA SEC)' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PERDEU TRAVA') return `<span class="vrd str">${esc(v)}</span>`;
-  if (v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
+  if (v === 'COMPRA · EST. 2' || v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR' || v === 'MARÉ FAVORÁVEL') return `<span class="vrd buy">${esc(v)}</span>`;
+  if (v === 'ANTECÂMARA' || v === 'AGUARDAR PISO' || v === 'PAUSA SEC' || v === 'AGUARDAR (ALERTA SEC)' || v === 'EM TRANSIÇÃO' || v === 'TESE REVISADA') return `<span class="vrd wait">${esc(v)}</span>`;
+  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PROTEGER LUCRO' || v === 'MANTER · LAYER CHEIO' || v === 'PERDEU TRAVA' || v === 'TRAVA ATR') return `<span class="vrd str">${esc(v)}</span>`;
+  if (v === 'EVITAR' || v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE' || v === 'MARÉ CONTRA') return `<span class="vrd trp">${esc(v)}</span>`;
+  if (v === 'OPÇÃO' || v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
   if (v === 'SLEEVE QUANTUM') return `<span class="vrd qnt">${esc(v)}</span>`;
   return `<span class="vrd neu">${esc(v)}</span>`;
 }
@@ -527,10 +534,11 @@ function recomputeAll() {
   const tcAll = d.techCompact || {};
   const tcByTk = tcAll.byTk || {};
   const sentMap = d.sentinelaPorTk || {};
-  // Ajuste 1: conectar Sentinela SEC crítica ao veredito do universo antes de técnico/quadrante
   for (const ev of eng.items) {
+    const sTk = sentMap[ev.tk] || {};
+    if (sTk.revisaoTese && sTk.revisaoTese.quarentena_compra) ev.quarentenaCompra = true;
     if (ev.veredito === 'COMPRA ASSIMÉTRICA') {
-      const secMot = secAlertCritico(sentMap[ev.tk]);
+      const secMot = secAlertCritico(sTk);
       if (secMot) {
         ev.veredito = 'AGUARDAR (ALERTA SEC)';
         ev.secAlertMotivo = secMot;
@@ -543,10 +551,22 @@ function recomputeAll() {
   if (q['.SOX'] && ok(q['.SOX'].last) && q['.SOX'].last > 0 && window.CarbonTechnical) {
     soxLive = window.CarbonTechnical.applyLiveQuoteToBars(soxLive, q['.SOX'], todayIso);
   }
+  const etfByTkCPre = ((d.etfCompact || {}).byTk) || {};
+  const getLiveBenchBars = bLbl => {
+    if (!bLbl || bLbl === 'SOX' || bLbl === '^SOX') return soxLive;
+    const ec = etfByTkCPre[bLbl];
+    if (!ec || !Array.isArray(ec.d) || !ec.d.length) return soxLive;
+    let bBars = ec.d.slice();
+    if (q[bLbl] && ok(q[bLbl].last) && q[bLbl].last > 0 && window.CarbonTechnical) {
+      bBars = window.CarbonTechnical.applyLiveQuoteToBars(bBars, q[bLbl], todayIso);
+    }
+    return bBars;
+  };
 
   const computeLiveTec = (tk, evObj) => {
     const tc = tcByTk[tk] || {};
     const cq = q[tk];
+    const bLbl = ((tc.r || {}).benchLabel) || 'SOX';
     if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical && Array.isArray(tc.d) && tc.d.length) {
       const barsD = window.CarbonTechnical.applyLiveQuoteToBars(tc.d, cq, todayIso);
       const barsW = (Array.isArray(tc.w) && tc.w.length)
@@ -554,7 +574,7 @@ function recomputeAll() {
         : null;
       const pre200 = ok(tc.s200) ? Number(((tc.s200 + cq.last) / 200).toFixed(4)) : null;
       const pre50 = ok(tc.s50) ? Number(((tc.s50 + cq.last) / 50).toFixed(4)) : null;
-      const prof = window.CarbonTechnical.computeTechnicalProfile(barsD, soxLive, {
+      const prof = window.CarbonTechnical.computeTechnicalProfile(barsD, getLiveBenchBars(bLbl), {
         preco: evObj ? evObj.preco : cq.last,
         p15: evObj ? evObj.p15 : null,
         p50: evObj ? evObj.p50 : null,
@@ -565,6 +585,7 @@ function recomputeAll() {
         species: evObj ? evObj.species : null,
         veredito: evObj ? evObj.veredito : null,
         ultResultadoIso: tc.resIso || '',
+        benchLabel: bLbl,
         precomputedSma200: pre200,
         precomputedSma50: pre50,
         weeklyBars: barsW,
@@ -654,9 +675,11 @@ function recomputeAll() {
         layerPesoPct: layG.peso,
         layerLimAmarelo: Array.isArray(layG.lim) ? layG.lim[0] : null,
         secAlertMotivo: secAlertCritico(p.sentinela),
+        quarentenaCompra: Boolean(p.carbon.quarentenaCompra),
       });
       p.vereditoPosicao = act.acao;
       p.motivoPosicao = act.motivo;
+      p.pisoRevisao = act.pisoRevisao;
     } else {
       p.vereditoPosicao = 'MANTER';
       p.motivoPosicao = 'sem cálculo';
@@ -718,14 +741,19 @@ function recomputeAll() {
   const atencao = [];
   for (const x of d.pos) {
     if (x.quantum) continue;
-    if (x.vereditoPosicao === 'REVISAR TESE') atencao.push({ tk: x.tk, c: 'r', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
-    else if (x.vereditoPosicao === 'REALIZAR PARCIAL') atencao.push({ tk: x.tk, c: (x.peso && x.peso > x.pesoLim[1]) ? 'r' : 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
-    else if (x.vereditoPosicao === 'PROTEGER LUCRO (PARCIAL)') atencao.push({ tk: x.tk, c: 'a', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
-    else if (ok(x.resDias) && x.resDias >= 0 && x.resDias <= R.resultado[0]) atencao.push({ tk: x.tk, c: corLim(x.resDias, R.resultado, false), t: `resultado em ${x.resDias} d` });
-    else if (x.vereditoPosicao === 'ACUMULAR') atencao.push({ tk: x.tk, c: 'o', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
-    else if (x.vereditoPosicao === 'AGUARDAR PISO') atencao.push({ tk: x.tk, c: 'v', t: `${x.vereditoPosicao}: ${x.motivoPosicao}` });
-    if (x.tecnico && x.tecnico.travaRompida && x.vereditoPosicao !== 'PROTEGER LUCRO (PARCIAL)') atencao.push({ tk: x.tk, c: 'a', t: 'TRAVA ATR: rompeu Chandelier + MM50' });
-    if (x.sentinela && (x.sentinela.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) atencao.push({ tk: x.tk, c: 'r', t: 'TESE ! alerta SEC / catalisador' });
+    const vp = x.vereditoPosicao;
+    const hasAm = Boolean(x.sentinela && (x.sentinela.fatos || []).some(f => f.impacto === 'AMEACA_TESE'));
+    const hasTr = Boolean(x.tecnico && x.tecnico.travaRompida);
+    const hasRs = ok(x.resDias) && x.resDias >= 0 && x.resDias <= R.resultado[0];
+    let prim = null;
+    if (vp === 'REVISAR TESE') prim = { tk: x.tk, c: 'r', t: `${vp}: ${x.motivoPosicao}` };
+    else if (hasAm) prim = { tk: x.tk, c: 'r', t: 'TESE ! alerta SEC pendente' };
+    else if (vp === 'REALIZAR PARCIAL') prim = { tk: x.tk, c: (x.peso && x.peso > x.pesoLim[1]) ? 'r' : 'a', t: `${vp}: ${x.motivoPosicao}` };
+    else if (vp === 'PROTEGER LUCRO (PARCIAL)') prim = { tk: x.tk, c: 'a', t: `PROTEGER LUCRO: ${x.motivoPosicao}` };
+    else if (vp === 'ACUMULAR') prim = { tk: x.tk, c: 'v', t: `${vp}: ${x.motivoPosicao}` };
+    else if (hasTr) prim = { tk: x.tk, c: 'a', t: 'TRAVA ATR: abaixo da Chandelier + MM50' };
+    else if (hasRs) prim = { tk: x.tk, c: corLim(x.resDias, R.resultado, false), t: `balanço em ${x.resDias} d` };
+    if (prim) atencao.push(prim);
   }
   const qPesos = d.pos.filter(x => x.quantum && ok(x.peso)).map(x => x.peso);
   const qTot = qPesos.length ? qPesos.reduce((a, b) => a + b, 0) : null;
@@ -782,8 +810,12 @@ function recomputeAll() {
     const pInfo = posMap[ev.tk];
     const tc = tcByTk[ev.tk] || {};
     const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev);
+    const opV = window.CarbonEngine.computeOperationalVerdict(ev, tec, { quarentenaCompra: Boolean(ev.quarentenaCompra) });
     return {
       ...ev,
+      vereditoOperacional: opV.vereditoOp,
+      familiaCor: opV.familiaCor,
+      pisoRevisao: window.CarbonEngine.structuralReviewFloor(ev),
       notaMapa: raw.nota_mapa || '',
       dday: (ok(ev.preco) && ok(raw._fech_ant) && raw._fech_ant > 0) ? (ev.preco / raw._fech_ant - 1) * 100 : null,
       tenho: !!pInfo,
@@ -855,8 +887,9 @@ function recomputeAll() {
       vereditoMare = 'MARÉ FAVORÁVEL';
       fraseMare = 'Tendência limpa (Estágio 2) com trava intacta — vento a favor para a Antecâmara.';
     }
+    const ADR_EM = ['TSM', 'SKHY', 'ASX', 'ATEYY', 'SIMO', 'SMERY', 'SBGSY', 'ABBNY', 'LGRDY'];
     const lays = cfg.layers_alvo || [];
-    const tksEsp = new Set(cfg.tks_alvo || []);
+    const tksEsp = new Set((cfg.tks_alvo || []).concat(tk === 'EEM' ? ADR_EM : []));
     const cesta = lays.includes('all') ? wlOk : wlOk.filter(w => lays.includes(w.layer) || tksEsp.has(w.tk));
     const nC = cesta.length;
     const n50 = cesta.filter(w => w.tecnico && ok(w.tecnico.vsSma50Pct) && w.tecnico.vsSma50Pct >= 0).length;
@@ -881,6 +914,7 @@ function recomputeAll() {
     const diagAmplitude = spread20 == null ? null : (spread20 >= 0.8 ? `Amplitude forte (+${f1(spread20)} p.p. vs SPY 20d)` : (spread20 <= -1.2 ? `Amplitude estreita (${f1(spread20)} p.p. vs SPY 20d)` : `Amplitude neutra (${spread20>0?'+':''}${f1(spread20)} p.p. vs SPY 20d)`));
     return {
       tk, ref: cfg.ref, rotulo: `${cfg.ref} · ${tk}`, nome: cfg.nome, escopo: cfg.escopo, papelCio: cfg.papel_cio,
+      layersAlvo: lays, tksAlvo: Array.from(tksEsp),
       preco: m.preco, dday: m.dday, ret20d: m.ret20d, min52: m.min52, max52: m.max52, dd52: m.dd52,
       vereditoMare, fraseMare, distTravaPct, spreadSpy20dPp: spread20, diagAmplitude,
       tecnico: tec, valHist: m.vh,
@@ -972,6 +1006,14 @@ function recomputeAll() {
             bl.pesoTotalPct = patB > 0 ? (bl.valorBRL / patB * 100) : 0;
           }
         }
+        if (Array.isArray(fo.gates)) {
+          for (const g of fo.gates) {
+            if (g.v > 0) {
+              g.acumBrutoPct = Math.min(100, patB / g.v * 100);
+              g.acumLiqPct = Math.min(100, patL / g.v * 100);
+            }
+          }
+        }
       };
       recalcOne(fBase);
       recalcOne(fBase.lenteLivre);
@@ -996,39 +1038,33 @@ function coneBarHTML(c) {
   </div>`;
 }
 
-function momMobHTML(tec, vh) {
+function momMobHTML(tec) {
   if (!tec || !tec.etiquetaMomento) return '';
-  const semTxt = ok(tec.semanasEstagio) ? ` · ${tec.semanasEstagio} sem` : '';
-  const pctTxt = (vh && ok(vh.percentil5a)) ? ` · Hist ${vh.percentil5a}º` : '';
-  return `<div><span class="mom-b mom-${esc(tec.tomMomento || 'neutro')}">${esc(tec.etiquetaMomento)}${semTxt}${pctTxt}</span></div>`;
+  const semTxt = ok(tec.semanasEstagio) ? ` · ${tec.semanasEstagio}s` : '';
+  return `<div><span class="mom-b mom-${esc(tec.tomMomento || 'neutro')}">${esc(tec.etiquetaMomento)}${semTxt}</span></div>`;
 }
 
 function picoMobBadge(m5) {
   if (!m5 || !m5.lucroDePico) return '';
-  return `<span class="pico-b">LUCRO DE PICO</span>`;
+  return `<span class="pico-b">PICO</span>`;
 }
 
 function sentMobMicro(sent) {
   if (!sent) return '';
   if ((sent.fatos || []).some(f => f.impacto === 'AMEACA_TESE')) return `<span class="tese-b">TESE !</span>`;
   if (sent.revisaoTese || (sent.fatos || []).some(f => f.impacto === 'TESE_REVISADA')) return `<span class="tese-rev-b">TESE REV.</span>`;
-  if ((sent.fatos || []).some(f => f.impacto === 'OPINIAO_ANALISTA')) return `<span class="analista-b">ANALISTA</span>`;
-  if ((sent.fatos || []).length) return `<span class="fato-b">FATO</span>`;
   return '';
 }
 
 function histMobBadge(bh) {
-  if (!bh || bh.nivel === 'COMPLETA') return '';
-  const cls = bh.nivel === 'CURTA' ? 'curta' : 'parcial';
-  const lbl = bh.nivel === 'CURTA' ? 'BASE CURTA' : 'BASE PARCIAL';
-  return `<span class="hist-b ${cls}">${lbl}</span>`;
+  if (!bh || bh.nivel !== 'CURTA') return '';
+  return `<span class="hist-b curta">BASE CURTA</span>`;
 }
 
 function histMobBox(bh) {
   if (!bh || bh.nivel === 'COMPLETA') return '';
-  const cls = bh.nivel === 'PARCIAL' ? ' parcial' : '';
-  const mot = (bh.motivos && bh.motivos.length) ? ` (${bh.motivos.join(' · ')})` : '';
-  return `<div class="hist-box${cls}"><b>${esc((bh.rotulo || 'Base curta') + mot)}:</b> ${esc(bh.impacto || '')}</div>`;
+  const chips = [bh.rotulo || 'Base curta'].concat(bh.motivos || []);
+  return `<div class="hist-chips-m">${chips.map(c => `<span class="hist-chip-m">${esc(c)}</span>`).join('')}</div>`;
 }
 
 function mrxBarsAndVh(tk, tf) {
@@ -1323,9 +1359,10 @@ function mountMobRaioX(cv, isModalFlag) {
     ctx.fillText(val >= 100 ? Math.round(val) : val.toFixed(1), W - padR + 3, y1At(val) + 3);
   }
 
-  // Floor 2: Impulso / RS SOX
+  // Floor 2: Impulso / RS contextual
   const f2Mid = f2Top + f2H * 0.56;
-  ctx.fillStyle = '#94A3B8'; ctx.font = '9px sans-serif'; ctx.fillText('Impulso / RS SOX', padL + 2, f2Top + 8);
+  const bLblM = rPre.benchLabel || 'SOX';
+  ctx.fillStyle = '#94A3B8'; ctx.font = '9px sans-serif'; ctx.fillText(`Impulso / RS vs ${bLblM}`, padL + 2, f2Top + 8);
   for (let i = 0; i < bars.length; i++) {
     const val = osc[i]; if (!ok(val)) continue;
     const bh = (Math.abs(val) / 100) * (f2H * 0.40);
@@ -1603,7 +1640,25 @@ function renderAllocPerfBlocksHTML(d, mode) {
         const valTxt = ok(last) ? (usePct ? fP(last, 1) : f1(last)) : '—';
         return `<button class="pchip${idx<3?' pri':''}${off?' off':''}" data-mpser="${esc(s.n)}"><i style="background:${col}"></i>${esc(s.n)}: ${valTxt}</button>`;
       }).join('')}</div>
-      <div style="font-size:9.5px;color:var(--gray);margin-top:4px">Toque na curva para ver todos os valores do mês · toque nas pílulas para ocultar/mostrar benchmarks.</div>`;
+      <details style="margin-top:6px;font-size:10px">
+        <summary style="cursor:pointer;color:var(--azul);font-weight:600">Tabela de rendimentos ▾</summary>
+        <table class="perf-tb-m">
+          <thead><tr><th>Série</th><th>Mês (${esc(pf.labels[pf.labels.length-1]||'—')})</th><th>YTD</th><th>Base 100</th></tr></thead>
+          <tbody>${pf.series.map(s => {
+            const pcts = s.pct || [], ds = s.d || [];
+            const lastP = pcts.length ? pcts[pcts.length - 1] : null;
+            const prevD = ds.length >= 2 ? ds[ds.length - 2] : null;
+            const lastD = ds.length ? ds[ds.length - 1] : null;
+            const mtd = (ok(lastD) && ok(prevD) && prevD > 0) ? ((lastD / prevD - 1) * 100) : null;
+            return `<tr>
+              <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${PERF_CMAP[s.n]||'#64748B'};margin-right:4px"></span>${esc(s.n)}</td>
+              <td class="${ok(mtd)?(mtd>=0?'pos-c':'neg-c'):''}">${ok(mtd)?fP(mtd,1):'—'}</td>
+              <td class="${ok(lastP)?(lastP>=0?'pos-c':'neg-c'):''}"><b>${ok(lastP)?fP(lastP,1):'—'}</b></td>
+              <td>${ok(lastD)?f1(lastD):'—'}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </details>`;
     } else {
       out += `<div class="mut-c" style="font-size:11px;padding:8px 0">Série de rendimentos ainda indisponível neste pacote.</div>`;
     }
@@ -1675,73 +1730,41 @@ function drawMobQuadrante() {
   if (!cv || !LIVE || !mobQuadOpen) return;
   const dpr = window.devicePixelRatio || 1;
   const rect = cv.getBoundingClientRect();
-  const w = Math.max(280, rect.width), h = Math.max(200, rect.height);
+  const w = Math.max(280, rect.width), h = Math.max(205, rect.height);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const ctx = cv.getContext('2d');
   ctx.scale(dpr, dpr);
 
-  const padL = 32, padR = 10, padT = 14, padB = 22;
+  const padL = 34, padR = 10, padT = 14, padB = 22;
   const pw = w - padL - padR, ph = h - padT - padB;
-  const yMap = y => Math.log2(1 + Math.max(0, Math.min(28, y)));
-  const yMaxLog = Math.log2(29);
-  const pxOf = x => padL + ((Math.max(-100, Math.min(100, x)) + 100) / 200) * pw;
-  const pyOf = y => padT + ph - (yMap(y) / yMaxLog) * ph;
+  const xMin = -80, xMax = 65, yMin = -25, yMax = 35;
+  const pxOf = x => padL + ((Math.max(xMin, Math.min(xMax, x)) - xMin) / (xMax - xMin)) * pw;
+  const pyOf = y => padT + ph - ((Math.max(yMin, Math.min(yMax, y)) - yMin) / (yMax - yMin)) * ph;
 
-  const x0 = pxOf(0), x50 = pxOf(50), y15 = pyOf(1.5);
-  const zRects = {
-    CONTRARIAN: [padL, padT, x0 - padL, y15 - padT],
-    ANTECAMARA: [x0, padT, x50 - x0, y15 - padT],
-    NOBRE: [x50, padT, padL + pw - x50, y15 - padT],
-    QUALIDADE_PRECIFICADA: [x0, y15, padL + pw - x0, padT + ph - y15],
-    CAUTELA_OU_ARMADILHA: [padL, y15, x0 - padL, padT + ph - y15]
-  };
-  ctx.fillStyle = '#FFF9EE'; ctx.fillRect(...zRects.CONTRARIAN);
-  ctx.fillStyle = '#EEF4FF'; ctx.fillRect(...zRects.ANTECAMARA);
-  ctx.fillStyle = '#EEF8F4'; ctx.fillRect(...zRects.NOBRE);
-  ctx.fillStyle = '#F6F8FB'; ctx.fillRect(...zRects.QUALIDADE_PRECIFICADA);
-  ctx.fillStyle = '#FDF2F2'; ctx.fillRect(...zRects.CAUTELA_OU_ARMADILHA);
-
-  if (mobQuadZone !== 'all') {
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.68)';
-    for (const [zk, rc] of Object.entries(zRects)) {
-      if (zk === mobQuadZone) continue;
-      if (mobQuadZone === 'CAUTELA_OU_ARMADILHA' && zk === 'CONTRARIAN') continue;
-      ctx.fillRect(...rc);
-    }
-  }
+  const x0 = pxOf(0), x15 = pxOf(15), y0 = pyOf(0);
+  ctx.fillStyle = '#FDF4F4'; ctx.fillRect(padL, y0, x0 - padL, padT + ph - y0);
+  ctx.fillStyle = '#F7F8FB'; ctx.fillRect(padL, padT, x0 - padL, y0 - padT);
+  ctx.fillStyle = '#FFF9EE'; ctx.fillRect(x0, y0, padL + pw - x0, padT + ph - y0);
+  ctx.fillStyle = '#F2F7FD'; ctx.fillRect(x0, padT, x15 - x0, y0 - padT);
+  ctx.fillStyle = '#ECF8F4'; ctx.fillRect(x15, padT, padL + pw - x15, y0 - padT);
 
   ctx.strokeStyle = '#C8D2E0'; ctx.lineWidth = 1; ctx.strokeRect(padL, padT, pw, ph);
   ctx.setLineDash([3, 3]); ctx.strokeStyle = '#94A3B8';
   ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + ph); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(padL, y15); ctx.lineTo(padL + pw, y15); ctx.stroke();
-  ctx.strokeStyle = '#2563EB';
-  ctx.beginPath(); ctx.moveTo(x50, padT); ctx.lineTo(x50, y15); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(padL + pw, y0); ctx.stroke();
+  ctx.strokeStyle = '#1D7A68';
+  ctx.beginPath(); ctx.moveTo(x15, padT); ctx.lineTo(x15, y0); ctx.stroke();
   ctx.setLineDash([]);
 
-  if (mobQuadZone !== 'all' && zRects[mobQuadZone]) {
-    const zStroke = {NOBRE:'#117A65', ANTECAMARA:'#1D528A', CONTRARIAN:'#C9831C', QUALIDADE_PRECIFICADA:'#475569', CAUTELA_OU_ARMADILHA:'#B03A37'}[mobQuadZone] || '#0B1F3A';
-    ctx.save();
-    ctx.strokeStyle = zStroke;
-    ctx.lineWidth = 1.6;
-    if (mobQuadZone === 'CAUTELA_OU_ARMADILHA') {
-      ctx.strokeRect(padL + 0.5, padT + 0.5, x0 - padL - 1, ph - 1);
-    } else {
-      const [rx, ry, rw, rh] = zRects[mobQuadZone];
-      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-    }
-    ctx.restore();
-  }
-
   ctx.font = '700 8px sans-serif';
-  ctx.fillStyle = '#94620E'; ctx.fillText('CONTRARIAN', padL + 3, padT + 10);
-  ctx.fillStyle = '#1D528A'; ctx.fillText('ANTECÂMARA →', x0 + 3, padT + 10);
-  ctx.fillStyle = '#156654'; ctx.fillText('NOBRE (Est.2)', x50 + 3, padT + 10);
-  ctx.fillStyle = '#475569'; ctx.fillText('PRECIFICADA', x0 + 4, padT + ph - 5);
-  ctx.fillStyle = '#992825'; ctx.fillText('ARMADILHA', padL + 4, padT + ph - 5);
+  ctx.fillStyle = '#64748B'; ctx.fillText('PRÊMIO', padL + 3, padT + 10);
+  ctx.fillStyle = '#156654'; ctx.fillText('DESC ≥15% + LUCRO ↑', x15 + 3, padT + 10);
+  ctx.fillStyle = '#94620E'; ctx.fillText('CONTRARIAN', x0 + 3, padT + ph - 5);
+  ctx.fillStyle = '#992825'; ctx.fillText('ARMADILHA', padL + 3, padT + ph - 5);
 
-  ctx.fillStyle = '#5B6677'; ctx.font = '9px sans-serif';
-  ctx.fillText('1,5×', 8, y15 + 3); ctx.fillText('5×', 14, pyOf(5) + 3); ctx.fillText('20×', 8, pyOf(20) + 3);
-  ctx.fillText('0', x0 - 2, h - 6); ctx.fillText('Est.2', x50 - 10, h - 6); ctx.fillText('Revisão →', padL + pw - 46, h - 6);
+  ctx.fillStyle = '#5B6677'; ctx.font = '8.5px sans-serif';
+  ctx.fillText('+30%', 4, pyOf(30) + 3); ctx.fillText('0%', 10, y0 + 3); ctx.fillText('-20%', 4, pyOf(-20) + 3);
+  ctx.fillText('-50%', pxOf(-50) - 8, h - 6); ctx.fillText('VJ', x0 - 5, h - 6); ctx.fillText('+15%', x15 - 8, h - 6); ctx.fillText('Desc. →', padL + pw - 38, h - 6);
 
   let pts = (LIVE.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') pts = pts.filter(p => p.tenho);
@@ -1750,23 +1773,22 @@ function drawMobQuadrante() {
   pts.sort((a, b) => (a.tenho === b.tenho ? 0 : (a.tenho ? 1 : -1)));
 
   mobQuadPts = [];
-  if (!pts.length && mobQuadZone !== 'all' && zRects[mobQuadZone]) {
-    const [rx, ry, rw, rh] = zRects[mobQuadZone];
+  if (!pts.length && mobQuadZone !== 'all') {
     ctx.save();
     ctx.fillStyle = '#475569';
     ctx.font = '600 10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('0 papéis hoje', rx + rw / 2, ry + rh / 2 + 3);
+    ctx.fillText('0 papéis nesta zona', padL + pw / 2, padT + ph / 2);
     ctx.restore();
   }
   const drawn = [];
   for (const p of pts) {
-    const cx = pxOf(p.x), cy = pyOf(p.yRaw != null ? p.yRaw : p.y);
-    let fill = '#3B5478';
-    if (p.quad === 'NOBRE') fill = '#117A65';
-    else if (p.quad === 'ANTECAMARA') fill = '#2563EB';
-    else if (p.veredito === 'ARMADILHA / EVITAR') fill = '#B03A37';
-    else if (p.veredito === 'ESTICADA' || p.veredito === 'AGUARDAR (ALERTA SEC)') fill = '#C9831C';
+    const cx = pxOf(p.x), cy = pyOf(p.y);
+    let fill = '#64748B';
+    if (p.trapMotivo || p.veredito === 'ARMADILHA / EVITAR' || p.estagio === 'ESTAGIO_4') fill = '#B03A37';
+    else if (p.estagio === 'ESTAGIO_2') fill = '#117A65';
+    else if (p.estagio === 'ESTAGIO_1') fill = '#2563EB';
+    else if (p.estagio === 'ESTAGIO_3') fill = '#D97706';
 
     const sel = mobQuadSelTk === p.tk;
     const r = p.tenho ? 5.5 : (p.quad === 'NOBRE' || p.quad === 'ANTECAMARA' || mobQuadZone !== 'all' ? 4.4 : 3.6);
@@ -1781,17 +1803,12 @@ function drawMobQuadrante() {
       ctx.lineWidth = 1.8; ctx.strokeStyle = '#C8A24B'; ctx.stroke();
     }
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    if (p.quad === 'ANTECAMARA') {
-      ctx.fillStyle = '#DBEAFE'; ctx.fill();
-      ctx.lineWidth = 1.6; ctx.strokeStyle = '#1D528A'; ctx.stroke();
-    } else {
-      ctx.fillStyle = fill; ctx.fill();
-    }
+    ctx.fillStyle = fill; ctx.fill();
 
     if (mobQuadZone !== 'all' || sel || p.tenho || p.quad === 'NOBRE' || p.quad === 'ANTECAMARA') {
       const lx = cx + r + 3, ly = cy + 3;
       const collide = !sel && !p.tenho && drawn.some(b => Math.abs(b.x - lx) < 26 && Math.abs(b.y - ly) < 10);
-      if (!collide) {
+      if (!collide && lx < padL + pw - 18) {
         ctx.fillStyle = '#0B1F3A'; ctx.font = '700 8.5px sans-serif';
         ctx.fillText(p.tk, lx, ly);
         drawn.push({ x: lx, y: ly });
@@ -1952,8 +1969,8 @@ function renderApp() {
     const rVal = (hideVals && r.id === 'caixa') ? '•••%' : r.valor;
     return `<div class="reg s-${r.cor}${r.id===regSel?' on':''}" data-reg="${esc(r.id)}"><span class="k">${esc(r.curto)}</span><span class="v">${esc(rVal)}</span></div>`;
   }).join('')}</div>
-    <div class="reg-det">${selR ? `<b>${esc(selR.nome)}:</b> ${esc(selR.detalhe)}` : 'Toque numa régua para ver os limites.'}</div>
-    <div class="at-box"><span class="lab">Pede Decisão Hoje</span>${d.atencao.length ? d.atencao.map(a => `<span><span class="sdot s-${a.c}"></span><b>${esc(a.tk)}</b> ${esc(a.t)}</span>`).join('') : '<span>Nada fora dos limites hoje.</span>'}</div>
+    <div class="reg-det">${selR ? `<b>${esc(selR.nome)}:</b> ${esc(selR.detalhe)}` : ''}</div>
+    <div class="at-box"><span class="lab">Pede Decisão Hoje</span>${d.atencao.length ? d.atencao.map(a => `<span><span class="sdot s-${a.c}"></span><b>${esc(a.tk)}</b> ${esc(a.t)}</span>`).join('') : '<span>Carteira limpa — nada fora dos limites hoje.</span>'}</div>
     ${(() => {
       const m = d.mudancas || {};
       const u = (m.ultimaSessao && m.ultimaSessao.trocas && m.ultimaSessao.trocas.length) ? m.ultimaSessao : (m.janela14d || {});
@@ -1962,33 +1979,30 @@ function renderApp() {
         (tr.length ? tr.slice(0, 6).map(x => `<span class="chip"><b>${esc(x.tk)}</b>: ${esc(x.antes)} → ${esc(x.depois)}</span>`).join('') : '<span>sem trocas recentes.</span>') +
         `</div>`;
     })()}
-    ${movMob.length ? `<div class="radar-m"><b>Movimento Hoje:</b> ${movMob.map(p => `<span class="chip"><b>${esc(p.tk)}</b> <span class="${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span></span>`).join('')}</div>` : ''}
   </div>`;
 
-  // Bloco Alocação por Layer + Curva de Rendimentos sempre em destaque (exceto na aba alloc, para evitar IDs duplicados)
-  if (tab !== 'alloc') {
-    h += `<div class="card">
-      <div class="vis-hd">
-        <b>Alocação &amp; Curva de Rendimentos</b>
-        <div class="vis-pills">
-          <button class="fbtn${mobAllocMode==='both'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="both">Ambos</button>
-          <button class="fbtn${mobAllocMode==='donut'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="donut">Alocação</button>
-          <button class="fbtn${mobAllocMode==='perf'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="perf">Curva YTD</button>
-          <button class="fbtn" style="padding:3px 7px;font-size:10px" id="btn-vis-tog">${mobVisOpen ? '▴' : '▾'}</button>
-        </div>
+  // Bloco Alocação por Layer + Curva de Rendimentos sempre em destaque
+  h += `<div class="card">
+    <div class="vis-hd">
+      <b>Alocação &amp; Curva de Rendimentos</b>
+      <div class="vis-pills">
+        <button class="fbtn${mobAllocMode==='both'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="both">Ambos</button>
+        <button class="fbtn${mobAllocMode==='donut'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="donut">Alocação</button>
+        <button class="fbtn${mobAllocMode==='perf'?' on':''}" style="padding:3px 7px;font-size:10px" data-malm="perf">Curva YTD</button>
+        <button class="fbtn" style="padding:3px 7px;font-size:10px" id="btn-vis-tog">${mobVisOpen ? '▴' : '▾'}</button>
       </div>
-      ${mobVisOpen ? renderAllocPerfBlocksHTML(d, mobAllocMode) : ''}
-    </div>`;
-  }
+    </div>
+    ${mobVisOpen ? renderAllocPerfBlocksHTML(d, mobAllocMode) : ''}
+  </div>`;
 
-  // Quadrante Risco x Retorno (Carbon Matrix) sempre acessível no celular
+  // Carbon Matrix 2D Contínua sempre acessível no celular
   let mqBase = (d.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') mqBase = mqBase.filter(p => p.tenho);
   else if (mobQuadFilter !== 'all') mqBase = mqBase.filter(p => p.layer === mobQuadFilter);
   const mqCnt = { NOBRE: 0, ANTECAMARA: 0, CONTRARIAN: 0, QUALIDADE_PRECIFICADA: 0, CAUTELA_OU_ARMADILHA: 0 };
   for (const p of mqBase) if (mqCnt[p.quad] != null) mqCnt[p.quad]++;
   const mqVis = mobQuadZone === 'all' ? mqBase : mqBase.filter(p => p.quad === mobQuadZone);
-  const mqSorted = mqVis.slice().sort((a, b) => (b.tenho - a.tenho) || ((b.yRaw || 0) - (a.yRaw || 0)));
+  const mqSorted = mqVis.slice().sort((a, b) => (b.tenho - a.tenho) || ((b.x || 0) - (a.x || 0)));
   const mqBtns = [
     ['all', `Todos (${mqBase.length})`],
     ['NOBRE', `Nobre (${mqCnt.NOBRE})`],
@@ -2001,7 +2015,7 @@ function renderApp() {
   const qOpts = (d.grupos || []).map(g => `<option value="${esc(g.id)}"${mobQuadFilter===g.id?' selected':''}>${esc(g.nome)}</option>`).join('');
   h += `<div class="card">
     <div class="quad-m-hd">
-      <b style="font:700 13.5px Georgia,serif;color:var(--navy)">Quadrante Risco × Retorno (Carbon Matrix)</b>
+      <b style="font:700 13.5px Georgia,serif;color:var(--navy)">Carbon Matrix 2D (Desconto × ΔEPS 90d)</b>
       <div style="display:flex;gap:5px;align-items:center">
         <select id="mob-quad-sel"><option value="all"${mobQuadFilter==='all'?' selected':''}>Todos (${(d.quadrante||[]).length})</option><option value="tenho"${mobQuadFilter==='tenho'?' selected':''}>Carteira</option>${qOpts}</select>
         <button class="fbtn" id="btn-quad-tog">${mobQuadOpen ? '▴' : '▾'}</button>
@@ -2009,13 +2023,13 @@ function renderApp() {
     </div>
     ${mobQuadOpen ? `<div class="quad-m-zbar">${mqBtns.map(([zk, zl]) => `<button class="qmz-btn${mobQuadZone===zk?' on':''}" data-mqz="${zk}">${zl}</button>`).join('')}</div>
       <div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
-      <div class="quad-m-leg"><span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antecâmara</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#C9831C"></i>Esticada</span><span><i style="background:#B03A37"></i>Evitar</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
+      <div class="quad-m-leg"><span><i style="background:#117A65"></i>Est. 2</span><span><i style="background:#2563EB"></i>Est. 1</span><span><i style="background:#D97706"></i>Est. 3</span><span><i style="background:#B03A37"></i>Est. 4 / Armad.</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span></div>
       ${mobQuadZone !== 'all' && mqSorted.length ? `<div class="quad-m-zlist">${mqSorted.map(p => `<button class="qmz-tk${p.tenho?' tenho':''}" data-mqsel="${esc(p.tk)}">${esc(p.tk)} <span style="font-weight:400;color:#64748B">${fX(p.pvJusto)}</span></button>`).join('')}</div>` : ''}
-      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(({NOBRE:'Nobre (Piso)',ANTECAMARA:'Antecâmara',CONTRARIAN:'Contrarian',QUALIDADE_PRECIFICADA:'Precificada',CAUTELA_OU_ARMADILHA:'Armadilha'})[qSelPt.quad]||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''}${qSelPt.mareEtf?` · Maré ${esc(qSelPt.mareEtf.ref)} (${esc(qSelPt.mareEtf.vereditoMare)})`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Assim ${fX(qSelPt.yRaw)}${qSelPt.lucroDePico?' · <b>Lucro de pico</b>':''}${qSelPt.semMargem5a || (qSelPt.baseHistNivel && qSelPt.baseHistNivel!=='COMPLETA')?` · <i>${esc(qSelPt.baseHistRotulo||'Base curta')}</i>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : `<div class="mut-c" style="font-size:10.5px;margin-top:4px">Toque em qualquer ponto ou pílula acima para ver o papel e abrir o Raio-X.</div>`}` : ''}
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(qSelPt.vereditoOperacional||qSelPt.veredito)}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · P/VJ ${fX(qSelPt.pvJusto)} · Δ90d ${qSelPt.rev90Pct!=null?fP(qSelPt.rev90Pct):'0%'}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : ''}` : ''}
   </div>`;
 
   h += `<div class="tabs">${[
-    ['carteira',`Carteira`],['wl',`Watchlist`],['sent','Sentinela'],['alloc','Aloc. & Perf.'],['cal','Auditoria']
+    ['carteira',`Carteira`],['wl',`Watchlist`],['sent','Sentinela'],['cal','Auditoria']
   ].map(([k,l]) => `<button class="tbtn${tab===k?' on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
 
   if (tab === 'carteira') {
@@ -2028,45 +2042,69 @@ function renderApp() {
         ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">G/P ${maskP(fP(p.gpp))}</span></div>`
           : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">Assim. <b>${c&&ok(c.assimetria)?fX(c.assimetria):'—'}</b></span></div>
              ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
-             ${momMobHTML(p.tecnico, p.valHist)}
-             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span class="${ok(p.dday)?(p.dday>=0?'pos-c':'neg-c'):''}">${ok(p.dday)?fP(p.dday)+' hoje':''}</span></div>`}
+             ${momMobHTML(p.tecnico)}
+             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span>${ok(p.pisoRevisao)?'Piso '+fU(p.pisoRevisao,0):''}</span></div>`}
       </div>${ab ? detCardHTML('P:'+p.tk, p.tk, p, null) : ''}`;
     }).join('')}</div>`;
   } else if (tab === 'wl') {
-    h += `<div class="filtros">${[['oport','Oportunidades'],['compra','Compra Assim.'],['evitar','Evitar'],['todos',`Todos (${d.wl.length})`]].map(([k,l]) => `<button class="fbtn${wlFilter===k?' on':''}" data-wf="${k}">${l}</button>`).join('')}</div><div class="lista">`;
     const etfsM = d.etfsEntorno || [];
     if (etfsM.length) {
-      const etfClosedM = openGroups.has('etfs_closed');
-      const visEm = etfClosedM ? [] : etfsM.filter(e => wlFilter === 'todos' || wlFilter === 'oport' || openGroups.has('etfs_entorno') || (wlFilter === 'compra' ? e.vereditoMare === 'MARÉ FAVORÁVEL' : (e.vereditoMare === 'PERDEU TRAVA' || e.vereditoMare === 'MARÉ CONTRA')));
-      const escEm = etfsM.length - visEm.length;
-      h += `<div class="grp-hd" style="background:#EBF1F8;border-top:2px solid var(--navy2)"><span><b>Entorno &amp; Maré · ETFs</b> (${etfsM.length})</span>${etfClosedM?`<button class="fbtn" data-og="etfs_closed">mostrar ${etfsM.length}</button>`:(escEm>0?`<button class="fbtn" data-og="etfs_entorno">+${escEm}</button>`:`<button class="fbtn" data-og="etfs_closed">recolher</button>`)}</div>`;
-      for (const e of visEm) {
-        const abE = abertos.has('E:' + e.tk);
-        const t = e.tecnico || {};
+      h += `<div class="mare-m-strip">${etfsM.map(e => {
         const bk = e.breakdown || {};
-        const ddE = ok(e.dday) ? `<span class="dd ${e.dday>=0?'pos-c':'neg-c'}">${fP(e.dday)}</span>` : '';
-        const antN = (bk.antecamara || []).length;
-        h += `<div class="row${abE?' aberta':''}" data-open="E:${esc(e.tk)}">
-          <div class="r1"><div class="r1-l"><span class="tk" style="color:var(--navy2)">${esc(e.ref)}</span><span style="color:var(--gray);margin:0 2px">·</span><span class="tk">${esc(e.tk)}</span><span class="nm">${esc(e.escopo||'')}</span></div><span class="px-w"><span class="px">${fU(e.preco,2)}</span>${ddE}</span>${vrdBadge(e.vereditoMare)}</div>
-          <div class="imp-1l ${t.travaRompida||e.vereditoMare==='MARÉ CONTRA'?'extremo':(e.vereditoMare==='MARÉ FAVORÁVEL'?'desconto':'neutro')}">${esc(e.diagAmplitude || `Mapa: ${bk.acimaMm50Pct||0}% >MM50 (${bk.est2Pct||0}% Est.2)${antN?' · Antecâmara: '+antN:''}`)}</div>
-          ${momMobHTML(t, e.valHist)}
-          <div class="r3"><span>Trava 3×ATR: <b>${ok(t.chandelierStop)?fU(t.chandelierStop,1):'—'}</b> (${t.travaRompida?'<span class="neg-c">PERDEU</span>':(ok(e.distTravaPct)?fP(e.distTravaPct,1):'—')})</span><span>20d: <b class="${ok(e.ret20d)?(e.ret20d>=0?'pos-c':'neg-c'):''}">${ok(e.ret20d)?fP(e.ret20d):'—'}</b> · Topo ${ok(e.dd52)?fP(e.dd52):'—'}</span></div>
-        </div>${abE ? detCardHTML('E:' + e.tk, e.tk, null, null) : ''}`;
+        const v = e.vereditoMare || '';
+        const mCls = v === 'MARÉ FAVORÁVEL' ? 'm-ok' : (v === 'PERDEU TRAVA' ? 'm-al' : (v === 'MARÉ CONTRA' ? 'm-bd' : 'm-tr'));
+        const isFil = wlEtfMobFilter === e.tk;
+        return `<div class="mare-m-card ${mCls}" data-open="E:${esc(e.tk)}">
+          <div style="display:flex;justify-content:space-between;gap:4px;font-size:11px"><b>${esc(e.ref)} · ${esc(e.tk)}</b><span class="${ok(e.dday)?(e.dday>=0?'pos-c':'neg-c'):''}">${fP(e.dday)}</span></div>
+          <div>${vrdBadge(v)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:var(--gray)">
+            <span>${bk.est2Pct||0}% Est.2</span>
+            <button class="fbtn${isFil?' on':''}" style="padding:1px 6px;font-size:9px" data-metf="${esc(e.tk)}">${isFil?'Ativo':'Filtrar'}</button>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+      for (const e of etfsM) {
+        if (abertos.has('E:' + e.tk)) h += `<div class="lista">${detCardHTML('E:' + e.tk, e.tk, null, null)}</div>`;
       }
     }
+    const nEst2M = d.wl.filter(w => w.vereditoOperacional === 'COMPRA · EST. 2').length;
+    const nAntM = d.wl.filter(w => w.vereditoOperacional === 'ANTECÂMARA').length;
+    const etfFilObj = wlEtfMobFilter ? etfsM.find(e => e.tk === wlEtfMobFilter) : null;
+    h += `<div class="filtros">${[
+      ['oport','Oportunidades'],
+      ['est2',`Est. 2 (${nEst2M})`],
+      ['antec',`Antecâmara (${nAntM})`],
+      ['evitar','Evitar'],
+      ['todos',`Todos (${d.wl.length})`]
+    ].map(([k,l]) => `<button class="fbtn${!wlEtfMobFilter && wlFilter===k?' on':''}" data-wf="${k}">${l}</button>`).join('')}
+    ${etfFilObj ? `<button class="fbtn on" data-metf="">Maré: ${esc(etfFilObj.tk)} ×</button>` : ''}</div><div class="lista">`;
+
     for (const g of d.grupos) {
       const listAll = d.wl.filter(w => w.layer === g.id);
-      const vis = listAll.filter(w => wlFilter==='todos' || openGroups.has(g.id) || (wlFilter==='compra' ? w.veredito==='COMPRA ASSIMÉTRICA' : (wlFilter==='evitar' ? w.veredito==='ARMADILHA / EVITAR' : (w.veredito==='COMPRA ASSIMÉTRICA' || w.veredito==='AGUARDAR (ALERTA SEC)' || w.tenho || g.id==='demand'))));
+      const vis = listAll.filter(w => {
+        if (etfFilObj && !(etfFilObj.layersAlvo||[]).includes('all')) {
+          if (!(etfFilObj.layersAlvo||[]).includes(w.layer) && !(etfFilObj.tksAlvo||[]).includes(w.tk)) return false;
+        }
+        if (wlEtfMobFilter) return true;
+        if (wlFilter === 'todos' || openGroups.has(g.id)) return true;
+        const vOp = w.vereditoOperacional || w.veredito;
+        if (wlFilter === 'est2') return vOp === 'COMPRA · EST. 2';
+        if (wlFilter === 'antec') return vOp === 'ANTECÂMARA';
+        if (wlFilter === 'evitar') return vOp === 'EVITAR' || w.veredito === 'ARMADILHA / EVITAR';
+        return vOp === 'COMPRA · EST. 2' || vOp === 'ANTECÂMARA' || vOp === 'PAUSA SEC' || w.tenho;
+      });
+      if (wlEtfMobFilter && !vis.length) continue;
       const escCnt = listAll.length - vis.length;
-      h += `<div class="grp-hd"><span><b>${esc(g.nome)}</b> · ${f1(g.peso)}% (lim ${g.lim[1]}%)</span>${escCnt>0?`<button class="fbtn" data-og="${esc(g.id)}">+${escCnt}</button>`:(wlFilter!=='todos'&&openGroups.has(g.id)?`<button class="fbtn" data-og="${esc(g.id)}">recolher</button>`:'')}</div>`;
+      h += `<div class="grp-hd"><span><b>${esc(g.nome)}</b> · ${f1(g.peso)}% / ${g.lim[1]}%</span>${!wlEtfMobFilter && escCnt>0?`<button class="fbtn" data-og="${esc(g.id)}">+${escCnt}</button>`:(!wlEtfMobFilter && wlFilter!=='todos'&&openGroups.has(g.id)?`<button class="fbtn" data-og="${esc(g.id)}">recolher</button>`:'')}</div>`;
       for (const w of vis) {
         const ab = abertos.has('W:'+w.tk);
         const ddWl = ok(w.dday) ? `<span class="dd ${w.dday>=0?'pos-c':'neg-c'}">${fP(w.dday)}</span>` : '';
+        const vOp = w.vereditoOperacional || w.veredito;
         h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
-          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}${picoMobBadge(w.margem5a)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(w.veredito)}</div>
+          <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}${picoMobBadge(w.margem5a)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(vOp)}</div>
           <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">Assim. <b>${ok(w.assimetria)?fX(w.assimetria):'—'}</b></span></div>
           ${w.implied?`<div class="imp-1l ${esc(w.implied.tom||'neutro')}">${esc(w.implied.resumoCurto)}</div>`:''}
-          ${momMobHTML(w.tecnico, w.valHist)}
+          ${momMobHTML(w.tecnico)}
         </div>${ab ? detCardHTML('W:'+w.tk, w.tk, null, w) : ''}`;
       }
     }
@@ -2089,36 +2127,6 @@ function renderApp() {
       h += fatos.slice(0, 30).map(f => `<div class="sent-item"><div><b>${esc(f.tk)}</b> ${posSet.has(f.tk)?'<span class="tese-b" style="background:#F3E6C4;color:#6E5010;border-color:#DFC47B">CART</span>':''} · ${fmtData(f.data)} · <span class="${f.impacto==='AMEACA_TESE'?'neg-c':(f.impacto==='OPINIAO_ANALISTA'?'':'pos-c')}" style="${f.impacto==='OPINIAO_ANALISTA'?'color:#875308;font-weight:700':''}">${esc(f.form)}</span> ${f.url?`<a href="${esc(f.url)}" target="_blank">SEC ↗</a>`:''}</div><div>${esc(f.titulo)}</div><div style="color:var(--gray)">${esc(f.resumo)}</div></div>`).join('') || '<div class="mut-c">Sem fatos neste filtro.</div>';
     }
     h += `</div>`;
-  } else if (tab === 'alloc') {
-    const pf = d.perf || { labels: [], series: [], resumo: {} };
-    h += `<div class="card">
-      <div class="vis-hd">
-        <b>Alocação por Layer &amp; Rendimentos</b>
-        <div class="vis-pills">
-          <button class="fbtn${mobAllocMode==='both'?' on':''}" data-malm="both">Ambos</button>
-          <button class="fbtn${mobAllocMode==='donut'?' on':''}" data-malm="donut">Alocação</button>
-          <button class="fbtn${mobAllocMode==='perf'?' on':''}" data-malm="perf">Curva YTD</button>
-        </div>
-      </div>
-      ${renderAllocPerfBlocksHTML(d, mobAllocMode)}
-      ${(pf.labels || []).length && (pf.series || []).length ? `<table class="perf-tb-m">
-        <thead><tr><th>Série</th><th>Mês (${esc(pf.labels[pf.labels.length-1]||'—')})</th><th>YTD</th><th>Base 100</th></tr></thead>
-        <tbody>${pf.series.map(s => {
-          const pcts = s.pct || [];
-          const ds = s.d || [];
-          const lastP = pcts.length ? pcts[pcts.length - 1] : null;
-          const prevD = ds.length >= 2 ? ds[ds.length - 2] : null;
-          const lastD = ds.length ? ds[ds.length - 1] : null;
-          const mtd = (ok(lastD) && ok(prevD) && prevD > 0) ? ((lastD / prevD - 1) * 100) : null;
-          return `<tr>
-            <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${PERF_CMAP[s.n]||'#64748B'};margin-right:4px"></span>${esc(s.n)}</td>
-            <td class="${ok(mtd)?(mtd>=0?'pos-c':'neg-c'):''}">${ok(mtd)?fP(mtd,1):'—'}</td>
-            <td class="${ok(lastP)?(lastP>=0?'pos-c':'neg-c'):''}"><b>${ok(lastP)?fP(lastP,1):'—'}</b></td>
-            <td>${ok(lastD)?f1(lastD):'—'}</td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table>` : ''}
-    </div>`;
   } else {
     const ar = d.auditoriaResumo || {};
     const mKeys = Object.keys(ar);
@@ -2127,13 +2135,13 @@ function renderApp() {
       const rBl = audMobCntp ? curAud.cntp : curAud.total;
       const coA = audMobCntp ? curAud.coortesCntp : curAud.coortesTotal;
       h += `<div class="card">
-        <div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:6px">Auditoria T0 → T1 (3 Vetores & CNTP)</div>
+        <div style="font:700 13.5px Georgia,serif;color:var(--navy);margin-bottom:6px">Auditoria T0 → T1 (3 Vetores &amp; CNTP)</div>
         <select id="mob-aud-t0" style="width:100%;padding:5px;border:1px solid var(--rule);border-radius:4px;font:inherit;margin-bottom:6px">${mKeys.map(k => `<option value="${esc(k)}"${audMobT0===k?' selected':''}>${esc(ar[k].rotulo)}</option>`).join('')}</select>
         <div class="filtros"><button class="fbtn${!audMobCntp?' on':''}" data-mac="0">Completo (${curAud.nTotal})</button><button class="fbtn${audMobCntp?' on':''}" data-mac="1">Somente CNTP (${curAud.nTotal - curAud.nExcluidosCisne})</button></div>
         <div class="kv"><span class="k">Cobertura [P15, P85]</span><span class="v">${rBl.dentroPct}% (${rBl.abaixoPct}% abx / ${rBl.acimaPct}% acm)</span></div>
         <div class="kv"><span class="k">V1 Macro/Juro (${curAud.juro0}% → ${curAud.juro1}%)</span><span class="v">${fP(rBl.medMacroPct)}</span></div>
-        <div class="kv"><span class="k">V2 Surpresa Fundamento</span><span class="v">${fP(rBl.medFundPct)}</span></div>
-        <div class="kv"><span class="k">V3 Resíduo Fórmula (CNTP)</span><span class="v">${fP(rBl.medResiduoPct)}</span></div>
+        <div class="kv"><span class="k">V2 Revisão Fundamento</span><span class="v">${fP(rBl.medFundPct)}</span></div>
+        <div class="kv"><span class="k">V3 Convergência / Re-rating</span><span class="v">${fP(rBl.medResiduoPct)}</span></div>
         ${['COMPRA ASSIMÉTRICA','ESTICADA'].map(cat => { const cg = (coA || {})[cat] || {}; return `<div class="kv"><span class="k">${esc(cat)} (n=${cg.n||0})</span><span class="v">${cg.retMedPct!=null?fP(cg.retMedPct):'—'} (exc. ${cg.excessoLayerPct!=null?fP(cg.excessoLayerPct):'—'})</span></div>`; }).join('')}
         ${(curAud.diagnosticos||[]).length ? `<div style="margin-top:6px;font-size:10.5px;color:#5D3D08;background:#FFF8EB;padding:5px;border-radius:3px">${curAud.diagnosticos.map(esc).join('<br>')}</div>` : ''}
       </div>`;
@@ -2258,10 +2266,17 @@ document.getElementById('root').addEventListener('click', async e => {
   const mpu = e.target.closest('[data-mpunit]'); if (mpu) { mobPerfUnit = mobPerfUnit === 'pct' ? 'b100' : 'pct'; return renderApp(); }
   const mps = e.target.closest('[data-mpser]'); if (mps) { const sn = mps.dataset.mpser; if (mobPerfHidden.has(sn)) mobPerfHidden.delete(sn); else mobPerfHidden.add(sn); return renderApp(); }
   const mac = e.target.closest('[data-mac]'); if (mac) { audMobCntp = mac.dataset.mac === '1'; return renderApp(); }
+  const metf = e.target.closest('[data-metf]');
+  if (metf) {
+    e.stopPropagation();
+    const v = metf.dataset.metf || null;
+    wlEtfMobFilter = (wlEtfMobFilter === v) ? null : v;
+    return renderApp();
+  }
   const t = e.target;
   const reg = t.closest('[data-reg]'); if (reg) { regSel = regSel === reg.dataset.reg ? null : reg.dataset.reg; return renderApp(); }
   const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; return renderApp(); }
-  const wf = t.closest('[data-wf]'); if (wf) { wlFilter = wf.dataset.wf; openGroups.clear(); return renderApp(); }
+  const wf = t.closest('[data-wf]'); if (wf) { wlFilter = wf.dataset.wf; wlEtfMobFilter = null; openGroups.clear(); return renderApp(); }
   const og = t.closest('[data-og]'); if (og) { const id = og.dataset.og; if (openGroups.has(id)) openGroups.delete(id); else openGroups.add(id); return renderApp(); }
   const op = t.closest('[data-open]'); if (op && !t.closest('.det')) { const k = op.dataset.open; if (abertos.has(k)) abertos.delete(k); else abertos.add(k); return renderApp(); }
   if (t.id === 'btn-sair') { await clearStoredKey(); location.reload(); }

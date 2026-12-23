@@ -250,7 +250,7 @@
     if (lid === 'networking' && grupo === 'optica') {
       return 'CYCLICAL';
     }
-    if (lid === 'compute' && (grupo === 'fab' || grupo === 'servidores')) {
+    if (lid === 'compute' && (grupo === 'fab' || grupo === 'servidores' || tk === 'INTC')) {
       if (COMPOUNDER_EXEMPT_COMPUTE_FAB.has(tk)) return 'COMPOUNDER';
       return 'CYCLICAL';
     }
@@ -783,7 +783,7 @@
     const dispEpsEff = m.nAnalysts < 8 ? Math.max(m.dispEps || 0, (pr && pr.dispEpsMed) || 0) : (m.dispEps || 0);
     const moSpreadEff = h.nLag < 4 ? Math.max(h.moHistSpread || 0, (pr && pr.moSpreadMed) || 0) : (h.moHistSpread || 0);
     const multSpreadEff = h.nLag < 4 ? Math.max(h.multHistSpread || 0, (pr && pr.multSpreadMed) || 0) : (h.multHistSpread || 0);
-    const sigmaE = Math.max(params.sigmaFloorE.COMPOUNDER, dispEpsEff, moSpreadEff * 0.8);
+    const sigmaE = Math.min(0.65, Math.max(params.sigmaFloorE.COMPOUNDER, dispEpsEff, moSpreadEff * 0.8));
     const levBonus = (!isFin && m.netDebtUSD > 0 && m.ocf12USD > 0) ? clamp((m.netDebtUSD / m.ocf12USD) * 0.03, 0, 0.12) : 0;
     const histBuf = h.nLag === 0 ? 0.03 : 0;
     const sigmaM = Math.min(0.35, Math.max(params.sigmaFloorM.COMPOUNDER, multSpreadEff * 0.85) + histBuf + levBonus);
@@ -820,7 +820,7 @@
 
     // Receita e margem correntes/forward com âncora simétrica (evita viés de calendário fiscal vs fallback Yahoo)
     const recFwdRaw = m.rec_ntm || m.rec12USD * (1 + clamp(m.g_rev_hist, -0.25, 0.40));
-    const isMemFab = (lid === 'memory' && p.grupo === 'fab');
+    const isMemFab = (lid === 'memory' && p.grupo === 'fab') || p.tk === 'SNDK';
     const recAnchor = (m.recRunRateUSD && m.recRunRateUSD > m.rec12USD)
       ? Math.min(recFwdRaw, 0.50 * m.rec12USD + 0.50 * m.recRunRateUSD)
       : m.rec12USD;
@@ -851,12 +851,13 @@
       mNorm = mHist + retExc * (mCurr - mHist);
       if (isMemFab) mNorm = Math.min(0.34, mNorm);
 
-      // Soma 1.0x o caixa livre excedente do próximo ano de pico (o caixa que vai entrar de verdade no cofre!)
+      // Soma apenas o EXCESSO de geração livre de pico acima do lucro normalizado de meio de ciclo (sem contar 2× o caixa passado)
+      const eMidRef = Math.max(0.01, (recNorm * Math.max(0.03, mNorm) * 0.79) / m.acoesM);
       if (m.fcl12USD != null && m.fcl12USD > 0) {
-        const fclAdj = Math.max(0, m.fcl12USD - (m.sbc12USD || 0));
-        peakFcfCreditPerShare = 0.85 * (fclAdj / m.acoesM);
+        const fclAdjPerShare = Math.max(0, m.fcl12USD - (m.sbc12USD || 0)) / m.acoesM;
+        peakFcfCreditPerShare = 0.65 * Math.max(0, fclAdjPerShare - eMidRef);
       } else if (m.eps_ntm > 0 && isPeak) {
-        peakFcfCreditPerShare = 0.45 * Math.max(0, m.eps_ntm - (recNorm * mNorm * 0.79) / m.acoesM);
+        peakFcfCreditPerShare = 0.45 * Math.max(0, m.eps_ntm - eMidRef);
       }
     } else {
       // No vale ou prejuízo cíclico, ancora 60% rumo à margem normal de meio de ciclo
@@ -898,7 +899,7 @@
     const pr = (subStats && subStats.peerRisk) || null;
     const dispEpsEff = m.nAnalysts < 8 ? Math.max(m.dispEps || 0, (pr && pr.dispEpsMed) || 0) : (m.dispEps || 0);
     const cycleRisk = isPeak ? clamp((mCurr - mHist) * 0.65, 0.05, 0.30) : 0.12;
-    const sigmaE = Math.max(params.sigmaFloorE.CYCLICAL, dispEpsEff, cycleRisk);
+    const sigmaE = Math.min(0.65, Math.max(params.sigmaFloorE.CYCLICAL, dispEpsEff, cycleRisk));
     const evSpreadEff = h.nLag < 4 ? Math.max(h.evSalesSpread || 0, (pr && pr.evSalesSpreadMed) || 0) : h.evSalesSpread;
     const multSpreadEff = h.nLag < 4 ? Math.max(h.multHistSpread || 0, (pr && pr.multSpreadMed) || 0) : (h.multHistSpread || 0);
     const rawCycSpreadM = (evSpreadEff != null && evSpreadEff > 0 ? evSpreadEff * 0.65 : multSpreadEff * 0.40) + (h.nLag === 0 ? 0.03 : 0);
@@ -932,15 +933,20 @@
     const gmBonus = m.grossMargin != null ? clamp((m.grossMargin - 0.72) * 8.0, -1.5, 2.0) : 0;
 
     // Curva cross-sectional EV/Forward Sales a US10Y = 4.0% ancorada na Rule of 40 Limpa
-    // Com softCap26 monotônico acima de 26x para manter inversão exata na Expectativa Implícita
-    const softCap26 = (x) => x <= 26.0 ? Math.max(2.2, x) : 26.0 + 0.25 * (x - 26.0);
-    const curveEvS4 = softCap26(1.75 + Math.max(0, r40Clean) * 18.5 + Math.max(0, r40Clean - 0.35) * 12.5 + gmBonus);
+    // Estritamente monotônica mesmo abaixo de r40Clean < 0 e com teto anti-bolha ZIRP para h.evSalesHist4
+    const softCap26 = (x) => x <= 0.8 ? (0.4 + 0.5 * x) : (x <= 26.0 ? x : 26.0 + 0.25 * (x - 26.0));
+    const rawCurve = r40Clean >= 0
+      ? (1.75 + r40Clean * 18.5 + Math.max(0, r40Clean - 0.35) * 12.5 + gmBonus)
+      : (1.75 + gmBonus + r40Clean * 6.0);
+    const curveEvS4 = softCap26(rawCurve);
 
     let m0 = curveEvS4;
     let wHist = 0;
+    let evSalesHist4Eff = null;
     if (h.evSalesHist4 != null && h.nLag >= 4) {
-      wHist = 0.55 * (h.nLag / (h.nLag + 4)); // 55% histórico dessensibilizado do ZIRP, 45% curva Rule of 40 limpa
-      m0 = softCap26(wHist * h.evSalesHist4 + (1 - wHist) * curveEvS4);
+      evSalesHist4Eff = Math.min(h.evSalesHist4, curveEvS4 * 1.35);
+      wHist = 0.30 * (h.nLag / (h.nLag + 4)); // máx 30% histórico limitado contra bolha ZIRP, 70%+ curva Rule of 40 limpa
+      m0 = softCap26(wHist * evSalesHist4Eff + (1 - wHist) * curveEvS4);
     }
 
     // Ajuste moderado de revisão 90d sobre o múltiplo justo de crescimento
@@ -957,14 +963,14 @@
     const dispRecEff = m.nAnalysts < 8 ? Math.max(m.dispRec || 0, (pr && pr.dispRecMed) || 0) : (m.dispRec || 0);
     const dispEpsEff = m.nAnalysts < 8 ? Math.max(m.dispEps || 0, (pr && pr.dispEpsMed) || 0) : (m.dispEps || 0);
     const evSpreadEff = h.nLag < 4 ? Math.max(h.evSalesSpread || 0, (pr && pr.evSalesSpreadMed) || 0) : (h.evSalesSpread || 0);
-    const sigmaE = Math.max(params.sigmaFloorE.HIGH_SBC_SOFTWARE, dispRecEff, dispEpsEff ? dispEpsEff * 0.5 : 0);
+    const sigmaE = Math.min(0.65, Math.max(params.sigmaFloorE.HIGH_SBC_SOFTWARE, dispRecEff, dispEpsEff ? dispEpsEff * 0.5 : 0));
     const sigmaM = Math.min(0.35, Math.max(params.sigmaFloorM.HIGH_SBC_SOFTWARE, evSpreadEff * 0.85) + (h.nLag === 0 ? 0.03 : 0));
 
     return {
       valorJusto, gSust: gRevFwd, sigmaE, sigmaM,
       mult4pct: m0, multTarget: evSTarget,
       r40Clean, fcfExSbcMargin, recFwd, netCash, gmBonus, revAdj, wHist,
-      evSalesHist4: h.evSalesHist4 != null ? h.evSalesHist4 : null,
+      evSalesHist4: evSalesHist4Eff,
       fwdMetricName: 'EV/Rec Fwd', fwdMetricVal: evSTarget,
       explain: `Rule of 40 limpa ${(r40Clean * 100).toFixed(1)}% (g ${(gRevFwd * 100).toFixed(0)}% + FCF ex-SBC ${(fcfExSbcMargin * 100).toFixed(0)}%) -> EV/S ${evSTarget.toFixed(1)}× (M₀ ${m0.toFixed(1)}× @ 4%)`
     };
@@ -988,14 +994,7 @@
 
     // Spread histórico AFFO Yield sobre US10Y a 4.0% (~4.2% yield => ~23.8x P/AFFO)
     // Dívida já é servida dentro do OCF (juros pagos antes do OCF), então não subtrai dívida normal.
-    const peerM4 = 23.8 + clamp((gRev - 0.08) * 35.0, -3.0, 5.0);
-    let m0 = peerM4;
-    if (h.evSalesRawAll && h.nLag >= 8 && m.rec12USD > 0) {
-      // Se tivermos o múltiplo P/AFFO implícito histórico via ev_rec
-      const ratios = [];
-      // Fallback seguro: âncora spread AFFO Yield
-      m0 = peerM4;
-    }
+    const m0 = 23.8 + clamp((gRev - 0.08) * 35.0, -3.0, 5.0);
 
     const yTarget = Math.max(0.032, 1.0 / m0 + params.beta.DATACENTER_REIT * (juro10 - params.juroNeutro) / 100.0);
     const mTarget = 1.0 / yTarget;
@@ -1011,7 +1010,7 @@
     const pr = (subStats && subStats.peerRisk) || null;
     const dispRecEff = m.nAnalysts < 8 ? Math.max(m.dispRec || 0, (pr && pr.dispRecMed) || 0) : (m.dispRec || 0);
     const multSpreadEff = h.nLag < 4 ? Math.max(h.multHistSpread || 0, (pr && pr.multSpreadMed) || 0) : (h.multHistSpread || 0);
-    const sigmaE = Math.max(params.sigmaFloorE.DATACENTER_REIT, dispRecEff * 1.1);
+    const sigmaE = Math.min(0.65, Math.max(params.sigmaFloorE.DATACENTER_REIT, dispRecEff * 1.1));
     const sigmaM = Math.min(0.26, Math.max(params.sigmaFloorM.DATACENTER_REIT, dlOcf > 6 ? 0.16 : 0.13, multSpreadEff * 0.70) + (h.nLag === 0 ? 0.02 : 0));
 
     return {
@@ -1047,12 +1046,18 @@
     } else if (netDebt > 0 && gera <= 0) {
       surv -= 35;
     }
+    const recFwd = m.rec_ntm || m.rec12USD || 0;
+    const isPreRev = (p.modo === 'fora' || recFwd < 80e6);
     if (m.rpoUSD > 0 && debt > 0 && m.rpoUSD > debt * 2) surv += 10;
+    if (!isPreRev && m.sbcRatio != null) {
+      if (m.sbcRatio > 0.80) surv -= 45;
+      else if (m.sbcRatio > 0.45) surv -= 25;
+      else if (m.sbcRatio > 0.25) surv -= 10;
+    }
     surv = clamp(Math.round(surv), 5, 98);
 
     // Caso A: Pré-receita (OKLO, SMR, etc.) -> Liquidez tangível + opção de plataforma
-    const recFwd = m.rec_ntm || m.rec12USD || 0;
-    if (p.modo === 'fora' || recFwd < 80e6) {
+    if (isPreRev) {
       const optFloor = Math.max(cashPerShare * 1.35, m.bookPerShareUSD > 0 ? m.bookPerShareUSD * 1.5 : cashPerShare * 1.5);
       const valorJusto = Math.max(0.50, optFloor);
       return {
@@ -1095,7 +1100,7 @@
     }
 
     const valorJusto = Math.max(0.50, equityVal / m.acoesM);
-    const sigmaE = Math.max(params.sigmaFloorE.FRONTIER_OPTIONALITY, m.dispRec || 0);
+    const sigmaE = Math.min(0.65, Math.max(params.sigmaFloorE.FRONTIER_OPTIONALITY, m.dispRec || 0));
     const sigmaM = Math.max(params.sigmaFloorM.FRONTIER_OPTIONALITY, debt > cash ? 0.38 : 0.30);
 
     return {
@@ -1168,7 +1173,7 @@
       const evMkt = Math.max(0.05 * core.recFwd, preco * m.acoesM - (core.netCash || 0));
       const evSImpl = evMkt / core.recFwd;
       const rateFactor = (core.revAdj || 1) * Math.exp(-params.beta.HIGH_SBC_SOFTWARE * (juro10 - params.juroNeutro));
-      const invSoftCap26 = (y) => y <= 26.0 ? y : 26.0 + (y - 26.0) / 0.25;
+      const invSoftCap26 = (y) => y <= 0.8 ? ((y - 0.4) / 0.5) : (y <= 26.0 ? y : 26.0 + (y - 26.0) / 0.25);
       const m0Impl = invSoftCap26(evSImpl / Math.max(0.1, rateFactor));
       const wH = core.wHist || 0;
       const curveCapNeeded = (wH > 0 && core.evSalesHist4 != null)
@@ -1176,10 +1181,12 @@
         : m0Impl;
       const curveNeeded = invSoftCap26(curveCapNeeded);
       const rhs = curveNeeded - 1.75 - (core.gmBonus || 0);
-      const r40Raw = rhs <= 6.475 ? (rhs / 18.5) : (0.35 + (rhs - 6.475) / 31.0);
+      const r40Raw = rhs < 0 ? (rhs / 6.0) : (rhs <= 6.475 ? (rhs / 18.5) : (0.35 + (rhs - 6.475) / 31.0));
       const r40Impl = clamp(r40Raw, -0.50, 2.50);
-      const resumoCurto = `Exige Rule40 limpa ${(r40Impl * 100).toFixed(0)}% (atual ${(core.r40Clean * 100).toFixed(0)}% · EV/S ${evSImpl.toFixed(1)}×)`;
-      const fraseCompleta = `A US$ ${preco.toFixed(2)} (EV/Receita Fwd de ${evSImpl.toFixed(1)}× vs ${core.multTarget.toFixed(1)}× justo), o preço exige Regra dos 40 limpa pós-SBC de ${(r40Impl * 100).toFixed(1)}%, contra ${(core.r40Clean * 100).toFixed(1)}% atuais (crescimento ${fmtSignPct(core.gSust, 0)} + margem FCF pós-SBC ${fmtSignPct(core.fcfExSbcMargin, 0)}).`;
+      const r40Txt = r40Impl <= 0 ? '≤ 0% (estagnação)' : `${(r40Impl * 100).toFixed(0)}%`;
+      const r40FullTxt = r40Impl <= 0 ? '≤ 0% (precificando estagnação)' : `${(r40Impl * 100).toFixed(1)}%`;
+      const resumoCurto = `Exige Rule40 limpa ${r40Txt} (atual ${(core.r40Clean * 100).toFixed(0)}% · EV/S ${evSImpl.toFixed(1)}×)`;
+      const fraseCompleta = `A US$ ${preco.toFixed(2)} (EV/Receita Fwd de ${evSImpl.toFixed(1)}× vs ${core.multTarget.toFixed(1)}× justo), o preço exige Regra dos 40 limpa pós-SBC ${r40FullTxt}, contra ${(core.r40Clean * 100).toFixed(1)}% atuais (crescimento ${fmtSignPct(core.gSust, 0)} + margem FCF pós-SBC ${fmtSignPct(core.fcfExSbcMargin, 0)}).`;
       return {
         metrica: 'Rule of 40 limpa exigida',
         valorImplicito: r40Impl,
@@ -1487,7 +1494,7 @@
 
       let veredito = 'NEUTRA';
       let prelimBuyScore = 0;
-      let levBlocked = false;
+      const levBlocked = Boolean(highRateLevBlock && !trapMotivo);
 
       if (trapMotivo) {
         veredito = 'ARMADILHA / EVITAR';
@@ -1501,13 +1508,11 @@
         pvJusto <= reqPvMax &&
         assimetria >= reqAsym
       ) {
-        if (highRateLevBlock) {
-          levBlocked = true;
-        } else {
+        if (!levBlocked) {
           veredito = 'COMPRA ASSIMÉTRICA';
           prelimBuyScore = assimetria * (1 + 2 * Math.max(0, m.rev90 || 0)) * (1 / Math.max(0.5, pvJusto));
         }
-      } else if (species === 'FRONTIER_OPTIONALITY' && pvJusto <= 0.72 && assimetria >= 1.90 && (core.survivalScore || 0) >= 60) {
+      } else if (!levBlocked && species === 'FRONTIER_OPTIONALITY' && pvJusto <= 0.72 && assimetria >= 1.90 && (core.survivalScore || 0) >= 60) {
         veredito = 'COMPRA ASSIMÉTRICA';
         prelimBuyScore = assimetria * 0.85;
       }
@@ -1630,7 +1635,7 @@
       });
     }
 
-    // Passagem 3: Gate Anti-Manada por Layer (max 25% em COMPRA ASSIMÉTRICA em layers >= 8 papéis)
+    // Passagem 3: Marcação informativa de concentração por Layer (sem censurar desconto real da Watchlist)
     const byLayer = {};
     for (const ev of evaluated) {
       if (ev.status !== 'OK') continue;
@@ -1646,9 +1651,7 @@
         .sort((a, b) => b.prelimBuyScore - a.prelimBuyScore);
       if (buys.length > maxBuys) {
         for (let i = maxBuys; i < buys.length; i++) {
-          buys[i].veredito = 'NEUTRA';
-          buys[i].herdCapped = true;
-          buys[i].explain += ' [gate anti-manada: margem insuficiente frente aos top do layer]';
+          buys[i].layerConcentrado = true;
         }
       }
     }
@@ -1660,6 +1663,42 @@
     };
   }
 
+  function structuralReviewFloor(ev) {
+    if (!ev || !isNum(ev.valorJusto) || ev.valorJusto <= 0) return (ev && isNum(ev.p15)) ? ev.p15 : null;
+    const mult = (ev.species === 'CYCLICAL' || ev.species === 'FRONTIER_OPTIONALITY') ? 0.65 : 0.72;
+    return Number((ev.valorJusto * mult).toFixed(2));
+  }
+
+  function computeOperationalVerdict(ev, tecInfo, opts) {
+    if (!ev || ev.status !== 'OK') return { vereditoOp: '—', familiaCor: 'neutro' };
+    const tec = tecInfo || ev.tecnico || {};
+    const est = tec.estagio || null;
+    const opt = opts || {};
+    if (ev.veredito === 'ESPECULATIVA / OPÇÃO') return { vereditoOp: 'OPÇÃO', familiaCor: 'roxo' };
+    if (ev.trapMotivo || ev.veredito === 'ARMADILHA / EVITAR') return { vereditoOp: 'EVITAR', familiaCor: 'vermelho' };
+    if (opt.quarentenaCompra || ev.veredito === 'AGUARDAR (ALERTA SEC)') return { vereditoOp: 'PAUSA SEC', familiaCor: 'azul' };
+    if (ev.veredito === 'ESTICADA') return { vereditoOp: 'ESTICADA', familiaCor: 'ambar' };
+
+    const rev90 = isNum(ev.rev90) ? ev.rev90 : null;
+    const revOk = Boolean(rev90 != null && rev90 >= 0);
+    const pv = isNum(ev.pvJusto) ? ev.pvJusto : 99.0;
+    const vj = isNum(ev.valorJusto) ? ev.valorJusto : 0.0;
+    const minC120 = isNum(tec.minClose120d) ? tec.minClose120d : ev.preco;
+    const minPv120 = (vj > 0 && isNum(minC120) && minC120 > 0) ? (minC120 / vj) : pv;
+    const teveDesconto120d = Boolean(pv <= DEFAULT_PARAMS.passRightEntryPvMax || minPv120 <= DEFAULT_PARAMS.passRightEntryPvMax);
+    const asym = isNum(ev.assimetria) ? ev.assimetria : 0;
+
+    if (!ev.levBlocked && revOk && asym >= DEFAULT_PARAMS.asymmetryBase) {
+      if (est === 'ESTAGIO_2' && (ev.veredito === 'COMPRA ASSIMÉTRICA' || (teveDesconto120d && pv < DEFAULT_PARAMS.passRightDoorPvMax))) {
+        return { vereditoOp: 'COMPRA · EST. 2', familiaCor: 'verde' };
+      }
+      if (ev.veredito === 'COMPRA ASSIMÉTRICA' || pv <= DEFAULT_PARAMS.passRightEntryPvMax) {
+        return { vereditoOp: 'ANTECÂMARA', familiaCor: 'azul' };
+      }
+    }
+    return { vereditoOp: 'NEUTRA', familiaCor: 'neutro' };
+  }
+
   // ---------- 6. Veredito para Posição em Carteira ----------
   function evaluatePositionAction(ev, pos) {
     if (!ev || ev.status !== 'OK') return { acao: 'MANTER', motivo: 'Sem avaliação fundamental completa' };
@@ -1667,10 +1706,11 @@
     const peso = isNum(pos.peso) ? pos.peso : 0;
     const pesoAmarelo = isNum(pos.pesoAmarelo) ? pos.pesoAmarelo : 0.10;
     const pesoMax = isNum(pos.pesoMax) ? pos.pesoMax : 0.20;
+    const pisoEst = structuralReviewFloor(ev);
     if (pos.secAlertMotivo) {
       return {
         acao: 'REVISAR TESE',
-        pisoRevisao: ev.p15,
+        pisoRevisao: pisoEst,
         zonaCompra: ev.zonaCompra,
         valorJusto: ev.valorJusto,
         p50_12m: ev.p50,
@@ -1679,30 +1719,24 @@
       };
     }
     const revCollapse = ev.rev90 != null && ev.rev90 < -0.10;
-    const hasDeterioration = Boolean(
-      ev.trapMotivo ||
-      revCollapse ||
-      (ev.rev90 != null && ev.rev90 < -0.02) ||
-      pos.estagio === 'ESTAGIO_4' ||
-      ev.pvJusto > 0.95
-    );
+    const hasDeterioration = Boolean(ev.rev90 != null && ev.rev90 < -0.02);
 
-    if (ev.trapMotivo || revCollapse || (ev.preco < ev.p15 && hasDeterioration)) {
+    if (ev.trapMotivo || revCollapse || (isNum(pisoEst) && ev.preco < pisoEst && hasDeterioration)) {
       return {
         acao: 'REVISAR TESE',
-        pisoRevisao: ev.p15,
+        pisoRevisao: pisoEst,
         zonaCompra: ev.zonaCompra,
         valorJusto: ev.valorJusto,
         p50_12m: ev.p50,
         tetoRealizar: ev.tetoRealizar,
-        motivo: ev.trapMotivo || (revCollapse ? `revisão 90d de ${(ev.rev90 * 100).toFixed(1)}%` : 'preço abaixo do P15 com sinal de deterioração')
+        motivo: ev.trapMotivo || (revCollapse ? `revisão 90d de ${(ev.rev90 * 100).toFixed(1)}%` : `abaixo do piso estrutural (US$ ${pisoEst}) com deterioração`)
       };
     }
 
     if (ev.preco >= ev.tetoRealizar || peso > pesoMax) {
       return {
         acao: 'REALIZAR PARCIAL',
-        pisoRevisao: ev.p15,
+        pisoRevisao: pisoEst,
         zonaCompra: ev.zonaCompra,
         valorJusto: ev.valorJusto,
         p50_12m: ev.p50,
@@ -1714,7 +1748,7 @@
     if (pos.travaRompida && peso >= pesoAmarelo) {
       return {
         acao: 'PROTEGER LUCRO (PARCIAL)',
-        pisoRevisao: ev.p15,
+        pisoRevisao: pisoEst,
         zonaCompra: ev.zonaCompra,
         valorJusto: ev.valorJusto,
         p50_12m: ev.p50,
@@ -1733,9 +1767,16 @@
       ? Boolean(pos.teveDesconto120d)
       : Boolean(ev.pvJusto <= DEFAULT_PARAMS.passRightEntryPvMax || minPv120 <= DEFAULT_PARAMS.passRightEntryPvMax);
     const revOk = isNum(ev.rev90) && ev.rev90 >= 0;
-    const canBuyOrPass = (
-      ev.veredito === 'COMPRA ASSIMÉTRICA' ||
-      (pos.estagio === 'ESTAGIO_2' && teveDesconto120d && ev.pvJusto < DEFAULT_PARAMS.passRightDoorPvMax && isNum(ev.assimetria) && ev.assimetria >= DEFAULT_PARAMS.asymmetryBase && revOk && !ev.trapMotivo && ev.veredito !== 'ESTICADA')
+    const canBuyOrPass = Boolean(
+      !ev.levBlocked &&
+      !pos.quarentenaCompra &&
+      !ev.trapMotivo &&
+      ev.veredito !== 'ESTICADA' &&
+      ev.veredito !== 'AGUARDAR (ALERTA SEC)' &&
+      (
+        ev.veredito === 'COMPRA ASSIMÉTRICA' ||
+        (pos.estagio === 'ESTAGIO_2' && teveDesconto120d && ev.pvJusto < DEFAULT_PARAMS.passRightDoorPvMax && isNum(ev.assimetria) && ev.assimetria >= DEFAULT_PARAMS.asymmetryBase && revOk)
+      )
     );
 
     if (canBuyOrPass && peso < pesoMax * 0.90) {
@@ -1744,7 +1785,7 @@
         const lAmTxt = isNum(pos.layerLimAmarelo) ? pos.layerLimAmarelo.toFixed(0) + '%' : 'amarelo';
         return {
           acao: 'MANTER · LAYER CHEIO',
-          pisoRevisao: ev.p15,
+          pisoRevisao: pisoEst,
           zonaCompra: ev.zonaCompra,
           valorJusto: ev.valorJusto,
           p50_12m: ev.p50,
@@ -1755,7 +1796,7 @@
       if (pos.estagio === 'ESTAGIO_2' && revOk) {
         return {
           acao: 'ACUMULAR',
-          pisoRevisao: ev.p15,
+          pisoRevisao: pisoEst,
           zonaCompra: ev.zonaCompra,
           valorJusto: ev.valorJusto,
           p50_12m: ev.p50,
@@ -1767,7 +1808,7 @@
         const estTxt = pos.estagio ? pos.estagio.replace('ESTAGIO_', 'Est. ') : 'sem Est. 2';
         return {
           acao: 'AGUARDAR PISO',
-          pisoRevisao: ev.p15,
+          pisoRevisao: pisoEst,
           zonaCompra: ev.zonaCompra,
           valorJusto: ev.valorJusto,
           p50_12m: ev.p50,
@@ -1779,7 +1820,7 @@
 
     return {
       acao: 'MANTER',
-      pisoRevisao: ev.p15,
+      pisoRevisao: pisoEst,
       zonaCompra: ev.zonaCompra,
       valorJusto: ev.valorJusto,
       p50_12m: ev.p50,
@@ -1801,11 +1842,12 @@
 
     const asymRaw = Number(((isNum(ev.assimetria) ? ev.assimetria : 0)).toFixed(2));
     const asym = clamp(asymRaw, 0, 12.0);
-    const hasTrapOrSec = Boolean(ev.trapMotivo || ev.veredito === 'ARMADILHA / EVITAR' || ev.veredito === 'AGUARDAR (ALERTA SEC)');
+    const hasTrapOrSec = Boolean(ev.trapMotivo || ev.veredito === 'ARMADILHA / EVITAR' || ev.veredito === 'AGUARDAR (ALERTA SEC)' || ev.quarentenaCompra);
     const revOk = Boolean(rev90 != null && rev90 >= 0);
 
     const isNobre = Boolean(
       !hasTrapOrSec &&
+      !ev.levBlocked &&
       ev.veredito !== 'ESTICADA' &&
       asym >= DEFAULT_PARAMS.asymmetryBase &&
       revOk &&
@@ -1815,6 +1857,7 @@
     const isAntecamara = Boolean(
       !isNobre &&
       !hasTrapOrSec &&
+      !ev.levBlocked &&
       ev.veredito !== 'ESTICADA' &&
       asym >= DEFAULT_PARAMS.asymmetryBase &&
       revOk &&
@@ -1822,33 +1865,15 @@
     );
 
     let quad = 'QUALIDADE_PRECIFICADA';
-    if (Boolean(ev.trapMotivo) || ev.veredito === 'ARMADILHA / EVITAR' || asym < 1.0 || (asym < DEFAULT_PARAMS.asymmetryBase && rev90 != null && rev90 < 0)) quad = 'CAUTELA_OU_ARMADILHA';
+    if (hasTrapOrSec || ev.veredito === 'ESTICADA' || asym < 1.0 || (pv > 1.05 && rev90 != null && rev90 < 0)) quad = 'CAUTELA_OU_ARMADILHA';
     else if (isNobre) quad = 'NOBRE';
     else if (isAntecamara) quad = 'ANTECAMARA';
-    else if (asym >= DEFAULT_PARAMS.asymmetryBase) quad = 'CONTRARIAN';
+    else if (pv <= 1.0 && !revOk) quad = 'CONTRARIAN';
 
-    let score = 0.0;
-    if (quad === 'NOBRE') {
-      score = 56.0 + clamp((rev90 || 0) * 180.0, 0.0, 26.0) + clamp((1.0 - pv) * 40.0, 0.0, 14.0);
-      score = clamp(score, 54.0, 96.0);
-    } else if (quad === 'ANTECAMARA') {
-      const baseSt = est === 'ESTAGIO_1' ? 30.0 : (est === 'ESTAGIO_3' ? 22.0 : 8.0);
-      score = baseSt + clamp((rev90 || 0) * 70.0, 0.0, 14.0);
-      score = clamp(score, 4.0, 46.0);
-    } else if (asym >= DEFAULT_PARAMS.asymmetryBase) {
-      if (quad === 'CAUTELA_OU_ARMADILHA') {
-        score = clamp(-55.0 + clamp((rev90 || 0) * 80.0, -35.0, 20.0), -95.0, -30.0);
-      } else {
-        score = clamp(-22.0 + clamp((rev90 || 0) * 120.0, -45.0, 16.0) - clamp((pv - 0.90) * 30.0, -6.0, 20.0), -88.0, -4.0);
-      }
-    } else {
-      if (quad === 'CAUTELA_OU_ARMADILHA') {
-        score = clamp(-35.0 + clamp((rev90 || 0) * 150.0, -55.0, 25.0), -95.0, -5.0);
-      } else {
-        score = clamp(15.0 + clamp((rev90 || 0) * 200.0, 0.0, 75.0), 8.0, 92.0);
-      }
-    }
-    score = Number(score.toFixed(1));
+    // Coordenadas contínuas ortogonais reais: X = Desconto vs. VJ (%), Y = Revisão ΔEPS 90d (%)
+    const xCont = Number(clamp((1.0 - pv) * 100.0, -80.0, 65.0).toFixed(1));
+    const yCont = Number(clamp(((rev90 != null ? rev90 : 0) * 100.0), -25.0, 35.0).toFixed(2));
+    const opV = computeOperationalVerdict(ev, tec, { quarentenaCompra: Boolean(ev.quarentenaCompra) });
 
     const m5 = ev.margem5a || {};
     const bh = ev.baseHistorica || {};
@@ -1859,12 +1884,15 @@
       nome: ev.nome,
       layer: ev.layer,
       species: ev.species,
-      x: score,
-      y: asym,
+      x: xCont,
+      y: yCont,
       yRaw: asymRaw,
+      descontoPct: xCont,
       pvJusto: isNum(ev.pvJusto) ? Number(ev.pvJusto.toFixed(2)) : 0,
       rev90Pct: rev90 != null ? Number((rev90 * 100.0).toFixed(1)) : null,
       veredito: ev.veredito,
+      vereditoOperacional: opV.vereditoOp,
+      familiaCor: opV.familiaCor,
       vereditoPosicao: posInfo ? posInfo.vereditoPosicao : null,
       tenho: !!posInfo,
       tenhoPeso: posInfo && isNum(posInfo.peso) ? Number(posInfo.peso.toFixed(1)) : null,
@@ -1888,6 +1916,8 @@
     classifySpecies,
     extractCleanMetrics,
     evaluateUniverse,
+    structuralReviewFloor,
+    computeOperationalVerdict,
     evaluatePositionAction,
     computeQuadrantePoint,
     normLayer,

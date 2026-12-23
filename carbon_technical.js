@@ -582,7 +582,7 @@
         if ((tRomp || (isNum(s50Now) && cNow < s50Now)) && (!isNum(s200Now) || cNow >= s200Now * 0.985)) {
           return 3;
         }
-      } else if (tRomp || (tArm && isNum(s50Now) && cNow < s50Now && (!isNum(s200Now) || cNow >= s200Now * 0.92))) {
+      } else if ((tRomp || (tArm && isNum(s50Now) && cNow < s50Now)) && (!isNum(s200Now) || cNow >= s200Now * 0.92)) {
         return 3;
       }
       if (isNum(maNow) && cNow > maNow && slope >= -0.002 && (!isNum(s50Now) || cNow >= s50Now * 0.97) && (!isNum(s200Now) || cNow >= s200Now * 0.99)) {
@@ -622,46 +622,37 @@
 
     // Combined Value + Timing Portuguese Badge
     const vrd = ctx.veredito || '';
-    let etiquetaMomento = 'Neutro · Sem sinal';
+    let etiquetaMomento = 'Neutro';
     let tomMomento = 'neutro';
     if (n < 50) {
-      etiquetaMomento = 'IPO Recente (histórico curto)';
+      etiquetaMomento = 'IPO Recente';
       tomMomento = 'neutro';
     } else if (isEtf && estagio === 'ESTAGIO_4') {
-      etiquetaMomento = travaRompida ? 'Pressão Vendedora (Est. 4) · Trava rompida' : 'Pressão Vendedora (Estágio 4)';
+      etiquetaMomento = travaRompida ? 'Est. 4 · Trava rompida' : 'Est. 4 · Queda';
       tomMomento = 'vermelho';
     } else if (isEtf && travaRompida) {
-      etiquetaMomento = `Perdeu Trava ATR + MM50 (Est. ${estagioNum || 3})`;
+      etiquetaMomento = `Est. ${estagioNum || 3} · Perdeu Trava`;
       tomMomento = 'alerta';
     } else if (isEtf && abaixoChandelier) {
-      etiquetaMomento = 'Alerta Trava ATR · Testando MM50';
+      etiquetaMomento = 'Alerta Trava · MM50';
       tomMomento = 'amarelo';
     } else if (travaRompida) {
-      etiquetaMomento = 'Perdeu Trava ATR · Proteger lucro';
+      etiquetaMomento = 'Perdeu Trava ATR';
       tomMomento = 'alerta';
     } else if (vrd === 'ESTICADA' && estagio === 'ESTAGIO_3') {
-      etiquetaMomento = 'Esticada em Distribuição (Est. 3)';
+      etiquetaMomento = 'Est. 3 · Distribuição';
       tomMomento = 'alerta';
-    } else if (vrd === 'COMPRA ASSIMÉTRICA' && (estagio === 'ESTAGIO_1' || estagio === 'ESTAGIO_2')) {
-      etiquetaMomento = estagio === 'ESTAGIO_1' ? 'Barata + Formando Base (Est. 1)' : 'Barata + Em Retomada (Est. 2)';
-      tomMomento = 'verde';
-    } else if (vrd === 'COMPRA ASSIMÉTRICA' && estagio === 'ESTAGIO_3') {
-      etiquetaMomento = 'Barata em Correção (Est. 3)';
-      tomMomento = 'amarelo';
-    } else if (vrd === 'COMPRA ASSIMÉTRICA' && estagio === 'ESTAGIO_4') {
-      etiquetaMomento = 'Barata em Queda (aguardar piso)';
-      tomMomento = 'amarelo';
-    } else if (estagio === 'ESTAGIO_1') {
-      etiquetaMomento = virouAzulRecente ? 'Base + Impulso virou azul' : 'Formando Base (Estágio 1)';
-      tomMomento = 'azul';
     } else if (estagio === 'ESTAGIO_2') {
-      etiquetaMomento = 'Tendência Limpa (Estágio 2)';
+      etiquetaMomento = 'Est. 2 · Tendência';
       tomMomento = 'verde';
+    } else if (estagio === 'ESTAGIO_1') {
+      etiquetaMomento = virouAzulRecente ? 'Est. 1 · Base + Impulso' : 'Est. 1 · Base';
+      tomMomento = 'azul';
     } else if (estagio === 'ESTAGIO_3') {
-      etiquetaMomento = 'Topo / Lateral (Estágio 3)';
+      etiquetaMomento = 'Est. 3 · Lateral';
       tomMomento = 'amarelo';
     } else if (estagio === 'ESTAGIO_4') {
-      etiquetaMomento = 'Pressão Vendedora (Estágio 4)';
+      etiquetaMomento = 'Est. 4 · Queda';
       tomMomento = 'vermelho';
     }
 
@@ -694,6 +685,7 @@
       virouAzulRecente,
       rsAtual: ov.rsAtual,
       rsDelta20dPct: ov.rsDelta20dPct,
+      benchLabel: ctx.benchLabel || 'SOX',
       estagio,
       estagioNum,
       semanasEstagio,
@@ -707,12 +699,17 @@
   function evaluateBatch(payload) {
     const tickers = (payload && payload.tickers) || {};
     const soxBars = (payload && payload.soxBars) || [];
+    const benchMap = (payload && payload.benchMap) || {};
     const out = {};
     const keys = Object.keys(tickers);
     for (let i = 0; i < keys.length; i++) {
       const tk = keys[i];
       const item = tickers[tk];
-      out[tk] = computeTechnicalProfile(item.bars || [], soxBars, item.ctx || {});
+      const bTk = item.benchTk || (item.ctx && item.ctx.benchLabel) || null;
+      const bBars = (item.benchBars && item.benchBars.length)
+        ? item.benchBars
+        : (bTk && benchMap[bTk] && benchMap[bTk].length ? benchMap[bTk] : soxBars);
+      out[tk] = computeTechnicalProfile(item.bars || [], bBars, item.ctx || {});
     }
     return out;
   }
