@@ -90,6 +90,23 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .vrd.trp{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
 .vrd.esp{background:#F0ECF8;color:#523680;border:1px solid #C9B8E6}
 .vrd.qnt{background:#F8EAF1;color:#7A2B53;border:1px solid #DFA9C4}
+.vrd.form{background:#F4F1EA;color:#6B4E16;border:1px solid #DFC896}
+.mc-twins-m{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.mc-twin-m{display:inline-flex;align-items:center;justify-content:center;min-width:41px;padding:2px 5px;border-radius:4px;font:700 10.5px/1.15 -apple-system,sans-serif;font-variant-numeric:tabular-nums;border:1px solid transparent}
+.mc-twin-m.tw-g{background:#E6F6F0;color:#0E7C61;border-color:#9EE0C9}
+.mc-twin-m.tw-b{background:#EBF3FE;color:#1D528A;border-color:#B6D2F5}
+.mc-twin-m.tw-s{background:#F1F5F9;color:#475569;border-color:#CBD5E1}
+.mc-twin-m.tw-a{background:#FEF3C7;color:#92400E;border-color:#FCD34D}
+.mc-twin-m.tw-r{background:#FCE8E7;color:#8E211E;border-color:#E7AEAC}
+.f1w-m{display:inline-flex;align-items:center;gap:4px;font:600 10.8px/1.2 -apple-system,sans-serif;color:var(--ink);white-space:nowrap}
+.f1w-dot-m{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.sr-bm{display:inline-block;font:700 9.5px/1.15 -apple-system,sans-serif;padding:1.5px 5px;border-radius:3px;white-space:nowrap}
+.sr-bm.sup{background:#E0F7F4;color:#0F6A61;border:1px solid #8CE0D5}
+.sr-bm.res{background:#FEF3C7;color:#92400E;border:1px solid #F6CE7B}
+.sr-bm.veto{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
+.sr-bm.opc{background:#F0ECF8;color:#523680;border:1px solid #C9B8E6}
+.reg-m-bar{position:relative;height:8.5px;border-radius:5px;background:#EEF2F6;border:1px solid #D5DEE9;width:100%}
+.reg-m-pin{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--navy);border:1.6px solid #fff;box-shadow:0 0 0 1px var(--navy)}
 .r2{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;font-variant-numeric:tabular-nums}
 .cone{flex:1;min-width:0}
 .cbar{position:relative;height:7px;background:#E5E9F0;border-radius:4px}
@@ -253,6 +270,9 @@ table.perf-tb-m{width:100%;border-collapse:collapse;font-size:10px;margin-top:8p
 table.perf-tb-m th,table.perf-tb-m td{border-bottom:1px solid #ECE7DC;padding:4px 3px;text-align:right}
 table.perf-tb-m th:first-child,table.perf-tb-m td:first-child{text-align:left}
 table.perf-tb-m th{background:#F4F7FC;color:var(--navy);font-weight:700}
+.ico-sup,.ico-res{display:inline-block;font-size:7px;line-height:.85;vertical-align:1px;margin-right:2px}
+.ico-sup{border-bottom:2px solid currentColor;padding-bottom:1.5px}
+.ico-res{border-top:2px solid currentColor;padding-top:1.5px}
 </style>
 </head>
 <body>
@@ -279,7 +299,7 @@ table.perf-tb-m th{background:#F4F7FC;color:var(--navy);font-weight:700}
 <div id="mrx-modal" class="mrx-modal" hidden></div>
 <script src="./carbon_engine.js?v=a4e5b108e8"></script>
 <script src="./carbon_technical.js?v=0af81b726b"></script>
-<script src="./carbon_multicriterio.js?v=9d3148e804"></script>
+<script src="./carbon_multicriterio.js?v=730f680460"></script>
 <script src="./carbon_candles_1w.js?v=c12b637072"></script>
 <script src="./chart.umd.js?v=b7929ad4d5"></script>
 <script>
@@ -377,7 +397,7 @@ const MOB_MC_Z_CATS = {
     ['F2', 'F2 · Alta', '#0E7C61'],
     ['F1', 'F1 · Base', '#2563EB'],
     ['F3', 'F3 · Lat.', '#B45309'],
-    ['F4', 'F4 · Queda ▼', '#DC2626']
+    ['F4', 'F4 · Queda', '#DC2626']
   ],
   qual: [
     ['Q_ELITE', 'Elite ≥75', '#0E7C61'],
@@ -417,7 +437,7 @@ const mobMcZActive = {
   qual: new Set(['Q_ELITE', 'Q_SOLIDA', 'Q_FRACA']),
   assim: new Set(['A_FORTE', 'A_JUSTA', 'A_CARA', 'A_TETO'])
 };
-let mobMcOnlyPiso = false, mobMcShowVeto = true;
+let mobMcOnlyPiso = false, mobMcFrontFilter = null, mobMcShowVeto = true;
 let mobMcFocus = { x: null, y: null }, mobHitZones = [];
 function setMobMcAxis(role, newDim) {
   if (!['assim', 'qual', 'fase'].includes(newDim)) return;
@@ -460,11 +480,12 @@ function mobMcFocusMatches(p) {
 function mobMcPointVisible(p) {
   if (p.painelLateral) {
     if (!mobMcShowVeto && !(mobQuadFilter === 'tenho' && Boolean(p.tenho))) return false;
-    if (mobMcOnlyPiso) return false;
+    if (mobMcOnlyPiso || mobMcFrontFilter) return false;
     if (mobMcAxes.z === 'qual') return true;
     return mobMcZActive[mobMcAxes.z].has(mobMcDimBandOf(p, mobMcAxes.z));
   }
   if (mobMcOnlyPiso && !p.temDefesaPiso1W) return false;
+  if (mobMcFrontFilter && p.fronteira1W !== mobMcFrontFilter) return false;
   return mobMcZActive[mobMcAxes.z].has(mobMcBucketOf(p, mobMcAxes.z));
 }
 function fmtAssimReguaMobMc(obj, shortMode) {
@@ -484,7 +505,7 @@ const mobPerfHidden = new Set();
 let chartPerfMob = null, chartFireMob = null;
 const maskU = s => hideVals ? 'US$ ••••••' : s;
 const maskB = s => hideVals ? 'R$ ••••••' : s;
-const maskP = s => hideVals ? '•••%' : s;
+const maskP = s => s;
 const abertos = new Set(), openGroups = new Set();
 let chartAlloc = null;
 
@@ -595,7 +616,7 @@ function ensureMobileMc33() {
   if (MC33_DOC || MC33_PEND || !AES_KEY) return;
   MC33_PEND = (async () => {
     try {
-      const r = await fetch('./carbon_mc33.enc.json?v=e64f420b91', { cache: 'no-store' });
+      const r = await fetch('./carbon_mc33.enc.json?v=b26e71c11b', { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       MC33_DOC = await tryDecryptEnvelope(env, AES_KEY);
@@ -615,7 +636,7 @@ function loadMobile5yShard(sIdx) {
   if (OHLCV_SHARDS_PEND[sIdx]) return OHLCV_SHARDS_PEND[sIdx];
   OHLCV_SHARDS_PEND[sIdx] = (async () => {
     try {
-      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=4cebcc58aa`, { cache: 'no-store' });
+      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=2fb38c5eec`, { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       const dec = await tryDecryptEnvelope(env, AES_KEY);
@@ -684,13 +705,14 @@ function daysBetweenISO(iso) {
 
 function vrdBadge(v) {
   if (!v) return '<span class="vrd neu">—</span>';
-  if (v === 'DEFESA PISO 1W' || v === 'GATILHO PISO 1W') return `<span class="vrd gat">${esc(v)}</span>`;
+  if (v === 'DEFESA SUPORTE 1W' || v === 'DEFESA PISO 1W' || v === 'GATILHO PISO 1W') return `<span class="vrd gat">${esc(v)}</span>`;
   if (v === 'MANTER · FASE 2') return `<span class="vrd hold2">${esc(v)}</span>`;
-  if (v === 'PRECIFICADA' || v === 'MANTER · VIGILÂNCIA') return `<span class="vrd prec">${esc(v)}</span>`;
+  if (v === 'PREÇO CHEIO' || v === 'PRECIFICADA' || v === 'MANTER · VIGILÂNCIA') return `<span class="vrd prec">${esc(v)}</span>`;
+  if (v === 'BASE EM FORMAÇÃO') return `<span class="vrd form">${esc(v)}</span>`;
   if (v === 'ALERTA FASE 3→4' || v === 'REDUZIR · FASE 3→4') return `<span class="vrd tc">${esc(v)}</span>`;
   if (v === 'COMPRA · FASE 2' || v === 'ADD TÁTICO' || v === 'COMPRA · EST. 2' || v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR' || v === 'MARÉ FAVORÁVEL') return `<span class="vrd buy">${esc(v)}</span>`;
-  if (v === 'ANTECÂMARA' || v === 'OBS. PISO (NÃO VENDER FUNDO)' || v === 'AGUARDAR PISO' || v === 'PAUSA SEC' || v === 'AGUARDAR (ALERTA SEC)' || v === 'EM TRANSIÇÃO' || v === 'TESE REVISADA') return `<span class="vrd wait">${esc(v)}</span>`;
-  if (v === 'ESTICADA' || v === 'APERTAR STOP' || v === 'ALERTA TRIM 1W' || v === 'TRIM TÁTICO' || v === 'QUARENTENA SEC' || v === 'REALIZAR PARCIAL' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PROTEGER LUCRO' || v === 'MANTER · LAYER CHEIO' || v === 'PERDEU TRAVA' || v === 'TRAVA ATR') return `<span class="vrd str">${esc(v)}</span>`;
+  if (v === 'EM BASE 1W' || v === 'OBS. SUPORTE (F4)' || v === 'ANTECÂMARA' || v === 'OBS. PISO (NÃO VENDER FUNDO)' || v === 'AGUARDAR PISO' || v === 'PAUSA SEC' || v === 'AGUARDAR (ALERTA SEC)' || v === 'EM TRANSIÇÃO' || v === 'TESE REVISADA') return `<span class="vrd wait">${esc(v)}</span>`;
+  if (v === 'EUFORIA' || v === 'ESTICADA' || v === 'APERTAR STOP' || v === 'ALERTA TRIM 1W' || v === 'TRIM TÁTICO' || v === 'QUARENTENA SEC' || v === 'REALIZAR PARCIAL' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PROTEGER LUCRO' || v === 'MANTER · LAYER CHEIO' || v === 'PERDEU TRAVA' || v === 'TRAVA ATR') return `<span class="vrd str">${esc(v)}</span>`;
   if (v === 'VETADO' || v === 'REVISAR · RED FLAG' || v === 'ESTOURO DE PESO' || v === 'EVITAR' || v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE' || v === 'MARÉ CONTRA') return `<span class="vrd trp">${esc(v)}</span>`;
   if (v === 'OPÇÃO' || v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
   if (v === 'SLEEVE QUANTUM') return `<span class="vrd qnt">${esc(v)}</span>`;
@@ -965,6 +987,7 @@ function recomputeAll() {
       }
       const stTat = window.CarbonCandles1W.emitirSinaisTaticos(fEv, tec1w);
       const opMc = window.CarbonMultiCriterio.computeOperationalVerdictMC(fEv, tec1w, stTat);
+      const fgMc = window.CarbonMultiCriterio.computeFronteiraEGatilhosMC(fEv, tec1w, stTat);
       const f33 = (met33PorTk && met33PorTk[tk]) ? window.CarbonMultiCriterio.getLayerKingsAnd8Blocks(tk, met33PorTk[tk], fEv) : null;
       const comp = fEv.comparacaoPreco || {};
       const pvJ = comp.pSobreJusto;
@@ -1040,6 +1063,13 @@ function recomputeAll() {
         ficha33: f33,
         proximoSuporteUsd: stTat.proximoSuporteUsd,
         tetoTecnicoUsd: stTat.tetoTecnicoUsd,
+        fronteira1W: fgMc.fronteira1W,
+        suporte1WUsd: fgMc.suporte1WUsd,
+        resistencia1WUsd: fgMc.resistencia1WUsd,
+        suporteConfirmado1W: fgMc.suporteConfirmado1W,
+        resistenciaRejeicao1W: fgMc.resistenciaRejeicao1W,
+        protecaoCarteira: fgMc.protecaoCarteira,
+        pontoEntrada: fgMc.pontoEntrada,
         veredito: opMc.vereditoOp,
         vereditoOperacional: opMc.vereditoOp,
         familiaCor: opMc.familiaCor,
@@ -1614,26 +1644,40 @@ function recomputeAll() {
   };
 }
 
+function fmtShortMobU(n) {
+  if (!ok(n)) return '—';
+  if (n >= 100) return '$' + Math.round(n).toLocaleString('en-US');
+  if (n >= 20) return '$' + n.toFixed(1).replace('.', ',');
+  return '$' + n.toFixed(2).replace('.', ',');
+}
+
 function coneBarHTML(c) {
-  if (!c || !ok(c.p15) || !ok(c.p85) || !ok(c.preco)) return '—';
-  if (mobModelVer === 'mc' && ok(c.valorPiso) && ok(c.valorTeto)) {
-    const piso = c.valorPiso, vj = ok(c.valorJusto) ? c.valorJusto : c.p50, teto = c.valorTeto;
-    const lo = Math.min(piso, c.preco, vj || piso) * 0.92;
-    const hi = Math.max(teto, c.preco, vj || 0) * 1.04;
-    const span = Math.max(0.01, hi - lo);
-    const pos = v => Math.max(2, Math.min(98, ((v - lo) / span) * 100));
-    const lP = pos(piso), lJ = pos(vj || piso), lT = pos(teto);
-    const fmtM = v => v < 100 ? v.toFixed(1) : Math.round(v);
+  if (!c) return '—';
+  if (mobModelVer === 'mc') {
+    if (c.portaoSolvencia === 'VETO_SOLVENCIA' || c.quarentenaSec) {
+      const lbl = c.quarentenaSec && c.portaoSolvencia !== 'VETO_SOLVENCIA' ? 'Bloqueada (SEC)' : 'Bloqueada (Solvência)';
+      return `<div class="cone" style="text-align:center;font:600 9.5px/1.2 -apple-system,sans-serif;color:#8E211E;background:#FCE8E7;border:1px solid #E7AEAC;border-radius:4px;padding:3px 6px">${lbl}</div>`;
+    }
+    if (!ok(c.valorPiso) || !ok(c.valorTeto) || !ok(c.preco)) return '—';
+    const piso = c.valorPiso, vj = ok(c.valorJusto) ? c.valorJusto : c.p50, teto = c.valorTeto, px = c.preco;
+    let pct = 50;
+    if (px <= piso) pct = Math.max(3, 8 - ((piso - px) / Math.max(0.5, piso * 0.25)) * 5);
+    else if (ok(vj) && px <= vj) pct = 8 + ((px - piso) / Math.max(0.01, vj - piso)) * 42;
+    else if (ok(vj) && px <= teto) pct = 50 + ((px - vj) / Math.max(0.01, teto - vj)) * 42;
+    else pct = Math.min(97, 92 + ((px - teto) / Math.max(0.5, teto * 0.25)) * 5);
     return `<div class="cone">
-      <div class="cbar">
-        <div class="crng" style="left:${lP.toFixed(1)}%;width:${Math.max(2,lJ-lP).toFixed(1)}%;background:#99E2C8"></div>
-        <div class="crng" style="left:${lJ.toFixed(1)}%;width:${Math.max(2,lT-lJ).toFixed(1)}%;background:#C3D2E5"></div>
-        ${ok(vj)?`<div class="cvj" style="left:${lJ.toFixed(1)}%"></div>`:''}
-        <div class="cpx" style="left:${pos(c.preco).toFixed(1)}%"></div>
+      <div class="reg-m-bar">
+        <div style="position:absolute;left:8%;width:42%;top:1px;bottom:1px;background:rgba(14,124,97,.17);border-radius:3px 0 0 3px"></div>
+        <div style="position:absolute;left:50%;width:42%;top:1px;bottom:1px;background:rgba(100,116,139,.13);border-radius:0 3px 3px 0"></div>
+        <div style="position:absolute;left:8%;top:1px;bottom:1px;width:1px;background:#94A3B8"></div>
+        <div style="position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--navy)"></div>
+        <div style="position:absolute;left:92%;top:1px;bottom:1px;width:1px;background:#94A3B8"></div>
+        <div class="reg-m-pin" style="left:${pct.toFixed(1)}%"></div>
       </div>
-      <div class="clbl"><span>P ${fmtM(piso)}</span><span style="color:var(--navy);font-weight:700">J ${fmtM(vj||0)}</span><span>T ${fmtM(teto)}</span></div>
+      <div class="clbl"><span>P ${fmtShortMobU(piso)}</span><span style="color:var(--navy);font-weight:700">J ${fmtShortMobU(vj||0)}</span><span>T ${fmtShortMobU(teto)}</span></div>
     </div>`;
   }
+  if (!ok(c.p15) || !ok(c.p85) || !ok(c.preco)) return '—';
   const lo = Math.min(c.p15, c.preco) * 0.92;
   const hi = Math.max(c.p85, c.preco, c.valorJusto || 0) * 1.04;
   const span = Math.max(0.01, hi - lo);
@@ -2392,15 +2436,14 @@ function renderAllocPerfBlocksHTML(d, mode) {
       <div class="donut-box-m"><canvas id="mobDonut"></canvas></div>
       <div class="al-list">${(d.alloc || []).map(a => {
         const g = grpMap[a.id];
-        const maskP = hideVals && a.id === 'caixa';
         const limTxt = g && Array.isArray(g.lim)
           ? `<span class="lim${g.cor==='r'?' lim-r':(g.cor==='a'?' lim-a':'')}">/ ${g.lim[1]}%</span>`
           : '';
-        const barW = maskP ? 0 : Math.max(0, Math.min(100, ((a.peso || 0) / maxPeso) * 100));
+        const barW = Math.max(0, Math.min(100, ((a.peso || 0) / maxPeso) * 100));
         return `<div class="al-row${(a.val||0)>0?'':' vazio'}">
           <div class="al-top">
             <span class="al-lbl"><i style="background:${a.cor}"></i>${esc(a.nome)}</span>
-            <span class="al-pct">${maskP?'•••%':f1(a.peso)+'%'}${limTxt}</span>
+            <span class="al-pct">${f1(a.peso)+'%'}${limTxt}</span>
           </div>
           <div class="al-bar"><span style="width:${barW.toFixed(1)}%;background:${a.cor}"></span></div>
         </div>`;
@@ -2472,7 +2515,7 @@ function mountAllocPerfCharts(d) {
           responsive: true, maintainAspectRatio: false, cutout: '58%', animation: false,
           plugins: {
             legend: { display: false },
-            tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return a.id === 'caixa' ? ' Caixa USD: •••%' : ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)} (${f1(a.peso)}%)`; } } }
+            tooltip: { callbacks: { label: x => { const a = fatias[x.dataIndex] || {}; if (hideVals) return ` ${x.label}: ${f1(a.peso)}%`; return ` ${x.label}: ${fU(x.parsed)} (${f1(a.peso)}%)`; } } }
           }
         }
       });
@@ -2755,12 +2798,25 @@ function drawMobQuadrante() {
     }
 
     const zCatsCur = MOB_MC_Z_CATS[mobMcAxes.z] || [];
-    const isSliced = mobMcZActive[mobMcAxes.z].size < zCatsCur.length || mobMcOnlyPiso || hasFocM;
+    const isSliced = mobMcZActive[mobMcAxes.z].size < zCatsCur.length || mobMcOnlyPiso || Boolean(mobMcFrontFilter) || hasFocM;
     const allCirclesMC = [], labelItemsMC = [];
-    const drawTriM = (cx, cy, r, fill, stroke) => {
-      const s = r + 0.95;
-      ctx.beginPath(); ctx.moveTo(cx - s, cy - s * 0.78); ctx.lineTo(cx + s, cy - s * 0.78); ctx.lineTo(cx, cy + s * 1.05); ctx.closePath();
-      ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.05; ctx.strokeStyle = stroke; ctx.stroke();
+    const drawBoundBarM = (cx, cy, rOff, isTop, col) => {
+      const yBar = isTop ? (cy - rOff - 2.3) : (cy + rOff + 2.3);
+      const tickDy = isTop ? 1.5 : -1.5;
+      const hw = rOff + 1.9;
+      ctx.save();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - hw, yBar + tickDy); ctx.lineTo(cx - hw, yBar); ctx.lineTo(cx + hw, yBar); ctx.lineTo(cx + hw, yBar + tickDy);
+      ctx.stroke();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.moveTo(cx - hw, yBar + tickDy); ctx.lineTo(cx - hw, yBar); ctx.lineTo(cx + hw, yBar); ctx.lineTo(cx + hw, yBar + tickDy);
+      ctx.stroke();
+      ctx.restore();
     };
 
     for (const p of pts) {
@@ -2773,8 +2829,10 @@ function drawMobQuadrante() {
       const inFoc = mobMcFocusMatches(p);
       const sel = mobQuadSelTk === p.tk;
       const inNoble = !isLat && xv >= spX.nobleMin && yv >= spY.nobleMin;
-      const r = p.tenho ? 5.3 : (inNoble || p.temDefesaPiso1W || (hasFocM && inFoc) ? 4.4 : 3.8);
-      const rOuter = p.tenho ? r + 2.3 : (p.temDefesaPiso1W ? r + 2.2 : r + 0.7);
+      const hasFront = !isLat && (p.fronteira1W === 'SUPORTE' || p.fronteira1W === 'RESISTENCIA');
+      const r = p.tenho ? 5.3 : (inNoble || hasFront || (hasFocM && inFoc) ? 4.3 : 3.8);
+      const rRing = p.tenho ? r + 2.0 : r;
+      const rOuter = (p.tenho ? r + 2.3 : r + 0.7) + (hasFront ? 2.0 : 0);
       const fBucket = mobMcDimBandOf(p, 'fase');
 
       ctx.save();
@@ -2785,15 +2843,15 @@ function drawMobQuadrante() {
         ctx.fillStyle = 'rgba(35, 102, 168, 0.22)'; ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = '#2366A8'; ctx.stroke();
       }
+      if (!isLat && p.fronteira1W === 'SUPORTE') {
+        drawBoundBarM(cx, cy, rRing, false, '#0D9488');
+      } else if (!isLat && p.fronteira1W === 'RESISTENCIA') {
+        drawBoundBarM(cx, cy, rRing, true, p.resistenciaRejeicao1W ? '#B91C1C' : '#334155');
+      }
       if (p.tenho) {
         ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
         ctx.fillStyle = '#fff'; ctx.fill();
         ctx.lineWidth = 1.8; ctx.strokeStyle = '#C8A24B'; ctx.stroke();
-      }
-      if (!isLat && p.temDefesaPiso1W) {
-        ctx.beginPath(); ctx.arc(cx, cy, r + 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(13,148,136,0.25)'; ctx.fill();
-        ctx.lineWidth = 1.15; ctx.strokeStyle = '#0D9488'; ctx.stroke();
       }
 
       if (isLat) {
@@ -2808,12 +2866,16 @@ function drawMobQuadrante() {
         }
       } else if (fBucket === 'F2') {
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#0E7C61'; ctx.fill();
+        ctx.lineWidth = 1.05; ctx.strokeStyle = '#064E3B'; ctx.stroke();
       } else if (fBucket === 'F1') {
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#2563EB'; ctx.fill();
+        ctx.lineWidth = 1.05; ctx.strokeStyle = '#1E3A8A'; ctx.stroke();
       } else if (fBucket === 'F4') {
-        drawTriM(cx, cy, r, '#DC2626', '#991B1B');
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#DC2626'; ctx.fill();
+        ctx.lineWidth = 1.05; ctx.strokeStyle = '#991B1B'; ctx.stroke();
       } else {
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#D97706'; ctx.fill();
+        ctx.lineWidth = 1.05; ctx.strokeStyle = '#92400E'; ctx.stroke();
       }
       ctx.restore();
 
@@ -3214,20 +3276,19 @@ function renderApp() {
   }
 
   const diaMobTxt = ok(d.gpDia)
-    ? (hideVals ? 'Hoje: US$ •••••• (•••%)' : `Hoje: <b class="${d.gpDia>=0?'pos-c':'neg-c'}">${d.gpDia>0?'+':''}${fU(d.gpDia)} (${fP(d.gpDiaPct)})</b>`)
+    ? (hideVals ? `Hoje: US$ •••••• (<b class="${d.gpDiaPct>=0?'pos-c':'neg-c'}">${fP(d.gpDiaPct)}</b>)` : `Hoje: <b class="${d.gpDia>=0?'pos-c':'neg-c'}">${d.gpDia>0?'+':''}${fU(d.gpDia)} (${fP(d.gpDiaPct)})</b>`)
     : `${d.pos.length} posições`;
   const movMob = d.pos.filter(p => ok(p.dday)).slice().sort((a, b) => b.dday - a.dday);
   h += `<div class="kpis">
     <div class="kpi"><div class="k">Patrimônio US$ · Dia</div><div class="v">${maskU(fU(d.totUS))}</div><div class="d">${diaMobTxt}</div></div>
     <div class="kpi g"><div class="k">Patrimônio R$</div><div class="v">${maskB(fB(d.totBRL))}</div><div class="d">câmbio ${ok(d.cambio)?br(d.cambio,2):'—'} · US10Y ${ok(d.juro10)?br(d.juro10,2)+'%':'—'}</div></div>
-    <div class="kpi t"><div class="k">G/P Aberto</div><div class="v ${hideVals?'':(d.gpTot>=0?'pos-c':'neg-c')}">${maskU((d.gpTot>0?'+':'')+fU(d.gpTot))}</div><div class="d">${maskP(fP(d.gpPct))}</div></div>
-    <div class="kpi a"><div class="k">Caixa Livre</div><div class="v">${maskU(fU(d.caixa))}</div><div class="d">${hideVals?'•••%':(ok(d.caixaPct)?f1(d.caixaPct)+'%':'')}</div></div>
+    <div class="kpi t"><div class="k">G/P Aberto</div><div class="v ${hideVals?'':(d.gpTot>=0?'pos-c':'neg-c')}">${maskU((d.gpTot>0?'+':'')+fU(d.gpTot))}</div><div class="d"><b class="${ok(d.gpPct)?(d.gpPct>=0?'pos-c':'neg-c'):''}">${fP(d.gpPct)}</b></div></div>
+    <div class="kpi a"><div class="k">Caixa Livre</div><div class="v">${maskU(fU(d.caixa))}</div><div class="d">${ok(d.caixaPct)?f1(d.caixaPct)+'%':''}</div></div>
   </div>`;
 
   const selR = d.reguas.find(r => r.id === regSel);
   h += `<div class="card"><div class="reguas">${d.reguas.map(r => {
-    const rVal = (hideVals && r.id === 'caixa') ? '•••%' : r.valor;
-    return `<div class="reg s-${r.cor}${r.id===regSel?' on':''}" data-reg="${esc(r.id)}"><span class="k">${esc(r.curto)}</span><span class="v">${esc(rVal)}</span></div>`;
+    return `<div class="reg s-${r.cor}${r.id===regSel?' on':''}" data-reg="${esc(r.id)}"><span class="k">${esc(r.curto)}</span><span class="v">${esc(r.valor)}</span></div>`;
   }).join('')}</div>
     <div class="reg-det">${selR ? `<b>${esc(selR.nome)}:</b> ${esc(selR.detalhe)}` : ''}</div>
     <div class="at-box"><span class="lab">Pede Decisão Hoje</span>${d.atencao.length ? d.atencao.map(a => `<span><span class="sdot s-${a.c}"></span><b>${esc(a.tk)}</b> ${esc(a.t)}</span>`).join('') : '<span>Carteira limpa — nada fora dos limites hoje.</span>'}</div>
@@ -3287,7 +3348,7 @@ function renderApp() {
     ? `Matrix · ${MOB_MC_DIM_LBL[mobMcAxes.x]} × ${MOB_MC_DIM_LBL[mobMcAxes.y]}`
     : (isMobV2 ? 'Carbon Matrix · V2 (3 Zonas · Assimetria)' : 'Carbon Matrix · V3 (Desc. vs VJ × Médias)');
   const mqLegHtml = isMobMc
-    ? `<span><i style="background:#0E7C61"></i>F2 Alta</span><span><i style="background:#2563EB"></i>F1 Base</span><span><i style="background:#D97706"></i>F3 Lat.</span><span><b style="color:#DC2626">▼</b>F4 Queda</span><span><b style="color:#B91C1C">✕</b>Veto/SEC</span><span><b style="color:#7C3AED">◆</b>Opção</span><span><i style="background:#0D9488;box-shadow:0 0 0 2px rgba(13,148,136,.3)"></i>Def.Piso 1W</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
+    ? `<span><i style="background:#0E7C61"></i>F2 Alta</span><span><i style="background:#2563EB"></i>F1 Base</span><span><i style="background:#D97706"></i>F3 Lat.</span><span><i style="background:#DC2626"></i>F4 Queda</span><span><b class="ico-sup" style="color:#0D9488">●</b>Suporte</span><span><b class="ico-res" style="color:#334155">●</b>Resist.</span><span><b style="color:#B91C1C">✕</b>Veto/SEC</span><span><b style="color:#7C3AED">◆</b>Opção</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
     : (isMobV2
       ? `<span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antec.</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#B03A37"></i>Armad.</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
       : `<span><i style="background:#117A65"></i>Est.2</span><span><i style="background:#2563EB"></i>Antec.</span><span><b style="color:#D97706">▼</b>Est.4</span><span><i style="background:#fff;border:1.4px solid #64748B"></i>Neutra</span><span><b style="color:#992825">✕</b>Veto</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`);
@@ -3301,17 +3362,18 @@ function renderApp() {
     const actM = mobMcZActive[zDimM];
     const zCntM = {};
     for (const [ck] of zCatsM) zCntM[ck] = 0;
-    let nH = 0, nV = 0, nP1 = 0;
+    let nH = 0, nV = 0, nSupM = 0, nResM = 0;
     for (const p of mqBase) {
       if (p.painelLateral) { nV++; continue; }
       nH++;
-      if (p.temDefesaPiso1W) nP1++;
+      if (p.fronteira1W === 'SUPORTE') nSupM++;
+      else if (p.fronteira1W === 'RESISTENCIA') nResM++;
       const bk = mobMcBucketOf(p, zDimM);
       if (zCntM[bk] != null) zCntM[bk]++;
     }
     const hasFocM = Boolean(mobMcFocus.x || mobMcFocus.y);
-    const allMOn = actM.size === zCatsM.length && !mobMcOnlyPiso && mobMcShowVeto && !hasFocM;
-    mobMcShowSlice = actM.size < zCatsM.length || mobMcOnlyPiso || hasFocM;
+    const allMOn = actM.size === zCatsM.length && !mobMcOnlyPiso && !mobMcFrontFilter && mobMcShowVeto && !hasFocM;
+    mobMcShowSlice = actM.size < zCatsM.length || mobMcOnlyPiso || Boolean(mobMcFrontFilter) || hasFocM;
     const focDescM = [mobMcFocus.x && (MOB_BAND_META[mobMcFocus.x]||[])[0], mobMcFocus.y && (MOB_BAND_META[mobMcFocus.y]||[])[0]].filter(Boolean).join(' ∩ ');
     const axOptsM = cur => ['assim','qual','fase'].map(k => `<option value="${k}"${cur===k?' selected':''}>${MOB_MC_DIM_LBL[k]}</option>`).join('');
     mobMcControlsHtml = `<div class="mc-ax-m">
@@ -3325,7 +3387,8 @@ function renderApp() {
         const on = actM.has(ck);
         return `<button class="qmz-btn${on?' on':' mcz-off'}" style="${on?`background:${col};border-color:${col};color:#fff`:''}" data-mmcz-tog="${ck}">${on?'✓ ':''}${cl} (${zCntM[ck]||0})</button>`;
       }).join('')}
-      ${(nP1 > 0 || mobMcOnlyPiso) ? `<button class="qmz-btn${mobMcOnlyPiso?' on':''}" style="${mobMcOnlyPiso?'background:#0D9488;border-color:#0D9488;color:#fff':''}" data-mmcz-piso="1">◯ Piso 1W (${nP1})</button>` : ''}
+      <button class="qmz-btn${mobMcFrontFilter==='SUPORTE'?' on':''}" style="${mobMcFrontFilter==='SUPORTE'?'background:#0D9488;border-color:#0D9488;color:#fff':''}" data-mmcz-front="SUPORTE"><b class="ico-sup">●</b> Suporte (${nSupM})</button>
+      <button class="qmz-btn${mobMcFrontFilter==='RESISTENCIA'?' on':''}" style="${mobMcFrontFilter==='RESISTENCIA'?'background:#475569;border-color:#475569;color:#fff':''}" data-mmcz-front="RESISTENCIA"><b class="ico-res">●</b> Resist. (${nResM})</button>
       <button class="qmz-btn${mobMcShowVeto?' on':' mcz-off'}" style="${mobMcShowVeto?'background:#992825;border-color:#992825;color:#fff':''}" data-mmcz-veto="1">${mobMcShowVeto?'✓ ':''}✕ Veto (${nV})</button>
       ${hasFocM ? `<button class="qmz-btn on" style="background:#0B1F3A;border-color:#C8A24B;color:#FFE7AD" data-mmcz-clrfoc="1">× ${esc(focDescM)}</button>` : ''}
     </div>`;
@@ -3349,25 +3412,77 @@ function renderApp() {
     ['carteira',`Carteira`],['wl',`Watchlist`],['sent','Sentinela'],['cal','Auditoria']
   ].map(([k,l]) => `<button class="tbtn${tab===k?' on':''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
 
+  const mobTwinsHTML = item => {
+    if (!item) return '<span class="mut-c">—</span>';
+    if (item.portaoSolvencia === 'VETO_SOLVENCIA' || item.quarentenaSec) {
+      return `<div class="mc-twins-m"><span class="mc-twin-m tw-r">${item.quarentenaSec && item.portaoSolvencia !== 'VETO_SOLVENCIA' ? 'SEC' : 'Veto'}</span><span class="mc-twin-m tw-r">Q —</span></div>`;
+    }
+    if (item.arquetipo === 'PRE_RECEITA_OPCAO') {
+      return `<div class="mc-twins-m"><span class="mc-twin-m tw-s">Opção</span><span class="mc-twin-m tw-s">Q ${ok(item.scoreQualidade)?Math.round(item.scoreQualidade):'—'}</span></div>`;
+    }
+    const overT = ok(item.pSobreTeto) && item.pSobreTeto > 1.0;
+    const av = ok(item.assimetria90d) ? item.assimetria90d : item.assimetria;
+    const aCls = overT ? 'tw-a' : (ok(av) && av >= 2.0 ? 'tw-g' : (ok(av) && av >= 1.0 ? 'tw-b' : 'tw-s'));
+    const aTxt = overT ? '&gt; Teto' : (ok(av) ? fX(av) : '—');
+    const qv = item.scoreQualidade;
+    const qCls = ok(qv) && qv >= 75 ? 'tw-g' : (ok(qv) && qv >= 60 ? 'tw-b' : 'tw-s');
+    return `<div class="mc-twins-m"><span class="mc-twin-m ${aCls}">${aTxt}</span><span class="mc-twin-m ${qCls}">Q ${ok(qv)?Math.round(qv):'—'}</span></div>`;
+  };
+  const mobEstruturaHTML = item => {
+    if (!item) return '';
+    const t1 = item.tecnicoSemanal || {};
+    const fNum = t1.faseNum;
+    const dCol = ({ 1: '#2563EB', 2: '#0E7C61', 3: '#D97706', 4: '#DC2626' })[fNum] || '#64748B';
+    const fLbl = ({ 1: 'Fase 1 · Base', 2: 'Fase 2 · Alta', 3: 'Fase 3 · Lateral', 4: 'Fase 4 · Queda' })[fNum] || 'Base Curta';
+    const supU = ok(item.suporte1WUsd) ? item.suporte1WUsd : item.proximoSuporteUsd;
+    const resU = ok(item.resistencia1WUsd) ? item.resistencia1WUsd : item.tetoTecnicoUsd;
+    let sr = '';
+    if (item.portaoSolvencia === 'VETO_SOLVENCIA' || item.quarentenaSec) sr = `<span class="sr-bm veto">✕ Veto/SEC</span>`;
+    else if (item.arquetipo === 'PRE_RECEITA_OPCAO') sr = `<span class="sr-bm opc">◆ Pré-Receita</span>`;
+    else if (item.fronteira1W === 'SUPORTE') sr = `<span class="sr-bm sup"><b class="ico-sup">●</b> Suporte${ok(supU)?' '+fmtShortMobU(supU):''}</span>`;
+    else if (item.fronteira1W === 'RESISTENCIA') sr = `<span class="sr-bm res"><b class="ico-res">●</b> Resist.${ok(resU)?' '+fmtShortMobU(resU):''}</span>`;
+    else sr = `<span style="font-size:10px;color:var(--gray)">${[ok(supU)?'Sup '+fmtShortMobU(supU):'', ok(resU)?'Res '+fmtShortMobU(resU):''].filter(Boolean).join(' · ')}</span>`;
+    return `<span class="f1w-m"><i class="f1w-dot-m" style="background:${dCol}"></i>${fLbl}</span> ${sr}`;
+  };
+  const mobStopHTML = p => {
+    const c = p.carbon || {};
+    const pr = c.protecaoCarteira;
+    if (!pr || !ok(pr.nivelUsd)) return ok(p.pisoRevisao) ? `Rev. <b>${fmtShortMobU(p.pisoRevisao)}</b>` : '';
+    const lbl = pr.tipo === 'STOP_MOVEL' ? 'Stop' : 'Rev. tese';
+    const col = pr.tipo === 'STOP_MOVEL' ? 'var(--navy)' : '#1D528A';
+    return `${lbl} <b style="color:${col}">${fmtShortMobU(pr.nivelUsd)}</b>${ok(pr.distPct)?` (${fP(pr.distPct,1)})`:''}`;
+  };
+  const mobEntradaHTML = w => {
+    const pe = w && w.pontoEntrada;
+    if (!pe || !pe.principal) return '';
+    const colMap = { JANELA_ABERTA:'#0E7C61', EM_BASE:'#1D528A', FORMACAO:'#92400E', RECUO:'#475569', SEM_JANELA:'#94A3B8', BLOQUEADA:'#991B1B', OPCAO:'#523680' };
+    return `Entrada: <b style="color:${colMap[pe.estado]||'var(--navy)'}">${esc(pe.principal)}</b> <span style="font-size:9.8px;color:var(--gray)">(${esc(pe.sub||'')})</span>`;
+  };
+
   if (tab === 'carteira') {
     h += `<div class="lista">${d.pos.map(p => {
       const ab = abertos.has('P:'+p.tk);
       const c = p.carbon;
-      const isPosVetoM = !p.quantum && c && ((isMobMc && c.portaoSolvencia === 'VETO_SOLVENCIA') || (!isMobMc && !isMobV2 && Boolean(c.trapMotivo)));
+      const isPosVetoM = !p.quantum && c && (!isMobMc && !isMobV2 && Boolean(c.trapMotivo));
       const ddPos = ok(p.dday) ? `<span class="dd ${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span>` : '';
-      const rMetricMob = isMobMc
-        ? `${isPosVetoM ? '<b class="neg-c">Veto</b>' : `<b>${fmtAssimMobMc(c,true)}</b> · Q <b>${c&&ok(c.scoreQualidade)?Math.round(c.scoreQualidade):'—'}</b>`}`
-        : `Assim. <b>${isPosVetoM ? '<span class="neg-c">Veto</span>' : (c&&ok(c.assimetria)?fX(c.assimetria):'—')}</b>`;
-      const floorMobTxt = isMobMc
-        ? (c && ok(c.proximoSuporteUsd) ? 'Sup ' + fU(c.proximoSuporteUsd, 0) : (ok(p.pisoRevisao) ? 'Piso ' + fU(p.pisoRevisao, 0) : ''))
-        : (ok(p.pisoRevisao) ? 'Piso ' + fU(p.pisoRevisao, 0) : '');
+      if (isMobMc) {
+        const gpUsdSub = hideVals ? 'US$ ••••' : `${p.gp>0?'+':''}${fU(p.gp)} · Val ${fU(p.val)}`;
+        return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
+          <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) : ''}<span class="nm">${f1(p.peso)}%${p.layer?' · '+esc(p.layer):''}</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
+          ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span><b class="${p.gpp>=0?'pos-c':'neg-c'}">${fP(p.gpp)}</b> <span style="font-size:10px">(${hideVals?'US$ ••••':fU(p.gp)})</span></span></div>`
+            : `<div class="r2">${coneBarHTML(c)}${mobTwinsHTML(c)}</div>
+               <div class="r3" style="align-items:center"><span>${mobEstruturaHTML(c)}</span><span>${mobStopHTML(p)}</span></div>
+               <div class="r3"><span>G/P <b class="${p.gpp>=0?'pos-c':'neg-c'}" style="font-size:12px">${fP(p.gpp)}</b> <span style="font-size:10px;color:var(--gray)">(${gpUsdSub})</span></span><span style="font-size:10px">teto ${p.pesoLim[1]}%</span></div>`}
+        </div>${ab ? detCardHTML('P:'+p.tk, p.tk, p, null) : ''}`;
+      }
+      const rMetricMob = `Assim. <b>${isPosVetoM ? '<span class="neg-c">Veto</span>' : (c&&ok(c.assimetria)?fX(c.assimetria):'—')}</b>`;
+      const floorMobTxt = ok(p.pisoRevisao) ? 'Piso ' + fU(p.pisoRevisao, 0) : '';
       return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
         <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) + picoMobBadge(c.margem5a) : ''}<span class="nm">${f1(p.peso)}%${p.layer?' · '+esc(p.layer):''}</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
-        ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">G/P ${maskP(fP(p.gpp))}</span></div>`
+        ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${p.gpp>=0?'pos-c':'neg-c'}">G/P <b>${fP(p.gpp)}</b></span></div>`
           : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">${rMetricMob}</span></div>
-             ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
              ${momMobHTML(p.tecnico)}
-             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span>${floorMobTxt}</span></div>`}
+             <div class="r3"><span>G/P <b class="${p.gpp>=0?'pos-c':'neg-c'}">${fP(p.gpp)}</b> · ${hideVals?'US$ ••••':fU(p.val)}</span><span>${floorMobTxt}</span></div>`}
       </div>${ab ? detCardHTML('P:'+p.tk, p.tk, p, null) : ''}`;
     }).join('')}</div>`;
   } else if (tab === 'wl') {
@@ -3393,16 +3508,21 @@ function renderApp() {
     }
     const nCompraM = d.wl.filter(w => w.veredito === 'COMPRA ASSIMÉTRICA').length;
     const nFase2M = d.wl.filter(w => w.vereditoOperacional === 'COMPRA · FASE 2').length;
-    const nGat1WM = d.wl.filter(w => w.vereditoOperacional === 'DEFESA PISO 1W' || w.vereditoOperacional === 'GATILHO PISO 1W').length;
+    const nBase1WM = d.wl.filter(w => w.vereditoOperacional === 'EM BASE 1W' || w.vereditoOperacional === 'DEFESA SUPORTE 1W').length;
+    const nFormM = d.wl.filter(w => w.vereditoOperacional === 'BASE EM FORMAÇÃO').length;
+    const nSupWlM = d.wl.filter(w => w.fronteira1W === 'SUPORTE').length;
+    const nResWlM = d.wl.filter(w => w.fronteira1W === 'RESISTENCIA').length;
     const nEst2M = d.wl.filter(w => isMobV2 ? w.quad === 'NOBRE' : w.vereditoOperacional === 'COMPRA · EST. 2').length;
-    const nAntM = d.wl.filter(w => isMobMc ? w.vereditoOperacional === 'ANTECÂMARA' : (isMobV2 ? w.quad === 'ANTECAMARA' : w.vereditoOperacional === 'ANTECÂMARA')).length;
+    const nAntM = d.wl.filter(w => isMobV2 ? w.quad === 'ANTECAMARA' : w.vereditoOperacional === 'ANTECÂMARA').length;
     const etfFilObj = wlEtfMobFilter ? etfsM.find(e => e.tk === wlEtfMobFilter) : null;
     const wlBtnsM = isMobMc
       ? [
           ['oport','Oportunidades'],
           ['est2',`Fase 2 (${nFase2M})`],
-          ['gat1w',`Defesa Piso 1W (${nGat1WM})`],
-          ['antec',`Antecâmara (${nAntM})`],
+          ['base1w',`Em Base 1W (${nBase1WM})`],
+          ['form1w',`Base em Form. (${nFormM})`],
+          ['sup1w',`<b class="ico-sup">●</b> Suporte (${nSupWlM})`],
+          ['res1w',`<b class="ico-res">●</b> Resist. (${nResWlM})`],
           ['evitar','Veto / SEC'],
           ['todos',`Todos (${d.wl.length})`]
         ]
@@ -3436,10 +3556,12 @@ function renderApp() {
         const vOp = w.vereditoOperacional || w.veredito;
         if (isMobMc) {
           if (wlFilter === 'est2') return vOp === 'COMPRA · FASE 2';
-          if (wlFilter === 'gat1w') return vOp === 'DEFESA PISO 1W' || vOp === 'GATILHO PISO 1W';
-          if (wlFilter === 'antec') return vOp === 'ANTECÂMARA';
+          if (wlFilter === 'base1w') return vOp === 'EM BASE 1W' || vOp === 'DEFESA SUPORTE 1W';
+          if (wlFilter === 'form1w') return vOp === 'BASE EM FORMAÇÃO';
+          if (wlFilter === 'sup1w') return w.fronteira1W === 'SUPORTE';
+          if (wlFilter === 'res1w') return w.fronteira1W === 'RESISTENCIA';
           if (wlFilter === 'evitar') return vOp === 'VETADO' || vOp === 'QUARENTENA SEC';
-          return vOp === 'COMPRA · FASE 2' || vOp === 'DEFESA PISO 1W' || vOp === 'GATILHO PISO 1W' || vOp === 'ANTECÂMARA' || w.tenho;
+          return vOp === 'COMPRA · FASE 2' || vOp === 'DEFESA SUPORTE 1W' || vOp === 'EM BASE 1W' || vOp === 'BASE EM FORMAÇÃO' || w.tenho;
         }
         if (wlFilter === 'compra') return w.veredito === 'COMPRA ASSIMÉTRICA';
         if (wlFilter === 'est2') return isMobV2 ? w.quad === 'NOBRE' : vOp === 'COMPRA · EST. 2';
@@ -3456,12 +3578,17 @@ function renderApp() {
         const ddWl = ok(w.dday) ? `<span class="dd ${w.dday>=0?'pos-c':'neg-c'}">${fP(w.dday)}</span>` : '';
         const vOp = w.vereditoOperacional || w.veredito;
         const badgeWl = isMobV2 ? w.veredito : vOp;
-        const isWlVetoM = isMobMc
-          ? (vOp === 'VETADO' || w.portaoSolvencia === 'VETO_SOLVENCIA')
-          : (!isMobV2 && (vOp === 'EVITAR' || Boolean(w.trapMotivo)));
-        const rWlMetric = isMobMc
-          ? `${isWlVetoM || w.quarentenaSec ? `<b class="neg-c">${w.quarentenaSec&&!isWlVetoM?'Quar.':'Veto'}</b>` : `<b>${fmtAssimMobMc(w,true)}</b> · Q <b>${ok(w.scoreQualidade)?Math.round(w.scoreQualidade):'—'}</b>`}`
-          : `Assim. <b>${isWlVetoM ? '<span class="neg-c">Veto</span>' : (ok(w.assimetria)?fX(w.assimetria):'—')}</b>`;
+        if (isMobMc) {
+          const subMob = [w.nome, w.sub].filter(Boolean).join(' · ');
+          h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
+            <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}<span class="nm">${esc(subMob)}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(badgeWl)}</div>
+            <div class="r2">${coneBarHTML(w)}${mobTwinsHTML(w)}</div>
+            <div class="r3" style="align-items:center"><span>${mobEstruturaHTML(w)}</span><span>${mobEntradaHTML(w)}</span></div>
+          </div>${ab ? detCardHTML('W:'+w.tk, w.tk, null, w) : ''}`;
+          continue;
+        }
+        const isWlVetoM = !isMobV2 && (vOp === 'EVITAR' || Boolean(w.trapMotivo));
+        const rWlMetric = `Assim. <b>${isWlVetoM ? '<span class="neg-c">Veto</span>' : (ok(w.assimetria)?fX(w.assimetria):'—')}</b>`;
         h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
           <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}${picoMobBadge(w.margem5a)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(badgeWl)}</div>
           <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">${rWlMetric}</span></div>
@@ -3627,7 +3754,7 @@ document.getElementById('root').addEventListener('click', async e => {
   if (mmczAll) {
     const zd = mobMcAxes.z;
     mobMcZActive[zd] = new Set((MOB_MC_Z_CATS[zd] || []).map(c => c[0]));
-    mobMcOnlyPiso = false; mobMcShowVeto = true;
+    mobMcOnlyPiso = false; mobMcFrontFilter = null; mobMcShowVeto = true;
     mobMcFocus = { x: null, y: null };
     return renderApp();
   }
@@ -3638,6 +3765,12 @@ document.getElementById('root').addEventListener('click', async e => {
     const ck = mmczTog.dataset.mmczTog;
     const act = mobMcZActive[mobMcAxes.z];
     if (act.has(ck)) act.delete(ck); else act.add(ck);
+    return renderApp();
+  }
+  const mmczFr = e.target.closest('[data-mmcz-front]');
+  if (mmczFr) {
+    const fk = mmczFr.dataset.mmczFront;
+    mobMcFrontFilter = mobMcFrontFilter === fk ? null : fk;
     return renderApp();
   }
   const mmczP = e.target.closest('[data-mmcz-piso]');
@@ -3675,7 +3808,8 @@ document.getElementById('root').addEventListener('click', async e => {
       mobModelVer = nextM;
       localStorage.setItem('cl_carbon_model_ver', mobModelVer);
       if (mobModelVer !== 'v2' && wlFilter === 'compra') wlFilter = 'oport';
-      if (mobModelVer !== 'mc' && wlFilter === 'gat1w') wlFilter = 'oport';
+      if (mobModelVer !== 'mc' && ['gat1w', 'base1w', 'form1w', 'sup1w', 'res1w'].includes(wlFilter)) wlFilter = 'oport';
+      if (mobModelVer === 'mc' && wlFilter === 'antec') wlFilter = 'oport';
       if (mobModelVer === 'mc' && (mobQuadZone === 'CONTRARIAN' || mobQuadZone === 'QUALIDADE_PRECIFICADA' || mobQuadZone === 'CAUTELA_OU_ARMADILHA')) mobQuadZone = 'all';
       if (mobModelVer !== 'mc' && (mobQuadZone === 'PRECIFICADA' || mobQuadZone === 'VETO_QUARENTENA')) mobQuadZone = 'all';
       if (mobModelVer === 'v2' && mobQuadZone === 'ESTICADA') mobQuadZone = 'all';
@@ -3762,7 +3896,7 @@ function renderLock(errMsg) {
   try {
     // Remover eventuais chaves antigas exportáveis de localStorage
     try { localStorage.removeItem(KEY_NS); } catch (_) {}
-    const r = await fetch('./carbon_feed.enc.json?v=e57aa27f35', { cache: 'no-store' });
+    const r = await fetch('./carbon_feed.enc.json?v=201c087d94', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ENC = await r.json();
     const savedKey = await loadCryptoKey(ENC.sal);

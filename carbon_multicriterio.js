@@ -2178,7 +2178,7 @@ function computeOperationalVerdictMC(fEv, tec1W, tatico) {
   }
   if (s2b === 'GATILHO TÁTICO EM PISO INSTITUCIONAL') {
     return {
-      vereditoOp: 'DEFESA PISO 1W',
+      vereditoOp: 'DEFESA SUPORTE 1W',
       quad: 'NOBRE',
       subQuad: 'GATILHO_PISO_1W',
       familiaCor: 'verde',
@@ -2187,16 +2187,16 @@ function computeOperationalVerdictMC(fEv, tec1W, tatico) {
     };
   }
 
-  // Demais ativos aprovados/atenção sem veto nem quarentena: posição exata na Régua Trimestral [Piso · Justo · Teto]
+  // Demais ativos aprovados/atenção sem veto nem quarentena: posição na Régua [Piso · Justo · Teto] × Estrutura 1W (sem jargão "Antecâmara")
   if (isNum(px) && isNum(vJusto) && px <= vJusto) {
     const isF4 = fase === 'FASE_4_QUEDA';
     return {
-      vereditoOp: 'ANTECÂMARA',
-      quad: 'ANTECAMARA',
-      subQuad: isF4 ? 'ANTECAMARA_FASE4' : 'ANTECAMARA_BASE',
-      familiaCor: 'azul',
+      vereditoOp: isF4 ? 'BASE EM FORMAÇÃO' : 'EM BASE 1W',
+      quad: isF4 ? 'BASE_FORMACAO' : 'EM_BASE',
+      subQuad: isF4 ? 'FORMACAO_FASE4' : 'EM_BASE_1W',
+      familiaCor: isF4 ? 'areia' : 'azul',
       painelLateral: false,
-      markerTipo: isF4 ? 'ANTECAMARA_FASE4_SETA_AZUL' : 'ANTECAMARA_BASE_AZUL',
+      markerTipo: isF4 ? 'BASE_FORMACAO_F4' : 'EM_BASE_1W_AZUL',
     };
   }
 
@@ -2210,8 +2210,8 @@ function computeOperationalVerdictMC(fEv, tec1W, tatico) {
     );
     const isBreak = Boolean(st.acionouProtecao2c || fase === 'FASE_4_QUEDA');
     return {
-      vereditoOp: 'PRECIFICADA',
-      quad: 'PRECIFICADA',
+      vereditoOp: 'PREÇO CHEIO',
+      quad: 'PRECO_CHEIO',
       subQuad: isHealthyUp ? 'PRECIFICADA_ALTA' : 'PRECIFICADA_VIGILANCIA',
       familiaCor: 'neutro',
       painelLateral: false,
@@ -2221,18 +2221,207 @@ function computeOperationalVerdictMC(fEv, tec1W, tatico) {
     };
   }
 
-  // Preço > Valor Teto (Coluna Esquerda: Esticada)
+  // Preço > Valor Teto (Euforia)
   const holdsStop = Boolean(!st.acionouProtecao2c && !sCart.startsWith('ALERTA TRIM') && !sCart.startsWith('TRIM TÁTICO'));
   const isBreakEst = Boolean(st.acionouProtecao2c || fase === 'FASE_4_QUEDA');
   return {
-    vereditoOp: 'ESTICADA',
-    quad: 'ESTICADA',
+    vereditoOp: 'EUFORIA',
+    quad: 'EUFORIA',
     subQuad: holdsStop ? 'ESTICADA_APERTAR_STOP' : 'ESTICADA_TRIM_QUEBRA',
     familiaCor: 'ambar',
     painelLateral: false,
     markerTipo: holdsStop
       ? 'ESTICADA_STOP_AMBAR'
       : (isBreakEst ? 'ESTICADA_QUEBRA_SETA_TERRACOTA' : 'ESTICADA_TRIM_TERRACOTA'),
+  };
+}
+
+function fmtUsdShortMC(v) {
+  if (!isNum(v)) return '—';
+  if (v >= 100) return '$' + Math.round(v).toLocaleString('en-US');
+  if (v >= 20) return '$' + v.toFixed(1).replace('.', ',');
+  return '$' + v.toFixed(2).replace('.', ',');
+}
+
+function computeFronteiraEGatilhosMC(fEv, tec1W, tatico) {
+  const f = fEv || {};
+  const t = tec1W || {};
+  const st = tatico || {};
+  const px = isNum(t.close) ? t.close : f.preco;
+  const vPiso = f.valorPiso;
+  const vJusto = f.valorJusto;
+  const vTeto = f.valorTeto;
+  const anc = t.ancorasInstitucionais || {};
+  const c1w = t.candles1W || {};
+  const s2b = st.sinal2bForaCarteira || '';
+  const fase = t.fase2d || 'HIST_CURTO';
+
+  const supObj = (t.suporteInstitucional && isNum(t.suporteInstitucional.precoMedio))
+    ? t.suporteInstitucional
+    : t.proximoSuporteAbaixo;
+  const supUsd = isNum(st.proximoSuporteUsd)
+    ? st.proximoSuporteUsd
+    : (supObj && isNum(supObj.precoMedio) ? supObj.precoMedio : null);
+  const resObj = t.tetoInstitucional;
+  const resUsd = isNum(st.tetoTecnicoUsd)
+    ? st.tetoTecnicoUsd
+    : (resObj && isNum(resObj.precoMedio) ? resObj.precoMedio : null);
+  const peak12w = anc.peak12w;
+
+  const isVeto = f.portaoSolvencia === 'VETO_SOLVENCIA';
+  const isQuar = Boolean(f.quarentenaSec);
+  const isPreRec = f.arquetipo === 'PRE_RECEITA_OPCAO';
+  const isLat = isVeto || isQuar || isPreRec;
+
+  // 1. Fronteira Semanal 1W (Critério Híbrido 2A: Suporte/Resistência 1W coerente com a Régua, sem sobreposição)
+  let fronteira1W = 'MEIO';
+  let suporteConfirmado1W = false;
+  let resistenciaRejeicao1W = false;
+
+  if (isLat) {
+    fronteira1W = 'VETO';
+  } else if (isNum(px) && px > 0) {
+    const condDefesa = s2b === 'GATILHO TÁTICO EM PISO INSTITUCIONAL';
+    const condSup = isNum(vJusto) && px <= vJusto && (
+      (isNum(supUsd) && supUsd > 0 && Math.abs(px - supUsd) / px <= 0.032 && (!isNum(peak12w) || px <= 0.92 * peak12w)) ||
+      (isNum(vPiso) && vPiso > 0 && px <= 1.10 * vPiso)
+    );
+    const condRes = (
+      (isNum(resUsd) && resUsd > 0 && Math.abs(px - resUsd) / px <= 0.028 && (!isNum(peak12w) || px >= 0.95 * peak12w)) ||
+      (isNum(vTeto) && vTeto > 0 && px >= 0.95 * vTeto && px <= 1.05 * vTeto)
+    );
+    if (condDefesa || condSup) {
+      fronteira1W = 'SUPORTE';
+      suporteConfirmado1W = Boolean(c1w.temComprador);
+    } else if (condRes) {
+      fronteira1W = 'RESISTENCIA';
+      resistenciaRejeicao1W = Boolean(c1w.temVendedor || (isNum(vTeto) && px > vTeto));
+    }
+  }
+
+  // 2. Proteção para Posições Ativas na Carteira (Stop Móvel acima do Justo vs. Suporte de Revisão abaixo do Justo)
+  const chand = anc.chandelierSemanal;
+  const chandLost = Boolean(anc.perdeuChandelierSemanal);
+  let protecaoCarteira = { tipo: 'REVISAO_TESE', nivelUsd: null, distPct: null, subRotulo: 'rev. tese', origem: '—' };
+  if (isNum(px) && px > 0) {
+    if (isNum(vJusto) && px > vJusto) {
+      const chAct = (!chandLost && isNum(chand) && chand < px) ? chand : null;
+      const supBelow = (isNum(supUsd) && supUsd < px) ? supUsd : null;
+      let stopVal = null;
+      let src = 'Suporte Institucional 1W';
+      if (isNum(chAct) && isNum(supBelow)) {
+        if (chAct >= supBelow) { stopVal = chAct; src = 'Chandelier Semanal 1W'; }
+        else { stopVal = supBelow; src = 'Suporte Institucional 1W'; }
+      } else if (isNum(chAct)) {
+        stopVal = chAct; src = 'Chandelier Semanal 1W';
+      } else if (isNum(supBelow)) {
+        stopVal = supBelow; src = 'Suporte Institucional 1W';
+      } else {
+        stopVal = round(px * 0.92, 2); src = 'Banda 1W (−8%)';
+      }
+      protecaoCarteira = {
+        tipo: 'STOP_MOVEL',
+        nivelUsd: round(stopVal, 2),
+        distPct: round(((stopVal / px) - 1) * 100, 1),
+        subRotulo: 'stop móvel',
+        origem: src,
+      };
+    } else {
+      const guardVal = (isNum(supUsd) && supUsd <= px * 1.015) ? supUsd : (isNum(vPiso) ? vPiso : supUsd);
+      const isSupOrigin = isNum(supUsd) && guardVal === supUsd;
+      protecaoCarteira = {
+        tipo: 'REVISAO_TESE',
+        nivelUsd: isNum(guardVal) ? round(guardVal, 2) : null,
+        distPct: isNum(guardVal) ? round(((guardVal / px) - 1) * 100, 1) : null,
+        subRotulo: 'rev. tese',
+        origem: isSupOrigin ? 'Suporte Institucional 1W (revisão de tese)' : 'Piso Fundamental (revisão de tese)',
+      };
+    }
+  }
+
+  // 3. Ponto de Entrada para Watchlist (5 estados cruzando Teto Fundamental Assim >= 1,0x com Estrutura Semanal 1W)
+  const haircutSolv = (f.portaoSolvencia === 'ATENCAO' || f.baseCurta) ? 0.96 : 1.0;
+  const pMaxAssim1 = (isNum(vPiso) && isNum(vTeto)) ? ((vPiso + vTeto) / 2) : vJusto;
+  const tetoEntradaFund = (isNum(vJusto) && isNum(pMaxAssim1))
+    ? round(Math.min(vJusto * haircutSolv, pMaxAssim1), 2)
+    : null;
+
+  let pontoEntrada = { estado: 'INDEFINIDO', principal: '—', sub: '', precoRef: null, detalhe: '' };
+  if (isPreRec) {
+    pontoEntrada = {
+      estado: 'OPCAO',
+      principal: 'Opção',
+      sub: 'pré-receita',
+      precoRef: vPiso,
+      detalhe: 'Pré-receita fora do núcleo fundamental (opcionalidade limitada)',
+    };
+  } else if (isVeto || isQuar) {
+    pontoEntrada = {
+      estado: 'BLOQUEADA',
+      principal: 'Bloqueada',
+      sub: isQuar ? 'quarentena SEC' : 'veto solvência',
+      precoRef: null,
+      detalhe: f.motivoSolvencia || 'Entrada bloqueada por compliance ou solvência',
+    };
+  } else if (isNum(px) && isNum(tetoEntradaFund) && tetoEntradaFund > 0) {
+    if (px <= tetoEntradaFund) {
+      if (fase === 'FASE_2_ALTA' && !c1w.temVendedor && !f.baseCurta) {
+        const fMin = (isNum(supUsd) && supUsd < px && supUsd >= px * 0.85) ? supUsd : round(px * 0.96, 2);
+        pontoEntrada = {
+          estado: 'JANELA_ABERTA',
+          principal: `${fmtUsdShortMC(fMin)} – ${fmtUsdShortMC(px)}`,
+          sub: 'janela aberta',
+          precoRef: round(px, 2),
+          detalhe: `Fase 2 confirmada com desconto (janela atrativa até US$ ${tetoEntradaFund.toFixed(1)})`,
+        };
+      } else if (fase === 'FASE_4_QUEDA') {
+        pontoEntrada = {
+          estado: 'FORMACAO',
+          principal: 'Em formação',
+          sub: 'aguardando base',
+          precoRef: isNum(supUsd) ? round(supUsd, 2) : null,
+          detalhe: `Estrutura semanal ainda em Fase 4 (queda)${isNum(supUsd) ? ' — suporte observado em US$ ' + supUsd.toFixed(1) : ''}`,
+        };
+      } else {
+        const alvoBase = (isNum(supUsd) && supUsd <= px * 1.015) ? supUsd : px;
+        pontoEntrada = {
+          estado: 'EM_BASE',
+          principal: fmtUsdShortMC(alvoBase),
+          sub: s2b === 'GATILHO TÁTICO EM PISO INSTITUCIONAL' ? 'defesa suporte 1W' : 'no suporte da base',
+          precoRef: round(alvoBase, 2),
+          detalhe: `Estabilizada em base com desconto${isNum(resUsd) && resUsd > px ? ' · rompimento acima de US$ ' + resUsd.toFixed(1) : ''}`,
+        };
+      }
+    } else if (isNum(vTeto) && px > vTeto && tetoEntradaFund < px * 0.65) {
+      pontoEntrada = {
+        estado: 'SEM_JANELA',
+        principal: 'Sem janela',
+        sub: 'acima do teto',
+        precoRef: tetoEntradaFund,
+        detalhe: `Em Euforia (> Teto US$ ${vTeto.toFixed(1)}); faixa atrativa só abaixo de US$ ${tetoEntradaFund.toFixed(1)}`,
+      };
+    } else {
+      const recAlvo = (isNum(supUsd) && supUsd <= tetoEntradaFund && supUsd >= tetoEntradaFund * 0.85) ? supUsd : tetoEntradaFund;
+      const recPct = round(((recAlvo / px) - 1) * 100, 0);
+      pontoEntrada = {
+        estado: 'RECUO',
+        principal: `≤ ${fmtUsdShortMC(recAlvo)}`,
+        sub: `aguardar recuo (${recPct}%)`,
+        precoRef: round(recAlvo, 2),
+        detalhe: `Exige recuo até US$ ${recAlvo.toFixed(1)} para atingir Assimetria ≥ 1,0×`,
+      };
+    }
+  }
+
+  return {
+    fronteira1W,
+    suporte1WUsd: isNum(supUsd) ? round(supUsd, 2) : null,
+    resistencia1WUsd: isNum(resUsd) ? round(resUsd, 2) : null,
+    suporteConfirmado1W,
+    resistenciaRejeicao1W,
+    tetoEntradaFund,
+    protecaoCarteira,
+    pontoEntrada,
   };
 }
 
@@ -2319,8 +2508,8 @@ function computeMatrixPointMC(fEv, tec1W, tatico, posInfo) {
         const f1B = fase === 'FASE_1_BASE' ? 2.5 : 0;
         y = clamp(round(56.5 + confB + volB + rsB + f1B, 2), 51.8, 69.2);
       }
-    } else if (op.quad === 'ANTECAMARA') {
-      // Ordena verticalmente dentro da Antecâmara [5.5 .. 48.2] por quão perto o ativo está de confirmar piso!
+    } else if (op.quad === 'EM_BASE' || op.quad === 'BASE_FORMACAO') {
+      // Ordena verticalmente dentro da zona descontada [5.5 .. 48.2] por quão perto o ativo está de confirmar suporte!
       const supDist = (t.proximoSuporteAbaixo && isNum(t.proximoSuporteAbaixo.distPct))
         ? Math.abs(t.proximoSuporteAbaixo.distPct)
         : 6.0;
@@ -2338,7 +2527,7 @@ function computeMatrixPointMC(fEv, tec1W, tatico, posInfo) {
         const vs200 = isNum(med.vsSma200Pct) ? med.vsSma200Pct : -20;
         y = clamp(round(13.5 + proxSupBonus * 0.7 + candleMod * 0.8 + clamp(vs200, -45, 0) * 0.15, 2), 5.5, 23.5);
       }
-    } else if (op.quad === 'PRECIFICADA') {
+    } else if (op.quad === 'PRECO_CHEIO') {
       if (op.subQuad === 'PRECIFICADA_ALTA') {
         y = clamp(round(68.0 + clamp(rs, -12, 20) * 0.50 + clamp(osc, -30, 60) * 0.15 + (c1w.temComprador ? 3.0 : 0), 2), 52.5, 93.0);
       } else if (st.acionouProtecao2c || fase === 'FASE_4_QUEDA') {
@@ -2433,6 +2622,8 @@ function computeMatrixPointMC(fEv, tec1W, tatico, posInfo) {
     : (qual >= 75 ? 'Q_ELITE' : (qual >= 60 ? 'Q_SOLIDA' : 'Q_FRACA'));
   const zAssim = op.painelLateral ? 'VETO' : zAssimRegua;
 
+  const fg = computeFronteiraEGatilhosMC(f, t, st);
+
   return {
     tk: f.tk,
     nome: f.nome,
@@ -2462,6 +2653,13 @@ function computeMatrixPointMC(fEv, tec1W, tatico, posInfo) {
     zAssim,
     zAssimRegua,
     temDefesaPiso1W,
+    fronteira1W: fg.fronteira1W,
+    suporte1WUsd: fg.suporte1WUsd,
+    resistencia1WUsd: fg.resistencia1WUsd,
+    suporteConfirmado1W: fg.suporteConfirmado1W,
+    resistenciaRejeicao1W: fg.resistenciaRejeicao1W,
+    protecaoCarteira: fg.protecaoCarteira,
+    pontoEntrada: fg.pontoEntrada,
     preco: px,
     valorPiso: vPiso,
     valorJusto: vJusto,
@@ -2558,10 +2756,10 @@ function evaluatePositionActionMC(fEv, tec1W, tatico, opts) {
     };
   }
 
-  // 4. Observação de piso em Fase 4 com desconto profundo (anti-venda no fundo!)
+  // 4. Observação de suporte em Fase 4 com desconto profundo (anti-venda no fundo!)
   if (sCart.startsWith('MANTER EM OBSERVAÇÃO DE PISO')) {
     return {
-      acao: 'OBS. PISO (NÃO VENDER FUNDO)',
+      acao: 'OBS. SUPORTE (F4)',
       pisoRevisao: f.valorPiso,
       motivo: st.detalhe2a || st.detalhe2c || sCart,
     };
@@ -2971,6 +3169,7 @@ const api = {
   calcularAssimetriaEst90d,
   avaliarUniversoMultiCriterio,
   computeOperationalVerdictMC,
+  computeFronteiraEGatilhosMC,
   computeMatrixPointMC,
   evaluatePositionActionMC,
   getLayerKingsAnd8Blocks,
