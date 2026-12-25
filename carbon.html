@@ -72,16 +72,20 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .row{padding:9px 10px;border-bottom:1px solid #ECE7DC;cursor:pointer}
 .row.tenho{background:#FCF9F1}.row.aberta{background:#EDF2F9}
 .r1{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.r1-l{display:flex;align-items:baseline;gap:5px;min-width:0;flex:1}
-.tk{font:700 14px Georgia,serif;color:var(--navy)}
+.r1-l{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+.tk{font:700 14px Georgia,serif;color:var(--navy);flex:none}
 .nm{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .px-w{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
 .px{font:700 13px -apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dd{font:700 10.5px -apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vrd{display:inline-block;font:700 9px/1.1 -apple-system,sans-serif;padding:3px 6px;border-radius:3px;white-space:nowrap}
 .vrd.buy{background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6}
+.vrd.gat{background:#DDF7F3;color:#095C56;border:1.5px solid #14B8A6;box-shadow:0 0 0 2px rgba(20,184,166,.13)}
+.vrd.hold2{background:#EAF6F1;color:#145A4A;border:1px solid #A7DCCB}
+.vrd.prec{background:#E8EFF7;color:#1D3E6B;border:1px solid #B5C7DE}
 .vrd.neu{background:#EDF1F7;color:#2E3C52;border:1px solid #C8D2E0}
 .vrd.str{background:#FFF3DC;color:#875308;border:1px solid #EBC783}
+.vrd.tc{background:#FDEBD8;color:#9A3412;border:1px solid #E8A87C}
 .vrd.trp{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
 .vrd.esp{background:#F0ECF8;color:#523680;border:1px solid #C9B8E6}
 .vrd.qnt{background:#F8EAF1;color:#7A2B53;border:1px solid #DFA9C4}
@@ -121,13 +125,13 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .mom-alerta{background:#FFF0DA;color:#9A4D06;border:1px solid #E5AA5C}
 .mom-vermelho{background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC}
 .mom-neutro{background:#EDF1F7;color:#475569;border:1px solid #CBD5E1}
-.tese-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC;margin-left:3px;vertical-align:middle}
-.tese-rev-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6;margin-left:3px;vertical-align:middle}
-.analista-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FFF4DE;color:#875308;border:1px solid #EBC783;margin-left:3px;vertical-align:middle}
-.pico-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#FFF0DA;color:#9A4D06;border:1px solid #E5AA5C;margin-left:3px;vertical-align:middle}
+.tese-b{display:inline-block;font:700 7.5px/1 -apple-system,sans-serif;padding:1.5px 3.5px;border-radius:3px;background:#FCE8E7;color:#8E211E;border:1px solid #E7AEAC;margin-left:1px;vertical-align:middle;white-space:nowrap;flex:none}
+.tese-rev-b{display:inline-block;font:700 7.5px/1 -apple-system,sans-serif;padding:1.5px 3.5px;border-radius:3px;background:#E3F3EE;color:#115C4D;border:1px solid #9BD4C6;margin-left:1px;vertical-align:middle;white-space:nowrap;flex:none}
+.analista-b{display:inline-block;font:700 7.5px/1 -apple-system,sans-serif;padding:1.5px 3.5px;border-radius:3px;background:#FFF4DE;color:#875308;border:1px solid #EBC783;margin-left:1px;vertical-align:middle;white-space:nowrap;flex:none}
+.pico-b{display:inline-block;font:700 7.5px/1 -apple-system,sans-serif;padding:1.5px 3.5px;border-radius:3px;background:#FFF0DA;color:#9A4D06;border:1px solid #E5AA5C;margin-left:1px;vertical-align:middle;white-space:nowrap;flex:none}
 .vrd.wait{background:#E8F1FA;color:#1D528A;border:1px solid #B7D2EE}
-.fato-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;background:#EEF2FF;color:#2E4A9E;border:1px solid #C3CEF7;margin-left:3px;vertical-align:middle}
-.hist-b{display:inline-block;font:700 8px/1 -apple-system,sans-serif;padding:2px 4px;border-radius:3px;margin-left:3px;vertical-align:middle}
+.fato-b{display:inline-block;font:700 7.5px/1 -apple-system,sans-serif;padding:1.5px 3.5px;border-radius:3px;background:#EEF2FF;color:#2E4A9E;border:1px solid #C3CEF7;margin-left:1px;vertical-align:middle;white-space:nowrap;flex:none}
+.hist-b{display:inline-block;font:700 7.5px/1 -apple-system,sans-serif;padding:1.5px 3.5px;border-radius:3px;margin-left:1px;vertical-align:middle;white-space:nowrap;flex:none}
 .hist-b.curta{background:#FFF4DE;color:#875308;border:1px solid #EBC783}
 .hist-b.parcial{background:#F1F5F9;color:#475569;border:1px solid #CBD5E1}
 .hist-box{border-radius:4px;padding:6px 8px;margin-bottom:6px;font-size:10.5px;line-height:1.4;background:#FFF9EC;border:1px solid #F0D9A7;border-left:3px solid #D97706;color:#5C3A06}
@@ -156,13 +160,18 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .sent-item a{color:var(--azul);text-decoration:none;font-weight:600}
 .quad-m-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .quad-m-hd select{border:1px solid var(--rule);border-radius:4px;padding:3px 6px;font:600 11px -apple-system,sans-serif;background:#fff;color:var(--ink);max-width:135px}
-.quad-m-box{position:relative;width:100%;height:225px}
+.mc-ax-m{display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:#F1F5FA;border:1px solid var(--rule);border-radius:5px;padding:3px 6px;margin-bottom:5px;font-size:10px;color:var(--navy)}
+.mc-ax-m label{display:inline-flex;align-items:center;gap:2px;font-weight:700}
+.mc-ax-m select{border:1px solid #CBD5E1;border-radius:4px;padding:1.5px 4px;font:600 10px -apple-system,sans-serif;background:#fff;color:var(--navy);max-width:96px}
+.qmz-btn.mcz-off{opacity:.54;background:#F8FAFC;color:#64748B;border-style:dashed}
+.quad-m-box{position:relative;width:100%;height:244px}
 #mobQuadCv{width:100%;height:100%;display:block;touch-action:manipulation}
 .quad-m-sel{margin-top:6px;padding:6px 8px;background:#F4F7FC;border:1px solid #C8D4E6;border-radius:4px;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .quad-m-leg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:5px;font-size:9.5px;color:var(--gray)}
 .quad-m-leg span{display:inline-flex;align-items:center;gap:3px}
 .quad-m-leg i{width:7px;height:7px;border-radius:50%;display:inline-block}
-.quad-m-zbar{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.quad-m-zbar{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;margin-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.quad-m-zbar::-webkit-scrollbar{display:none}
 .qmz-btn{flex:none;border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:12px;padding:3px 8px;font:600 10.5px -apple-system,sans-serif;cursor:pointer}
 .qmz-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .qmz-btn.on[data-mqz="NOBRE"]{background:#117A65;border-color:#117A65}
@@ -170,7 +179,20 @@ body{background:var(--bg);color:var(--ink);font:13.5px/1.4 -apple-system,"Segoe 
 .qmz-btn.on[data-mqz="CONTRARIAN"]{background:#94620E;border-color:#94620E}
 .qmz-btn.on[data-mqz="QUALIDADE_PRECIFICADA"]{background:#475569;border-color:#475569}
 .qmz-btn.on[data-mqz="ESTICADA"]{background:#C9831C;border-color:#C9831C}
+.qmz-btn.on[data-mqz="PRECIFICADA"]{background:#1D3E6B;border-color:#1D3E6B}
+.qmz-btn.on[data-mqz="VETO_QUARENTENA"]{background:#992825;border-color:#992825}
 .qmz-btn.on[data-mqz="CAUTELA_OU_ARMADILHA"]{background:#992825;border-color:#992825}
+.mc-kings-m{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}
+.mc-king-m{background:#fff;border:1px solid #DCE4F0;border-left:3px solid var(--gold);border-radius:4px;padding:4px 6px}
+.mc-king-m .mk-k{display:block;font:600 9px/1.15 -apple-system,sans-serif;color:var(--gray);text-transform:uppercase}
+.mc-king-m .mk-v{display:block;font:700 12px/1.2 -apple-system,sans-serif;color:var(--navy);font-variant-numeric:tabular-nums}
+.mc-pilars-m{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:5px 0}
+.mc-pilar-m{background:#fff;border:1px solid #E2E8F0;border-radius:4px;padding:3px 5px;font-size:9.8px}
+.mc-pbar-m{height:3.5px;background:#E2E8F0;border-radius:2px;margin-top:2px;overflow:hidden}
+.mc-pfill-m{height:100%;border-radius:2px}
+.mc-bttl-m{font:700 9.8px/1.2 -apple-system,sans-serif;color:var(--navy);text-transform:uppercase;background:#EEF3FA;padding:3.5px 6px;border-radius:3px;margin:6px 0 2px}
+.rf-it-m{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px dashed #E2E8F0;font-size:10.3px}
+.rf-it-m:last-child{border-bottom:0}
 .m-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:5px 8px;margin-bottom:9px}
 .m-mod-lbl{font:700 10px/1.1 -apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gray)}
 .m-mod-sw{display:inline-flex;background:#EEF2F8;border:1px solid #CFD8E6;border-radius:6px;padding:2px;gap:2px}
@@ -256,6 +278,8 @@ table.perf-tb-m th{background:#F4F7FC;color:var(--navy);font-weight:700}
 <div id="mrx-modal" class="mrx-modal" hidden></div>
 <script src="./carbon_engine.js"></script>
 <script src="./carbon_technical.js"></script>
+<script src="./carbon_multicriterio.js"></script>
+<script src="./carbon_candles_1w.js"></script>
 <script src="./chart.umd.js"></script>
 <script>
 const KEY_NS = 'cl_carbon_key_v1';
@@ -268,6 +292,23 @@ const fB = n => ok(n) ? 'R$ ' + n.toLocaleString('pt-BR', {maximumFractionDigits
 const fP = (n, d=1) => ok(n) ? (n > 0 ? '+' : '') + n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}) + '%' : '—';
 const fX = (n, d=2) => ok(n) ? n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}) + '×' : '—';
 const f1 = n => ok(n) ? n.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}) : '—';
+const fBi = n => ok(n) ? (Math.abs(n) >= 1e9 ? 'US$ ' + (n/1e9).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' bi' : 'US$ ' + (n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0}) + ' mi') : '—';
+const pvDescMob = pv => (!ok(pv) || pv <= 0) ? '' : ((1 - pv) * 100 >= 0 ? `${Math.round((1 - pv) * 100)}% desc.` : `+${Math.round((pv - 1) * 100)}% prêmio`);
+function fmtMcIndMob(it) {
+  if (!it) return '—';
+  if (it.flag && !ok(it.v)) return it.flag;
+  const v = it.v;
+  if (!ok(v)) return '—';
+  const suf = it.flag ? ` (${it.flag})` : '';
+  if (it.fmt === 'pct') return f1(v * 100) + '%' + suf;
+  if (it.fmt === 'pct_signed') return fP(v * 100, 1) + suf;
+  if (it.fmt === 'x') return fX(v, 1) + suf;
+  if (it.fmt === 'usd') return fBi(v) + suf;
+  if (it.fmt === 'dias') return Math.round(v) + ' d' + suf;
+  if (it.fmt === 'tris') return f1(v) + ' tri' + suf;
+  if (it.fmt === 'num2') return v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + suf;
+  return String(v) + suf;
+}
 const br = (n, d=1) => n.toFixed(d).replace('.', ',');
 const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const fmtHora = iso => iso ? new Date(iso).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
@@ -321,8 +362,79 @@ function unpackDeltaBars(packed, dates) {
   return out;
 }
 let hideVals = localStorage.getItem('cl_carbon_hide_vals') === '1';
-let mobModelVer = localStorage.getItem('cl_carbon_model_ver') === 'v2' ? 'v2' : 'v3';
+if (!localStorage.getItem('cl_carbon_mc_default_init')) {
+  localStorage.setItem('cl_carbon_model_ver', 'mc');
+  localStorage.setItem('cl_carbon_mc_default_init', '1');
+}
+const _savedMobVer = localStorage.getItem('cl_carbon_model_ver');
+let mobModelVer = (_savedMobVer === 'v2' || _savedMobVer === 'v3' || _savedMobVer === 'mc') ? _savedMobVer : 'mc';
+let MC33_DOC = null, MC33_PEND = null;
 let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadZone = 'all', mobQuadSelTk = null, mobQuadPts = [];
+const MOB_MC_DIM_LBL = { assim: 'Assimetria', qual: 'Qualidade', fase: 'Fases' };
+const MOB_MC_Z_CATS = {
+  fase: [
+    ['F2', 'F2 · Alta', '#0E7C61'],
+    ['F1', 'F1 · Base', '#2563EB'],
+    ['F3', 'F3 · Lat.', '#B45309'],
+    ['F4', 'F4 · Queda ▼', '#DC2626']
+  ],
+  qual: [
+    ['Q_ELITE', 'Elite ≥75', '#0E7C61'],
+    ['Q_SOLIDA', 'Sólida 60–74', '#1D528A'],
+    ['Q_FRACA', 'Fraca <60', '#475569']
+  ],
+  assim: [
+    ['A_FORTE', '≥2,0× Assim.', '#0E7C61'],
+    ['A_JUSTA', '1,0–2,0×', '#1D528A'],
+    ['A_CARA', '0–1,0× Cara', '#B45309'],
+    ['A_TETO', '>Teto Estic.', '#B91C1C']
+  ]
+};
+let mobMcAxes = (() => {
+  try {
+    const sv = JSON.parse(localStorage.getItem('cl_mc_axes_xyz') || 'null');
+    if (sv && ['assim','qual','fase'].every(k => [sv.x, sv.y, sv.z].includes(k))) return sv;
+  } catch (_) {}
+  return { x: 'assim', y: 'qual', z: 'fase' };
+})();
+const mobMcZActive = {
+  fase: new Set(['F2', 'F1', 'F3', 'F4']),
+  qual: new Set(['Q_ELITE', 'Q_SOLIDA', 'Q_FRACA']),
+  assim: new Set(['A_FORTE', 'A_JUSTA', 'A_CARA', 'A_TETO'])
+};
+let mobMcOnlyPiso = false, mobMcShowVeto = false;
+function setMobMcAxis(role, newDim) {
+  if (!['assim', 'qual', 'fase'].includes(newDim)) return;
+  const prevDim = mobMcAxes[role];
+  if (prevDim === newDim) return;
+  const other = ['x', 'y', 'z'].find(r => r !== role && mobMcAxes[r] === newDim);
+  if (other) mobMcAxes[other] = prevDim;
+  mobMcAxes[role] = newDim;
+  try { localStorage.setItem('cl_mc_axes_xyz', JSON.stringify(mobMcAxes)); } catch (_) {}
+}
+function mobMcBucketOf(p, zDim) {
+  if (p.painelLateral) return 'VETO';
+  if (zDim === 'fase') return p.zFase || (p.fase2d === 'FASE_2_ALTA' ? 'F2' : (p.fase2d === 'FASE_1_BASE' ? 'F1' : (p.fase2d === 'FASE_4_QUEDA' ? 'F4' : 'F3')));
+  if (zDim === 'qual') return p.zQual || ((p.scoreQualidade || 0) >= 75 ? 'Q_ELITE' : ((p.scoreQualidade || 0) >= 60 ? 'Q_SOLIDA' : 'Q_FRACA'));
+  return p.zAssim || ((ok(p.pSobreTeto) && p.pSobreTeto > 1.0) ? 'A_TETO' : ((p.assimetria90d || 0) >= 2.0 ? 'A_FORTE' : ((p.assimetria90d || 0) >= 1.0 ? 'A_JUSTA' : 'A_CARA')));
+}
+function mobMcCoordOf(p, dim) {
+  if (dim === 'assim') return ok(p.coordAssim) ? p.coordAssim : 42;
+  if (dim === 'qual') return ok(p.coordQual) ? p.coordQual : 50;
+  return ok(p.coordFase) ? p.coordFase : 45;
+}
+function mobMcPointVisible(p) {
+  if (p.painelLateral) return mobMcShowVeto || (mobQuadFilter === 'tenho' && Boolean(p.tenho));
+  if (mobMcOnlyPiso && !p.temDefesaPiso1W) return false;
+  return mobMcZActive[mobMcAxes.z].has(mobMcBucketOf(p, mobMcAxes.z));
+}
+function fmtAssimMobMc(obj, shortMode) {
+  if (!obj) return '—';
+  if (obj.portaoSolvencia === 'VETO_SOLVENCIA' || obj.quarentenaSec || obj.arquetipo === 'PRE_RECEITA_OPCAO' || obj.painelLateral) return 'Veto';
+  if (ok(obj.pSobreTeto) && obj.pSobreTeto > 1.0) return shortMode ? '>Teto' : `>Teto (${fX(obj.pSobreTeto)})`;
+  const av = ok(obj.assimetria90d) ? obj.assimetria90d : obj.assimetria;
+  return ok(av) ? fX(av) : '—';
+}
 let sentMobFilter = 'all', audMobT0 = '2026-11-29', audMobCntp = false;
 let mobEspaco = 'cl', mobVisOpen = true, mobAllocMode = 'both', mobPerfUnit = 'pct', mobFireSimAp = 1500, mobFireLens = 'total';
 const mobPerfHidden = new Set();
@@ -436,11 +548,28 @@ function redrawMobRaioXForTk(tk) {
   });
 }
 
-function ensureMobile5yTicker(tk) {
-  if (!tk || OHLCV_5Y_BY_TK[tk] || !AES_KEY) return;
-  const sIdx = ohlcvShardIdx(tk);
-  if (OHLCV_SHARDS_DONE.has(sIdx)) return;
-  if (OHLCV_SHARDS_PEND[sIdx]) return;
+function ensureMobileMc33() {
+  if (MC33_DOC || MC33_PEND || !AES_KEY) return;
+  MC33_PEND = (async () => {
+    try {
+      const r = await fetch('./carbon_mc33.enc.json', { cache: 'no-store' });
+      if (!r.ok) return;
+      const env = await r.json();
+      MC33_DOC = await tryDecryptEnvelope(env, AES_KEY);
+      if (RAW_FEED && mobModelVer === 'mc') {
+        recomputeAll();
+        renderApp();
+      }
+    } catch (_) {
+    } finally {
+      MC33_PEND = null;
+    }
+  })();
+}
+
+function loadMobile5yShard(sIdx) {
+  if (!AES_KEY || OHLCV_SHARDS_DONE.has(sIdx)) return Promise.resolve();
+  if (OHLCV_SHARDS_PEND[sIdx]) return OHLCV_SHARDS_PEND[sIdx];
   OHLCV_SHARDS_PEND[sIdx] = (async () => {
     try {
       const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json`, { cache: 'no-store' });
@@ -457,16 +586,47 @@ function ensureMobile5yTicker(tk) {
         OHLCV_5Y_BY_TK[t] = { d: bars, v: vhS };
       }
       OHLCV_SHARDS_DONE.add(sIdx);
-      document.querySelectorAll('[data-mrx-key]').forEach(cv => {
-        mountMobRaioX(cv, cv.dataset.mrxModal === '1');
-      });
-      if (mrxModalTk) syncMobRxModal();
     } catch (_) {
       // Offline ou indisponível: mantém fallback compactado do feed principal
     } finally {
       delete OHLCV_SHARDS_PEND[sIdx];
     }
   })();
+  return OHLCV_SHARDS_PEND[sIdx];
+}
+
+function ensureMobile5yTicker(tk) {
+  if (!tk || OHLCV_5Y_BY_TK[tk] || !AES_KEY) return;
+  const sIdx = ohlcvShardIdx(tk);
+  if (OHLCV_SHARDS_DONE.has(sIdx) || OHLCV_SHARDS_PEND[sIdx]) return;
+  loadMobile5yShard(sIdx).then(() => {
+    document.querySelectorAll('[data-mrx-key]').forEach(cv => {
+      mountMobRaioX(cv, cv.dataset.mrxModal === '1');
+    });
+    if (mrxModalTk) syncMobRxModal();
+  });
+}
+
+function ensureAllMobile5yShards() {
+  if (!AES_KEY) return Promise.resolve();
+  return Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(i => loadMobile5yShard(i)));
+}
+
+function resolveQuoteDt(cq, refBars, fallbackIso) {
+  if (cq && typeof cq.dt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cq.dt)) return cq.dt;
+  if (Array.isArray(refBars) && refBars.length && cq && ok(cq.last)) {
+    const lb = refBars[refBars.length - 1];
+    if (lb && lb[0] && Math.abs(cq.last - lb[4]) < 1e-4) return lb[0];
+  }
+  return fallbackIso;
+}
+
+function applyQuoteWeeklySafe(barsW, cq, qDt) {
+  if (!Array.isArray(barsW) || !barsW.length || !cq || !ok(cq.last) || cq.last <= 0) return barsW;
+  if (window.CarbonCandles1W && window.CarbonCandles1W.applyLiveQuoteToWeeklyBars) {
+    return window.CarbonCandles1W.applyLiveQuoteToWeeklyBars(barsW, cq, qDt);
+  }
+  return window.CarbonTechnical ? window.CarbonTechnical.applyLiveQuoteToBars(barsW, cq, qDt) : barsW;
 }
 
 function daysBetweenISO(iso) {
@@ -481,13 +641,89 @@ function daysBetweenISO(iso) {
 
 function vrdBadge(v) {
   if (!v) return '<span class="vrd neu">—</span>';
-  if (v === 'COMPRA · EST. 2' || v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR' || v === 'MARÉ FAVORÁVEL') return `<span class="vrd buy">${esc(v)}</span>`;
-  if (v === 'ANTECÂMARA' || v === 'AGUARDAR PISO' || v === 'PAUSA SEC' || v === 'AGUARDAR (ALERTA SEC)' || v === 'EM TRANSIÇÃO' || v === 'TESE REVISADA') return `<span class="vrd wait">${esc(v)}</span>`;
-  if (v === 'ESTICADA' || v === 'REALIZAR PARCIAL' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PROTEGER LUCRO' || v === 'MANTER · LAYER CHEIO' || v === 'PERDEU TRAVA' || v === 'TRAVA ATR') return `<span class="vrd str">${esc(v)}</span>`;
-  if (v === 'EVITAR' || v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE' || v === 'MARÉ CONTRA') return `<span class="vrd trp">${esc(v)}</span>`;
+  if (v === 'DEFESA PISO 1W' || v === 'GATILHO PISO 1W') return `<span class="vrd gat">${esc(v)}</span>`;
+  if (v === 'MANTER · FASE 2') return `<span class="vrd hold2">${esc(v)}</span>`;
+  if (v === 'PRECIFICADA' || v === 'MANTER · VIGILÂNCIA') return `<span class="vrd prec">${esc(v)}</span>`;
+  if (v === 'ALERTA FASE 3→4' || v === 'REDUZIR · FASE 3→4') return `<span class="vrd tc">${esc(v)}</span>`;
+  if (v === 'COMPRA · FASE 2' || v === 'ADD TÁTICO' || v === 'COMPRA · EST. 2' || v === 'COMPRA ASSIMÉTRICA' || v === 'ACUMULAR' || v === 'MARÉ FAVORÁVEL') return `<span class="vrd buy">${esc(v)}</span>`;
+  if (v === 'ANTECÂMARA' || v === 'OBS. PISO (NÃO VENDER FUNDO)' || v === 'AGUARDAR PISO' || v === 'PAUSA SEC' || v === 'AGUARDAR (ALERTA SEC)' || v === 'EM TRANSIÇÃO' || v === 'TESE REVISADA') return `<span class="vrd wait">${esc(v)}</span>`;
+  if (v === 'ESTICADA' || v === 'APERTAR STOP' || v === 'ALERTA TRIM 1W' || v === 'TRIM TÁTICO' || v === 'QUARENTENA SEC' || v === 'REALIZAR PARCIAL' || v === 'PROTEGER LUCRO (PARCIAL)' || v === 'PROTEGER LUCRO' || v === 'MANTER · LAYER CHEIO' || v === 'PERDEU TRAVA' || v === 'TRAVA ATR') return `<span class="vrd str">${esc(v)}</span>`;
+  if (v === 'VETADO' || v === 'REVISAR · RED FLAG' || v === 'ESTOURO DE PESO' || v === 'EVITAR' || v === 'ARMADILHA / EVITAR' || v === 'REVISAR TESE' || v === 'MARÉ CONTRA') return `<span class="vrd trp">${esc(v)}</span>`;
   if (v === 'OPÇÃO' || v === 'ESPECULATIVA / OPÇÃO') return `<span class="vrd esp">${esc(v)}</span>`;
   if (v === 'SLEEVE QUANTUM') return `<span class="vrd qnt">${esc(v)}</span>`;
   return `<span class="vrd neu">${esc(v)}</span>`;
+}
+
+function shortenCandle1WMob(s) {
+  if (!s || s === 'Neutro' || s === 'Sem histórico') return '';
+  let out = String(s)
+    .replace('Martelo / Pavio Inferior de Defesa (1W)', 'Martelo 1W')
+    .replace('Engolfo de Alta Semanal c/ Volume', 'Engolfo Alta 1W')
+    .replace('Piercing de Fundo Semanal c/ Volume', 'Piercing 1W')
+    .replace('Harami de Absorção em Fundo (1W)', 'Harami Fundo 1W')
+    .replace('Estrela Cadente / Rejeição Superior (1W)', 'Estrela Cadente 1W')
+    .replace('Engolfo de Baixa Semanal c/ Volume', 'Engolfo Baixa 1W')
+    .replace('Barra Semanal de Distribuição / Rompimento', 'Distribuição 1W')
+    .replace('Clímax / Reversão de Topo c/ Volume (1W)', 'Clímax Topo 1W')
+    .replace('Perda de aVWAP Balanço + POC', 'Perdeu aVWAP+POC');
+  if (out.includes(' + ')) out = out.split(' + ').slice(0, 2).join(' + ');
+  return out;
+}
+
+function buildMobTecAdapterMC(tec1w, stTat, vhObj) {
+  const t = tec1w || {};
+  const med = t.medias || {};
+  const anc = t.ancorasInstitucionais || {};
+  const c1w = t.candles1W || {};
+  const fNum = t.faseNum;
+  const estStr = [1, 2, 3, 4].includes(fNum) ? `ESTAGIO_${fNum}` : 'IPO_RECENTE';
+  const faseCurta = ({ 1: 'Fase 1 · Base', 2: 'Fase 2 · Alta', 3: 'Fase 3 · Lateral', 4: 'Fase 4 · Queda' })[fNum] || 'Base Curta';
+  const cLbl = shortenCandle1WMob(c1w.resumoCandle1W);
+  const vrTxt = (cLbl && ok(c1w.volRatio1W)) ? ` ${c1w.volRatio1W.toFixed(1)}×` : '';
+  const etiq = cLbl ? `${faseCurta} · ${cLbl}${vrTxt}` : faseCurta;
+  let tom = 'neutro';
+  const s2cMob = String((stTat && stTat.sinal2cProtecaoSaida) || '');
+  const s2aMob = String((stTat && stTat.sinal2aGestaoFaixa) || '');
+  if (fNum === 2 && (!c1w.temVendedor || s2aMob.startsWith('MANTER · APERTAR STOP (FASE 2 FORTE'))) tom = 'verde';
+  else if (c1w.temComprador && fNum !== 4) tom = 'verde';
+  else if (fNum === 1 || (fNum === 4 && c1w.temComprador)) tom = 'azul';
+  else if (s2cMob.startswith ? s2cMob.startswith('REVISAR / SAIR') : s2cMob.startsWith('REVISAR / SAIR')) tom = 'vermelho';
+  else if (fNum === 4 || (stTat && stTat.acionouProtecao2c) || c1w.temVendedor) tom = 'alerta';
+  const sup = t.suporteInstitucional || t.proximoSuporteAbaixo;
+  const confl = (sup && sup.confluente && ok(sup.precoMedio)) ? {
+    precoMedio: sup.precoMedio,
+    diffPct: Math.abs(sup.distPct || 0),
+    frase: `Suporte institucional ${fU(sup.precoMedio, 2)} (${(sup.nomes || []).slice(0, 3).join(' + ')})`
+  } : null;
+  return {
+    status: t.status || 'OK',
+    modelVersion: 'mc',
+    nBarras: t.nBarrasDiarias || 0,
+    close: t.close,
+    ultimoClose: t.close,
+    sma50: med.sma50,
+    sma200: med.sma200,
+    sma30w: med.sma30w,
+    vsSma50Pct: med.vsSma50Pct,
+    vsSma200Pct: med.vsSma200Pct,
+    vsSma30wPct: med.vsSma30wPct,
+    slopeSemanalPct: med.slope30wPct,
+    semMm200: !ok(med.sma200),
+    crossState: med.crossState,
+    chandelierStop: anc.chandelierSemanal,
+    travaArmada: ok(anc.chandelierSemanal),
+    travaRompida: Boolean(anc.perdeuChandelierSemanal),
+    abaixoChandelier: Boolean(anc.perdeuChandelierSemanal),
+    confluencia: confl,
+    rsAtual: t.rsMansfield,
+    rsDelta20dPct: t.rsDelta4wPct,
+    benchLabel: t.benchEtf || 'SPY',
+    estagio: estStr,
+    semanasEstagio: t.semanasNaFase,
+    etiquetaMomento: etiq,
+    tomMomento: tom,
+    valHist5a: vhObj || null,
+  };
 }
 
 function secAlertCritico(sentInfo) {
@@ -533,6 +769,7 @@ function recomputeAll() {
 
   const cutoff = d.cutoffDate || new Date().toISOString().slice(0, 10);
   const hojeMs = Date.parse(cutoff + 'T16:00:00Z');
+  const isMcMode = mobModelVer === 'mc' && Boolean(window.CarbonMultiCriterio && window.CarbonCandles1W);
   const eng = window.CarbonEngine.evaluateUniverse({
     layers: d.layers,
     juro10,
@@ -541,11 +778,16 @@ function recomputeAll() {
     historyByTicker: d.historyByTicker || {},
     yieldByDate: d.yieldByDate || {},
     params: d.calParams || {},
-    modelVersion: mobModelVer
+    modelVersion: isMcMode ? 'v3' : mobModelVer
   });
-  const byTk = Object.fromEntries(eng.items.map(it => [it.tk, it]));
   const rawByTk = {};
-  for (const grp of d.layers) for (const p of grp.papeis) rawByTk[p.tk] = p;
+  const orderedTks = [];
+  for (const grp of d.layers) {
+    for (const p of grp.papeis) {
+      rawByTk[p.tk] = p;
+      orderedTks.push(p.tk);
+    }
+  }
 
   const tcAll = d.techCompact || {};
   const tcByTk = tcAll.byTk || {};
@@ -565,7 +807,7 @@ function recomputeAll() {
   const todayIso = new Date().toISOString().slice(0, 10);
   let soxLive = (tcAll.sox || []).slice();
   if (q['.SOX'] && ok(q['.SOX'].last) && q['.SOX'].last > 0 && window.CarbonTechnical) {
-    soxLive = window.CarbonTechnical.applyLiveQuoteToBars(soxLive, q['.SOX'], todayIso);
+    soxLive = window.CarbonTechnical.applyLiveQuoteToBars(soxLive, q['.SOX'], resolveQuoteDt(q['.SOX'], soxLive, todayIso));
   }
   const etfByTkCPre = ((d.etfCompact || {}).byTk) || {};
   const getLiveBenchBars = bLbl => {
@@ -574,10 +816,198 @@ function recomputeAll() {
     if (!ec || !Array.isArray(ec.d) || !ec.d.length) return soxLive;
     let bBars = ec.d.slice();
     if (q[bLbl] && ok(q[bLbl].last) && q[bLbl].last > 0 && window.CarbonTechnical) {
-      bBars = window.CarbonTechnical.applyLiveQuoteToBars(bBars, q[bLbl], todayIso);
+      bBars = window.CarbonTechnical.applyLiveQuoteToBars(bBars, q[bLbl], resolveQuoteDt(q[bLbl], bBars, todayIso));
     }
     return bBars;
   };
+  const getLiveBenchWeeklyBars = bLbl => {
+    if (!bLbl || bLbl === 'SOX' || bLbl === '^SOX') {
+      const sW = Array.isArray(tcAll.soxW) && tcAll.soxW.length ? tcAll.soxW.slice() : null;
+      if (sW && q['.SOX'] && ok(q['.SOX'].last) && q['.SOX'].last > 0) {
+        return applyQuoteWeeklySafe(sW, q['.SOX'], resolveQuoteDt(q['.SOX'], tcAll.sox || sW, todayIso));
+      }
+      return sW;
+    }
+    const ec = etfByTkCPre[bLbl];
+    if (!ec || !Array.isArray(ec.w) || !ec.w.length) return null;
+    let wBars = ec.w.slice();
+    if (q[bLbl] && ok(q[bLbl].last) && q[bLbl].last > 0) {
+      wBars = applyQuoteWeeklySafe(wBars, q[bLbl], resolveQuoteDt(q[bLbl], ec.d || wBars, todayIso));
+    }
+    return wBars;
+  };
+
+  // Quando mobModelVer === 'mc', recalcula os 97 papéis via CarbonMultiCriterio + CarbonCandles1W ao vivo no celular
+  const mcPackByTk = {};
+  let byTk = Object.fromEntries(eng.items.map(it => [it.tk, it]));
+  if (isMcMode) {
+    const mcComp = d.mcCompact || {};
+    const mcCompByTk = mcComp.byTk || {};
+    const livePxMap = {};
+    for (const tk of orderedTks) if (rawByTk[tk] && ok(rawByTk[tk].preco)) livePxMap[tk] = rawByTk[tk].preco;
+
+    let mcFundByTk = {};
+    if (MC33_DOC && MC33_DOC.metricasDoc && MC33_DOC.metricasDoc.por_ticker) {
+      const fullRes = window.CarbonMultiCriterio.avaliarUniversoMultiCriterio(
+        {
+          metricasDoc: MC33_DOC.metricasDoc,
+          universeDoc: { layers: d.layers, juro10 },
+          fatosDoc: MC33_DOC.fatosDoc || {},
+          revisoesDoc: MC33_DOC.revisoesDoc || {},
+          syncDoc: MC33_DOC.syncDoc || {},
+        },
+        {
+          evalDateIso: mcComp.evalDateIso || cutoff,
+          us10yOverride: juro10,
+          priceOverrides: livePxMap,
+          ancorasAnteriores: MC33_DOC.ancoras90d || {},
+        }
+      );
+      mcFundByTk = fullRes.byTk || {};
+    } else {
+      for (const tk of Object.keys(mcCompByTk)) {
+        mcFundByTk[tk] = window.CarbonMultiCriterio.recomputeFromCompactAnchor(
+          (mcCompByTk[tk] || {}).fundamental || {},
+          livePxMap[tk]
+        );
+      }
+    }
+
+    const met33PorTk = (MC33_DOC && MC33_DOC.metricasDoc && MC33_DOC.metricasDoc.por_ticker) || null;
+    const mcCards = {};
+    for (const tk of orderedTks) {
+      const fEv = mcFundByTk[tk];
+      if (!fEv) continue;
+      const cEntry = mcCompByTk[tk] || {};
+      const tc = tcByTk[tk] || {};
+      const cq = q[tk];
+      const bEtf = window.CarbonCandles1W.resolveBenchEtf(fEv.layer, tk, fEv.arquetipo);
+      let tec1w = cEntry.tecnicoSemanal || {};
+      const full5 = OHLCV_5Y_BY_TK[tk];
+      const hasLiveQuote = Boolean(cq && ok(cq.last) && cq.last > 0);
+      const refD = (full5 && Array.isArray(full5.d) && full5.d.length) ? full5.d : (tc.d || []);
+      const qDt = hasLiveQuote ? resolveQuoteDt(cq, refD, todayIso) : todayIso;
+      const priceChanged = hasLiveQuote && (
+        qDt > String(tec1w.ultimaData || '') ||
+        !ok(tec1w.close) ||
+        Math.abs(cq.last - tec1w.close) >= 1e-4
+      );
+      if ((priceChanged || !tec1w.status) && ((full5 && full5.d && full5.d.length) || (Array.isArray(tc.d) && tc.d.length))) {
+        const hasFull5 = Boolean(full5 && Array.isArray(full5.d) && full5.d.length >= (Array.isArray(tc.d) ? tc.d.length : 1));
+        let barsD = hasFull5 ? full5.d.slice() : tc.d.slice();
+        if (hasLiveQuote) barsD = window.CarbonCandles1W.applyLiveQuoteToBars(barsD, cq, qDt);
+        let barsW = (!hasFull5 && Array.isArray(tc.w) && tc.w.length) ? tc.w.slice() : null;
+        if (barsW && hasLiveQuote) barsW = applyQuoteWeeklySafe(barsW, cq, qDt);
+        const pxLast = barsD.length ? barsD[barsD.length - 1][4] : fEv.preco;
+        const pre200 = (!hasFull5 && ok(tc.s200) && ok(pxLast)) ? Number(((tc.s200 + pxLast) / 200).toFixed(4)) : null;
+        const pre50 = (!hasFull5 && ok(tc.s50) && ok(pxLast)) ? Number(((tc.s50 + pxLast) / 50).toFixed(4)) : null;
+        const bFull5 = (bEtf === 'SOX' || bEtf === '^SOX')
+          ? (OHLCV_5Y_SOX && OHLCV_5Y_SOX.length ? { d: OHLCV_5Y_SOX } : null)
+          : OHLCV_5Y_BY_TK[bEtf];
+        const qBench = (bEtf === 'SOX' || bEtf === '^SOX') ? q['.SOX'] : q[bEtf];
+        let benchD = (bFull5 && bFull5.d && bFull5.d.length) ? bFull5.d.slice() : getLiveBenchBars(bEtf);
+        if (bFull5 && bFull5.d && bFull5.d.length && qBench && ok(qBench.last) && qBench.last > 0) {
+          benchD = window.CarbonCandles1W.applyLiveQuoteToBars(benchD, qBench, resolveQuoteDt(qBench, benchD, qDt));
+        }
+        const ultResAnchor = (cEntry.fundamental && cEntry.fundamental.ultResultadoIso) || fEv.ultResultadoIso || tc.resIso || '';
+        tec1w = window.CarbonCandles1W.computeTacticalCandleProfile(barsD, benchD, {
+          benchEtf: bEtf,
+          ultResultadoIso: ultResAnchor,
+          weeklyBars: barsW,
+          benchWeeklyBars: (bFull5 && bFull5.d && bFull5.d.length) ? null : getLiveBenchWeeklyBars(bEtf),
+          precomputedSma200: pre200,
+          precomputedSma200Prev20: hasFull5 ? null : tc.s20_200,
+          precomputedSma50: pre50,
+        });
+      }
+      const stTat = window.CarbonCandles1W.emitirSinaisTaticos(fEv, tec1w);
+      const opMc = window.CarbonMultiCriterio.computeOperationalVerdictMC(fEv, tec1w, stTat);
+      const f33 = (met33PorTk && met33PorTk[tk]) ? window.CarbonMultiCriterio.getLayerKingsAnd8Blocks(tk, met33PorTk[tk], fEv) : null;
+      const comp = fEv.comparacaoPreco || {};
+      const pvJ = comp.pSobreJusto;
+      const dcfG = comp.dcfReversoCrescImplicito;
+      const qualSc = fEv.scoreQualidadeFundamental;
+      const resCurto = ok(dcfG)
+        ? `DCF Rev ${fP(dcfG * 100, 1)} a.a. · Qual. ${Math.round(qualSc || 0)}`
+        : `Qual. ${Math.round(qualSc || 0)}/100 · Solv. ${Math.round(fEv.notaSolvencia || 0)}`;
+      const fraseImp = ok(dcfG)
+        ? `Ao preço atual (${fU(fEv.preco, 2)}), o mercado exige crescimento implícito de ${fP(dcfG * 100, 1)} a.a. (${fEv.resumoModelo || ''}).`
+        : (fEv.resumoModelo || 'Avaliação por lastro de caixa e solvência.');
+      const tomImp = (ok(pvJ) && pvJ <= 0.95) ? 'desconto' : ((ok(pvJ) && pvJ > 1.55) ? 'extremo' : ((ok(pvJ) && pvJ > 1.15) ? 'exigente' : 'neutro'));
+      const tecAdp = buildMobTecAdapterMC(tec1w, stTat, tc.vh || null);
+      const bhNivel = fEv.baseCurta ? 'CURTA' : 'COMPLETA';
+      const v3Ref = byTk[tk] || {};
+      mcPackByTk[tk] = { fEv, tec1w, stTat, opMc, f33 };
+      mcCards[tk] = {
+        tk,
+        nome: fEv.nome || (rawByTk[tk] && rawByTk[tk].nome) || tk,
+        layer: fEv.layer,
+        sub: fEv.sub || (rawByTk[tk] && rawByTk[tk].sub) || '',
+        status: 'OK',
+        modelVersion: 'mc',
+        arquetipo: fEv.arquetipo,
+        arquetipoCurto: (window.CarbonMultiCriterio.ARQUETIPO_CURTO || {})[fEv.arquetipo] || fEv.arquetipo,
+        arquetipoLabel: (window.CarbonMultiCriterio.ARQUETIPO_LABEL || {})[fEv.arquetipo] || fEv.arquetipo,
+        species: v3Ref.species || fEv.arquetipo,
+        preco: fEv.preco,
+        valorPiso: fEv.valorPiso,
+        valorJusto: fEv.valorJusto,
+        valorTeto: fEv.valorTeto,
+        p15: fEv.valorPiso,
+        p50: fEv.valorJusto,
+        p85: fEv.valorTeto,
+        zonaCompra: fEv.valorJusto,
+        tetoRealizar: fEv.valorTeto,
+        pvJusto: pvJ,
+        descontoJustoPct: comp.descontoJustoPct,
+        dcfReversoPct: ok(dcfG) ? Number((dcfG * 100).toFixed(2)) : null,
+        pilarValuation: comp.pilarValuation,
+        volatilidade60d: comp.volatilidade60d,
+        beta: comp.beta,
+        pesoMaxSugeridoPct: comp.pesoMaxSugeridoPct,
+        scoreQualidade: qualSc,
+        pilaresQualidade: fEv.pilaresQualidade,
+        portaoSolvencia: fEv.portaoSolvencia,
+        notaSolvencia: fEv.notaSolvencia,
+        motivoSolvencia: fEv.motivoSolvencia,
+        quarentenaSec: Boolean(fEv.quarentenaSec),
+        temTetoExposicaoSec: Boolean(fEv.temTetoExposicaoSec),
+        redFlagsAtivos: fEv.redFlagsAtivos || [],
+        notasInformativasSec: fEv.notasInformativasSec || [],
+        travaTrimestral: fEv.travaTrimestral || {},
+        resumoModelo: fEv.resumoModelo,
+        explain: fEv.resumoModelo,
+        baseCurta: Boolean(fEv.baseCurta),
+        baseHistorica: {
+          nivel: bhNivel,
+          rotulo: bhNivel === 'CURTA' ? 'Base curta' : 'Base completa',
+          motivos: (fEv.flagsRegua || []).filter(fl => fl.includes('CURTA') || fl.includes('CICLO')),
+          impacto: bhNivel === 'CURTA' ? 'Histórico contábil curto (< 8 trimestres ou ciclo herdado c/ haircut de 6%).' : 'Histórico trimestral completo na SEC.'
+        },
+        assimetria: comp.assimetria90d,
+        assimetria90d: comp.assimetria90d,
+        pSobreTeto: comp.pSobreTeto,
+        ganhoPotencialPct: comp.ganhoPotencialPct,
+        riscoEstruturalPct: comp.riscoEstruturalPct,
+        trapMotivo: fEv.portaoSolvencia === 'VETO_SOLVENCIA' ? fEv.motivoSolvencia : null,
+        implied: { metrica: 'DCF Reverso · Multi-Critério', tom: tomImp, resumoCurto: resCurto, fraseCompleta: fraseImp },
+        tecnico: tecAdp,
+        tecnicoSemanal: tec1w,
+        sinaisTaticos: stTat,
+        ficha33: f33,
+        proximoSuporteUsd: stTat.proximoSuporteUsd,
+        tetoTecnicoUsd: stTat.tetoTecnicoUsd,
+        veredito: opMc.vereditoOp,
+        vereditoOperacional: opMc.vereditoOp,
+        familiaCor: opMc.familiaCor,
+        quad: opMc.quad,
+        subQuad: opMc.subQuad,
+        markerTipo: opMc.markerTipo,
+        painelLateral: opMc.painelLateral,
+      };
+    }
+    byTk = mcCards;
+  }
 
   const computeLiveTec = (tk, evObj) => {
     const tc = tcByTk[tk] || {};
@@ -587,9 +1017,10 @@ function recomputeAll() {
       ? window.CarbonTechnical.resolveBenchLabel(tk, evObj, mobModelVer)
       : (rBase.benchLabel || 'SOX');
     if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical && Array.isArray(tc.d) && tc.d.length) {
-      const barsD = window.CarbonTechnical.applyLiveQuoteToBars(tc.d, cq, todayIso);
+      const qDt = resolveQuoteDt(cq, tc.d, todayIso);
+      const barsD = window.CarbonTechnical.applyLiveQuoteToBars(tc.d, cq, qDt);
       const barsW = (Array.isArray(tc.w) && tc.w.length)
-        ? window.CarbonTechnical.applyLiveQuoteToBars(tc.w, cq, todayIso)
+        ? applyQuoteWeeklySafe(tc.w, cq, qDt)
         : null;
       const pre200 = ok(tc.s200) ? Number(((tc.s200 + cq.last) / 200).toFixed(4)) : null;
       const pre50 = ok(tc.s50) ? Number(((tc.s50 + cq.last) / 50).toFixed(4)) : null;
@@ -649,7 +1080,7 @@ function recomputeAll() {
     p.layerId = p.quantum ? 'quantum' : (ev ? ev.layer : 'fora');
 
     const tc = tcByTk[p.tk] || {};
-    p.tecnico = computeLiveTec(p.tk, ev);
+    p.tecnico = (isMcMode && ev && ev.tecnico) ? ev.tecnico : computeLiveTec(p.tk, ev);
     p.valHist = tc.vh || null;
     p.sentinela = sentMap[p.tk] || null;
 
@@ -683,6 +1114,21 @@ function recomputeAll() {
     if (p.quantum) {
       p.vereditoPosicao = 'SLEEVE QUANTUM';
       p.motivoPosicao = 'peso somado 3%–4%';
+    } else if (isMcMode && mcPackByTk[p.tk]) {
+      const layG = layerMap[p.layerId] || {};
+      const mp = mcPackByTk[p.tk];
+      const actMc = window.CarbonMultiCriterio.evaluatePositionActionMC(mp.fEv, mp.tec1w, mp.stTat, {
+        isQuantum: false,
+        pesoPct: p.peso || 0,
+        pesoMaxPct: p.pesoLim[1] || 12,
+        layerCor: layG.cor || 'v',
+        layerPesoPct: layG.peso,
+        layerLimAmarelo: Array.isArray(layG.lim) ? layG.lim[0] : null,
+      });
+      p.vereditoPosicao = actMc.acao;
+      p.motivoPosicao = actMc.motivo;
+      p.pisoRevisao = actMc.pisoRevisao;
+      p.portaEst2 = null;
     } else if (p.carbon && p.carbon.status === 'OK') {
       const layG = layerMap[p.layerId] || {};
       const act = window.CarbonEngine.evaluatePositionAction(p.carbon, {
@@ -765,6 +1211,40 @@ function recomputeAll() {
   for (const x of d.pos) {
     if (x.quantum) continue;
     const vp = x.vereditoPosicao;
+    if (isMcMode) {
+      const estPeso = Boolean(ok(x.peso) && x.peso > x.pesoLim[1] + 1e-6);
+      const cEv = x.carbon || {};
+      const t1M = cEv.tecnicoSemanal || {};
+      const pvTxt = ok(cEv.pvJusto) ? `P/Justo ${fX(cEv.pvJusto)}` : '';
+      const rawC1M = ((t1M.candles1W || {}).resumoCandle1W) || cEv.candle1W || '';
+      const c1Txt = shortenCandle1WMob(rawC1M);
+      const vtTxt = ok(cEv.valorTeto) ? `> Teto $${Math.round(cEv.valorTeto)}` : '';
+      const lostChM = Boolean((t1M.ancorasInstitucionais || {}).perdeuChandelierSemanal);
+      const trimGat = c1Txt || (lostChM ? 'Perdeu Chandelier 1W' : 'excesso tático');
+      const trimResumo = [pvTxt, vtTxt].filter(Boolean).join(' ') + (trimGat ? ` · ${trimGat}` : '');
+      if (vp === 'REVISAR · RED FLAG') {
+        const rfmot = cEv.portaoSolvencia === 'VETO_SOLVENCIA' ? 'veto de solvência' : 'quarentena SEC Nível 1';
+        atencao.push({ tk: x.tk, c: 'r', t: `${vp}: ${rfmot}` });
+      } else if (estPeso) {
+        const extraM = (vp === 'ALERTA FASE 3→4' || vp === 'REDUZIR · FASE 3→4')
+          ? ' · ALERTA FASE 3→4'
+          : ((vp === 'ALERTA TRIM 1W' || vp === 'TRIM TÁTICO') && !String(x.motivoPosicao || '').includes('acima do teto máximo')
+            ? ` · ${trimResumo.trim()}`
+            : '');
+        atencao.push({ tk: x.tk, c: 'r', t: `ESTOURO DE PESO: ${br(x.peso)}% > ${x.pesoLim[1]}%${extraM}` });
+      } else if (vp === 'ALERTA FASE 3→4' || vp === 'REDUZIR · FASE 3→4') {
+        const semFM = t1M.semanasNaFase;
+        const fTxtM = (t1M.faseNum === 4 && ok(semFM)) ? `Fase 4 (${Math.round(semFM)}s)` : 'Estrutura 3→4';
+        atencao.push({ tk: x.tk, c: 'a', t: `ALERTA FASE 3→4: ${fTxtM} · avaliar peso/tese${c1Txt ? ' · ' + c1Txt : ''}` });
+      } else if (vp === 'ALERTA TRIM 1W' || vp === 'TRIM TÁTICO') {
+        atencao.push({ tk: x.tk, c: 'a', t: `ALERTA TRIM 1W: ${trimResumo.trim()}` });
+      } else if (vp === 'ADD TÁTICO') {
+        const supUM = cEv.proximoSuporteUsd || cEv.valorPiso;
+        const supTxtM = ok(supUM) ? ` em piso $${Math.round(supUM)}` : '';
+        atencao.push({ tk: x.tk, c: 'v', t: `${vp}: ${pvTxt}${c1Txt ? ' · ' + c1Txt : ' · Fase 2'}${supTxtM}` });
+      }
+      continue;
+    }
     const hasAm = Boolean(x.sentinela && (x.sentinela.fatos || []).some(f => f.impacto === 'AMEACA_TESE'));
     const hasTr = Boolean(x.tecnico && x.tecnico.travaRompida);
     const hasRs = ok(x.resDias) && x.resDias >= 0 && x.resDias <= R.resultado[0];
@@ -784,75 +1264,115 @@ function recomputeAll() {
   if (qCor !== 'v' && qTot != null) atencao.push({ tk: 'Sleeve Quantum', c: qCor, t: `${br(qTot)}% da carteira (3%–4%)` });
   atencao.sort((a, b) => ORDEM_COR.indexOf(a.c) - ORDEM_COR.indexOf(b.c));
 
-  const enrichHist = (ev, tecObj, vhObj) => {
-    const bh = Object.assign({}, ev.baseHistorica || {});
-    const motivos = Array.isArray(bh.motivos) ? bh.motivos.slice() : [];
-    let imp = bh.impacto || '';
-    if (imp.startsWith('Série completa')) imp = '';
-    let nivel = bh.nivel || 'COMPLETA';
-    const nB = tecObj && tecObj.nBarras;
-    const vhC = Boolean(vhObj && vhObj.historicoCurto);
-    if (ok(nB) && nB < 200) {
-      const m1 = `apenas ${Math.round(nB)} pregões (sem MM200)`;
-      if (!motivos.includes(m1)) motivos.push(m1);
-      nivel = 'CURTA';
-      const f1 = 'Sem 200 pregões de bolsa para média móvel de 200d consolidada.';
-      if (!imp.includes(f1)) imp = `${imp} ${f1}`.trim();
+  let quadrante = [];
+  let wl = [];
+  if (isMcMode) {
+    for (const tk of orderedTks) {
+      const mp = mcPackByTk[tk];
+      const ev = byTk[tk];
+      if (!mp || !ev) continue;
+      const pInfo = posMap[tk];
+      const pt = window.CarbonMultiCriterio.computeMatrixPointMC(mp.fEv, mp.tec1w, mp.stTat, pInfo || null);
+      quadrante.push(pt);
+      const raw = rawByTk[tk] || {};
+      const tc = tcByTk[tk] || {};
+      wl.push({
+        ...ev,
+        pisoRevisao: ev.proximoSuporteUsd || ev.valorPiso,
+        notaMapa: raw.nota_mapa || '',
+        dday: (ok(ev.preco) && ok(raw._fech_ant) && raw._fech_ant > 0) ? (ev.preco / raw._fech_ant - 1) * 100 : null,
+        tenho: !!pInfo,
+        tenhoPeso: pInfo ? pInfo.peso : null,
+        vereditoPosicao: pInfo ? pInfo.vereditoPosicao : null,
+        parla: (d.parlaByTicker || {})[tk] || null,
+        valHist: tc.vh || null,
+        sentinela: sentMap[tk] || null,
+      });
     }
-    if (vhC) {
-      const m2 = 'sem múltiplo histórico de 5 anos';
-      if (!motivos.includes(m2)) motivos.push(m2);
-      if (nivel === 'COMPLETA') nivel = 'PARCIAL';
-      const f2 = 'Sem percentil de valuation de 5 anos para comparar contra o próprio ciclo; exige cautela extra no tamanho da posição.';
-      if (!imp.includes(f2)) imp = `${imp} ${f2}`.trim();
+    const mudMc = ((d.mcCompact || {}).mudancasMc) ? JSON.parse(JSON.stringify(d.mcCompact.mudancasMc)) : null;
+    if (mudMc) {
+      for (const wKey of ['ultimaSessao', 'janela14d']) {
+        const trL = (mudMc[wKey] && mudMc[wKey].trocas) || [];
+        for (const tr of trL) {
+          const pI = posMap[tr.tk];
+          tr.tenho = Boolean(pI);
+          tr.tenhoPeso = (pI && ok(pI.peso)) ? Number(pI.peso.toFixed(1)) : null;
+        }
+        trL.sort((a, b) => (Number(Boolean(b.tenho)) - Number(Boolean(a.tenho))) || ((a.tipo === 'upgrade' ? 0 : 1) - (b.tipo === 'upgrade' ? 0 : 1)) || String(a.tk).localeCompare(String(b.tk)));
+      }
+      d.mudancas = mudMc;
     }
-    ev.baseHistorica = Object.assign({}, bh, {
-      nivel,
-      rotulo: nivel === 'CURTA' ? 'Base curta' : (nivel === 'PARCIAL' ? 'Base parcial' : 'Base completa'),
-      nBarras: ok(nB) ? Math.round(nB) : null,
-      historicoValCurto: vhC,
-      motivos,
-      impacto: imp || 'Série completa no painel histórico, múltiplos de 5 anos disponíveis e cobertura ampla de analistas.'
-    });
-  };
-  for (const ev of eng.items) {
-    const pInfo = posMap[ev.tk];
-    const tc = tcByTk[ev.tk] || {};
-    const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev);
-    ev.tecnico = tec;
-    enrichHist(ev, tec, tc.vh || null);
-    if (pInfo && pInfo.carbon) pInfo.carbon.baseHistorica = ev.baseHistorica;
-  }
-
-  const quadrante = eng.items
-    .filter(ev => ev.status === 'OK' && ev.veredito !== 'ESPECULATIVA / OPÇÃO')
-    .map(ev => window.CarbonEngine.computeQuadrantePoint(ev, posMap[ev.tk], ev.tecnico, { modelVersion: mobModelVer }));
-  const quadByTk = Object.fromEntries(quadrante.map(q => [q.tk, q.quad]));
-
-  const wl = eng.items.map(ev => {
-    const raw = rawByTk[ev.tk] || {};
-    const pInfo = posMap[ev.tk];
-    const tc = tcByTk[ev.tk] || {};
-    const tec = ev.tecnico || ((pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev));
-    const opV = window.CarbonEngine.computeOperationalVerdict(ev, tec, { quarentenaCompra: Boolean(ev.quarentenaCompra), modelVersion: mobModelVer });
-    return {
-      ...ev,
-      quad: quadByTk[ev.tk] || null,
-      vereditoOperacional: opV.vereditoOp,
-      familiaCor: opV.familiaCor,
-      portaEst2: window.CarbonEngine.buildPortaEst2Checklist ? window.CarbonEngine.buildPortaEst2Checklist(ev, tec) : null,
-      pisoRevisao: window.CarbonEngine.structuralReviewFloor(ev),
-      notaMapa: raw.nota_mapa || '',
-      dday: (ok(ev.preco) && ok(raw._fech_ant) && raw._fech_ant > 0) ? (ev.preco / raw._fech_ant - 1) * 100 : null,
-      tenho: !!pInfo,
-      tenhoPeso: pInfo ? pInfo.peso : null,
-      vereditoPosicao: pInfo ? pInfo.vereditoPosicao : null,
-      parla: (d.parlaByTicker || {})[ev.tk] || null,
-      tecnico: tec,
-      valHist: tc.vh || null,
-      sentinela: sentMap[ev.tk] || null
+  } else {
+    const enrichHist = (ev, tecObj, vhObj) => {
+      const bh = Object.assign({}, ev.baseHistorica || {});
+      const motivos = Array.isArray(bh.motivos) ? bh.motivos.slice() : [];
+      let imp = bh.impacto || '';
+      if (imp.startsWith('Série completa')) imp = '';
+      let nivel = bh.nivel || 'COMPLETA';
+      const nB = tecObj && tecObj.nBarras;
+      const vhC = Boolean(vhObj && vhObj.historicoCurto);
+      if (ok(nB) && nB < 200) {
+        const m1 = `apenas ${Math.round(nB)} pregões (sem MM200)`;
+        if (!motivos.includes(m1)) motivos.push(m1);
+        nivel = 'CURTA';
+        const f1s = 'Sem 200 pregões de bolsa para média móvel de 200d consolidada.';
+        if (!imp.includes(f1s)) imp = `${imp} ${f1s}`.trim();
+      }
+      if (vhC) {
+        const m2 = 'sem múltiplo histórico de 5 anos';
+        if (!motivos.includes(m2)) motivos.push(m2);
+        if (nivel === 'COMPLETA') nivel = 'PARCIAL';
+        const f2s = 'Sem percentil de valuation de 5 anos para comparar contra o próprio ciclo; exige cautela extra no tamanho da posição.';
+        if (!imp.includes(f2s)) imp = `${imp} ${f2s}`.trim();
+      }
+      ev.baseHistorica = Object.assign({}, bh, {
+        nivel,
+        rotulo: nivel === 'CURTA' ? 'Base curta' : (nivel === 'PARCIAL' ? 'Base parcial' : 'Base completa'),
+        nBarras: ok(nB) ? Math.round(nB) : null,
+        historicoValCurto: vhC,
+        motivos,
+        impacto: imp || 'Série completa no painel histórico, múltiplos de 5 anos disponíveis e cobertura ampla de analistas.'
+      });
     };
-  });
+    for (const ev of eng.items) {
+      const pInfo = posMap[ev.tk];
+      const tc = tcByTk[ev.tk] || {};
+      const tec = (pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev);
+      ev.tecnico = tec;
+      enrichHist(ev, tec, tc.vh || null);
+      if (pInfo && pInfo.carbon) pInfo.carbon.baseHistorica = ev.baseHistorica;
+    }
+
+    quadrante = eng.items
+      .filter(ev => ev.status === 'OK' && ev.veredito !== 'ESPECULATIVA / OPÇÃO')
+      .map(ev => window.CarbonEngine.computeQuadrantePoint(ev, posMap[ev.tk], ev.tecnico, { modelVersion: mobModelVer }));
+    const quadByTk = Object.fromEntries(quadrante.map(q => [q.tk, q.quad]));
+
+    wl = eng.items.map(ev => {
+      const raw = rawByTk[ev.tk] || {};
+      const pInfo = posMap[ev.tk];
+      const tc = tcByTk[ev.tk] || {};
+      const tec = ev.tecnico || ((pInfo && pInfo.tecnico) ? pInfo.tecnico : computeLiveTec(ev.tk, ev));
+      const opV = window.CarbonEngine.computeOperationalVerdict(ev, tec, { quarentenaCompra: Boolean(ev.quarentenaCompra), modelVersion: mobModelVer });
+      return {
+        ...ev,
+        quad: quadByTk[ev.tk] || null,
+        vereditoOperacional: opV.vereditoOp,
+        familiaCor: opV.familiaCor,
+        portaEst2: window.CarbonEngine.buildPortaEst2Checklist ? window.CarbonEngine.buildPortaEst2Checklist(ev, tec) : null,
+        pisoRevisao: window.CarbonEngine.structuralReviewFloor(ev),
+        notaMapa: raw.nota_mapa || '',
+        dday: (ok(ev.preco) && ok(raw._fech_ant) && raw._fech_ant > 0) ? (ev.preco / raw._fech_ant - 1) * 100 : null,
+        tenho: !!pInfo,
+        tenhoPeso: pInfo ? pInfo.peso : null,
+        vereditoPosicao: pInfo ? pInfo.vereditoPosicao : null,
+        parla: (d.parlaByTicker || {})[ev.tk] || null,
+        tecnico: tec,
+        valHist: tc.vh || null,
+        sentinela: sentMap[ev.tk] || null
+      };
+    });
+  }
 
   // Recalcular os 8 ETFs de Entorno & Maré ao vivo no aparelho + ponte com a Antecâmara
   const etfCat = d.etfCatalog || [];
@@ -865,8 +1385,9 @@ function recomputeAll() {
     let barsD = Array.isArray(ec.d) ? ec.d.slice() : [];
     let barsW = Array.isArray(ec.w) ? ec.w.slice() : null;
     if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical && barsD.length) {
-      barsD = window.CarbonTechnical.applyLiveQuoteToBars(barsD, cq, todayIso);
-      if (barsW && barsW.length) barsW = window.CarbonTechnical.applyLiveQuoteToBars(barsW, cq, todayIso);
+      const qDtE = resolveQuoteDt(cq, barsD, todayIso);
+      barsD = window.CarbonTechnical.applyLiveQuoteToBars(barsD, cq, qDtE);
+      if (barsW && barsW.length) barsW = applyQuoteWeeklySafe(barsW, cq, qDtE);
     }
     const px = (cq && ok(cq.last) && cq.last > 0) ? cq.last : (barsD.length ? barsD[barsD.length - 1][4] : null);
     const prev = (cq && ok(cq.prev) && cq.prev > 0) ? cq.prev : (barsD.length >= 2 ? barsD[barsD.length - 2][4] : null);
@@ -1052,6 +1573,24 @@ function recomputeAll() {
 
 function coneBarHTML(c) {
   if (!c || !ok(c.p15) || !ok(c.p85) || !ok(c.preco)) return '—';
+  if (mobModelVer === 'mc' && ok(c.valorPiso) && ok(c.valorTeto)) {
+    const piso = c.valorPiso, vj = ok(c.valorJusto) ? c.valorJusto : c.p50, teto = c.valorTeto;
+    const lo = Math.min(piso, c.preco, vj || piso) * 0.92;
+    const hi = Math.max(teto, c.preco, vj || 0) * 1.04;
+    const span = Math.max(0.01, hi - lo);
+    const pos = v => Math.max(2, Math.min(98, ((v - lo) / span) * 100));
+    const lP = pos(piso), lJ = pos(vj || piso), lT = pos(teto);
+    const fmtM = v => v < 100 ? v.toFixed(1) : Math.round(v);
+    return `<div class="cone">
+      <div class="cbar">
+        <div class="crng" style="left:${lP.toFixed(1)}%;width:${Math.max(2,lJ-lP).toFixed(1)}%;background:#99E2C8"></div>
+        <div class="crng" style="left:${lJ.toFixed(1)}%;width:${Math.max(2,lT-lJ).toFixed(1)}%;background:#C3D2E5"></div>
+        ${ok(vj)?`<div class="cvj" style="left:${lJ.toFixed(1)}%"></div>`:''}
+        <div class="cpx" style="left:${pos(c.preco).toFixed(1)}%"></div>
+      </div>
+      <div class="clbl"><span>P ${fmtM(piso)}</span><span style="color:var(--navy);font-weight:700">J ${fmtM(vj||0)}</span><span>T ${fmtM(teto)}</span></div>
+    </div>`;
+  }
   const lo = Math.min(c.p15, c.preco) * 0.92;
   const hi = Math.max(c.p85, c.preco, c.valorJusto || 0) * 1.04;
   const span = Math.max(0.01, hi - lo);
@@ -1104,14 +1643,15 @@ function mrxBarsAndVh(tk, tf) {
   const todayIso = new Date().toISOString().slice(0, 10);
 
   let bars1D = (full5 && full5.d && full5.d.length) ? full5.d.slice() : ((tc.d || []).slice());
+  const qDtTk = resolveQuoteDt(cq, bars1D, todayIso);
   if (cq && ok(cq.last) && cq.last > 0 && window.CarbonTechnical) {
-    bars1D = window.CarbonTechnical.applyLiveQuoteToBars(bars1D, cq, todayIso);
+    bars1D = window.CarbonTechnical.applyLiveQuoteToBars(bars1D, cq, qDtTk);
   }
   const has5y = Boolean(full5 && full5.d && full5.d.length);
   let bars = bars1D;
   if (tf === '1W') {
     bars = has5y ? window.CarbonTechnical.aggregateBars(bars1D, '1W') : ((tc.w || []).slice());
-    if (!has5y && cq && ok(cq.last) && cq.last > 0) bars = window.CarbonTechnical.applyLiveQuoteToBars(bars, cq, todayIso);
+    if (!has5y && cq && ok(cq.last) && cq.last > 0) bars = applyQuoteWeeklySafe(bars, cq, qDtTk);
   } else if (tf === '1M') {
     const srcM = has5y ? bars1D : ((tc.w || []).length ? tc.w : bars1D);
     bars = window.CarbonTechnical.aggregateBars(srcM, '1M');
@@ -1119,9 +1659,11 @@ function mrxBarsAndVh(tk, tf) {
   const wlObj = LIVE && (LIVE.wl || []).find(w => w.tk === tk);
   const etfObj = LIVE && (LIVE.etfsEntorno || []).find(e => e.tk === tk);
   const evRef = wlObj || (etfObj ? { isEtf: true, species: 'ETF' } : null);
-  const bLbl = (window.CarbonTechnical && window.CarbonTechnical.resolveBenchLabel && evRef)
-    ? window.CarbonTechnical.resolveBenchLabel(tk, evRef, mobModelVer)
-    : 'SOX';
+  const bLbl = (mobModelVer === 'mc' && wlObj && window.CarbonCandles1W)
+    ? window.CarbonCandles1W.resolveBenchEtf(wlObj.layer, tk, wlObj.arquetipo)
+    : ((window.CarbonTechnical && window.CarbonTechnical.resolveBenchLabel && evRef)
+      ? window.CarbonTechnical.resolveBenchLabel(tk, evRef, mobModelVer)
+      : 'SOX');
 
   let sox = [];
   if (bLbl && bLbl !== 'SOX' && bLbl !== '^SOX') {
@@ -1131,15 +1673,16 @@ function mrxBarsAndVh(tk, tf) {
     if (bFull5 && bFull5.d && bFull5.d.length) {
       let b1D = bFull5.d.slice();
       if (qBench && ok(qBench.last) && qBench.last > 0 && window.CarbonTechnical) {
-        b1D = window.CarbonTechnical.applyLiveQuoteToBars(b1D, qBench, todayIso);
+        b1D = window.CarbonTechnical.applyLiveQuoteToBars(b1D, qBench, resolveQuoteDt(qBench, b1D, todayIso));
       }
       sox = tf === '1D' ? b1D : window.CarbonTechnical.aggregateBars(b1D, tf);
     } else if (bComp && Array.isArray(bComp.d) && bComp.d.length) {
       let b1D = bComp.d.slice();
       let b1W = Array.isArray(bComp.w) && bComp.w.length ? bComp.w.slice() : null;
       if (qBench && ok(qBench.last) && qBench.last > 0 && window.CarbonTechnical) {
-        b1D = window.CarbonTechnical.applyLiveQuoteToBars(b1D, qBench, todayIso);
-        if (b1W) b1W = window.CarbonTechnical.applyLiveQuoteToBars(b1W, qBench, todayIso);
+        const qDtB = resolveQuoteDt(qBench, b1D, todayIso);
+        b1D = window.CarbonTechnical.applyLiveQuoteToBars(b1D, qBench, qDtB);
+        if (b1W) b1W = applyQuoteWeeklySafe(b1W, qBench, qDtB);
       }
       sox = tf === '1W' ? (b1W || window.CarbonTechnical.aggregateBars(b1D, '1W')) : (tf === '1M' ? window.CarbonTechnical.aggregateBars(b1W || b1D, '1M') : b1D);
     }
@@ -1149,13 +1692,14 @@ function mrxBarsAndVh(tk, tf) {
     if (OHLCV_5Y_SOX && OHLCV_5Y_SOX.length && has5y) {
       let s1D = OHLCV_5Y_SOX.slice();
       if (qSox && ok(qSox.last) && qSox.last > 0 && window.CarbonTechnical) {
-        s1D = window.CarbonTechnical.applyLiveQuoteToBars(s1D, qSox, todayIso);
+        s1D = window.CarbonTechnical.applyLiveQuoteToBars(s1D, qSox, resolveQuoteDt(qSox, s1D, todayIso));
       }
       sox = tf === '1D' ? s1D : window.CarbonTechnical.aggregateBars(s1D, tf);
     } else {
       let sBase = (tf === '1W' ? (tcAll.soxW || []) : (tcAll.sox || [])).slice();
       if (qSox && ok(qSox.last) && qSox.last > 0 && window.CarbonTechnical && sBase.length) {
-        sBase = window.CarbonTechnical.applyLiveQuoteToBars(sBase, qSox, todayIso);
+        const qDtS = resolveQuoteDt(qSox, tcAll.sox || sBase, todayIso);
+        sBase = tf === '1W' ? applyQuoteWeeklySafe(sBase, qSox, qDtS) : window.CarbonTechnical.applyLiveQuoteToBars(sBase, qSox, qDtS);
       }
       sox = tf === '1M' ? window.CarbonTechnical.aggregateBars((tcAll.soxW && tcAll.soxW.length ? tcAll.soxW : sBase), '1M') : sBase;
     }
@@ -1188,8 +1732,8 @@ function mrxControlsHTML(tk, isEtfCard, isModal) {
     <button class="mrx-opt${mrxOpt.trava?' on':''}" data-mrx-opt="trava">Trava ATR</button>
     ${!isEtfCard ? `
       <button class="mrx-opt${mrxOpt.avwapBal?' on':''}" data-mrx-opt="avwapBal">aVWAP Bal.</button>
-      <button class="mrx-opt${mrxOpt.cone?' on':''}" data-mrx-opt="cone">Cone</button>
-      ${mrxOpt.cone ? `<button class="mrx-opt${mrxOpt.fitCone?' on':''}" data-mrx-opt="fitCone">Enquadrar Cone</button>` : ''}
+      <button class="mrx-opt${mrxOpt.cone?' on':''}" data-mrx-opt="cone">${mobModelVer === 'mc' ? 'Régua 90d' : 'Cone'}</button>
+      ${mrxOpt.cone ? `<button class="mrx-opt${mrxOpt.fitCone?' on':''}" data-mrx-opt="fitCone">${mobModelVer === 'mc' ? 'Enquadrar Régua' : 'Enquadrar Cone'}</button>` : ''}
     ` : ''}
     ${isModal ? '' : `<button class="mrx-zbtn exp" data-mrx-expand="${esc(tk)}">⛶ Expandir</button>`}
   </div>`;
@@ -1327,10 +1871,16 @@ function mountMobRaioX(cv, isModalFlag) {
     if (mrxOpt.avwapBal && !isEtfCard) grow(avBal[i]);
     if (mrxOpt.trava && rPre.travaArmada) grow(chand[i]);
   }
-  const showCone = mrxOpt.cone && !isEtfCard && ok(c.p15) && ok(c.p85);
+  const showCone = mrxOpt.cone && !isEtfCard && (
+    mobModelVer === 'mc'
+      ? (ok(c.valorPiso) && ok(c.valorJusto) && ok(c.valorTeto))
+      : (ok(c.p15) && ok(c.p85))
+  );
   if (showCone && mrxOpt.fitCone) {
-    pMin = Math.min(pMin, c.p15 * 0.96);
-    pMax = Math.max(pMax, Math.min(cMax * 1.65, c.p85 * 1.03));
+    const loRef = mobModelVer === 'mc' ? c.valorPiso : c.p15;
+    const hiRef = mobModelVer === 'mc' ? c.valorTeto : c.p85;
+    pMin = Math.min(pMin, loRef * 0.96);
+    pMax = Math.max(pMax, Math.min(cMax * 1.65, hiRef * 1.03));
   }
   const pSpan = Math.max(0.01, pMax - pMin);
   pMin -= pSpan * 0.05; pMax += pSpan * 0.05;
@@ -1339,14 +1889,33 @@ function mountMobRaioX(cv, isModalFlag) {
 
   ctx.save(); ctx.beginPath(); ctx.rect(padL, f1Top, plotW + profW, f1H); ctx.clip();
   if (showCone) {
-    const y85 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p85)));
-    const y15 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p15)));
-    if (y15 > y85) { ctx.fillStyle = 'rgba(56,189,248,0.08)'; ctx.fillRect(padL, y85, plotW, y15 - y85); }
-    if (ok(c.valorJusto) && c.valorJusto >= pMin && c.valorJusto <= pMax) {
-      const yvj = y1At(c.valorJusto);
-      ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = 'rgba(200,162,75,0.78)';
-      ctx.beginPath(); ctx.moveTo(padL, yvj); ctx.lineTo(padL + plotW, yvj); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = '#C8A24B'; ctx.font = '600 8.5px sans-serif'; ctx.fillText('VJ ' + Math.round(c.valorJusto), padL + 3, Math.max(f1Top + 9, yvj - 2));
+    if (mobModelVer === 'mc' && ok(c.valorPiso) && ok(c.valorJusto) && ok(c.valorTeto)) {
+      const yT = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.valorTeto)));
+      const yJ = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.valorJusto)));
+      const yP = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.valorPiso)));
+      if (yP > yJ) { ctx.fillStyle = 'rgba(16,185,129,0.08)'; ctx.fillRect(padL, yJ, plotW, yP - yJ); }
+      if (yJ > yT) { ctx.fillStyle = 'rgba(200,162,75,0.06)'; ctx.fillRect(padL, yT, plotW, yJ - yT); }
+      const drawRL = (val, lbl, col) => {
+        if (!ok(val) || val < pMin || val > pMax) return;
+        const yl = y1At(val);
+        ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = col;
+        ctx.beginPath(); ctx.moveTo(padL, yl); ctx.lineTo(padL + plotW, yl); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = col; ctx.font = '600 8.5px sans-serif';
+        ctx.fillText(lbl + ' ' + Math.round(val), padL + 3, Math.max(f1Top + 9, Math.min(f1Top + f1H - 3, yl - 2)));
+      };
+      drawRL(c.valorPiso, 'Piso', '#34D399');
+      drawRL(c.valorJusto, 'Justo', '#C8A24B');
+      drawRL(c.valorTeto, 'Teto', '#F59E0B');
+    } else {
+      const y85 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p85)));
+      const y15 = Math.max(f1Top, Math.min(f1Top + f1H, y1At(c.p15)));
+      if (y15 > y85) { ctx.fillStyle = 'rgba(56,189,248,0.08)'; ctx.fillRect(padL, y85, plotW, y15 - y85); }
+      if (ok(c.valorJusto) && c.valorJusto >= pMin && c.valorJusto <= pMax) {
+        const yvj = y1At(c.valorJusto);
+        ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = 'rgba(200,162,75,0.78)';
+        ctx.beginPath(); ctx.moveTo(padL, yvj); ctx.lineTo(padL + plotW, yvj); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#C8A24B'; ctx.font = '600 8.5px sans-serif'; ctx.fillText('VJ ' + Math.round(c.valorJusto), padL + 3, Math.max(f1Top + 9, yvj - 2));
+      }
     }
   }
 
@@ -1410,14 +1979,18 @@ function mountMobRaioX(cv, isModalFlag) {
   }
   if (showCone && !mrxOpt.fitCone) {
     ctx.font = '600 8.5px sans-serif';
-    if (c.p85 > pMax) {
-      const tT = `▲ P85 ${fU(c.p85, 0)}${ok(c.valorJusto) && c.valorJusto > pMax ? ' · VJ ' + fU(c.valorJusto, 0) : ''}`;
+    const hiR = mobModelVer === 'mc' ? c.valorTeto : c.p85;
+    const loR = mobModelVer === 'mc' ? c.valorPiso : c.p15;
+    const hiL = mobModelVer === 'mc' ? 'Teto' : 'P85';
+    const loL = mobModelVer === 'mc' ? 'Piso' : 'P15';
+    if (ok(hiR) && hiR > pMax) {
+      const tT = `▲ ${hiL} ${fU(hiR, 0)}${ok(c.valorJusto) && c.valorJusto > pMax ? ' · VJ ' + fU(c.valorJusto, 0) : ''}`;
       const tw = ctx.measureText(tT).width + 8;
       ctx.fillStyle = 'rgba(14,34,58,0.92)'; ctx.fillRect(padL + 3, f1Top + 2, tw, 13);
       ctx.fillStyle = '#7DD3FC'; ctx.fillText(tT, padL + 7, f1Top + 11.5);
     }
-    if (c.p15 < pMin) {
-      const tB = `▼ P15 ${fU(c.p15, 0)}${ok(c.valorJusto) && c.valorJusto < pMin ? ' · VJ ' + fU(c.valorJusto, 0) : ''}`;
+    if (ok(loR) && loR < pMin) {
+      const tB = `▼ ${loL} ${fU(loR, 0)}${ok(c.valorJusto) && c.valorJusto < pMin ? ' · VJ ' + fU(c.valorJusto, 0) : ''}`;
       const tw = ctx.measureText(tB).width + 8;
       ctx.fillStyle = 'rgba(14,34,58,0.92)'; ctx.fillRect(padL + 3, f1Top + f1H - 15, tw, 13);
       ctx.fillStyle = '#7DD3FC'; ctx.fillText(tB, padL + 7, f1Top + f1H - 5.5);
@@ -1630,26 +2203,122 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
     </div>`;
   }
   if (c && c.implied && c.implied.fraseCompleta) {
-    h += `<div class="imp-box ${esc(c.implied.tom||'neutro')}"><b>O QUE O PREÇO EXIGE:</b> ${esc(c.implied.fraseCompleta)}</div>`;
+    h += `<div class="imp-box ${esc(c.implied.tom||'neutro')}"><b>${mobModelVer === 'mc' ? 'DCF REVERSO:' : 'O QUE O PREÇO EXIGE:'}</b> ${esc(c.implied.fraseCompleta)}</div>`;
   }
-  const p4 = (posObj && posObj.portaEst2) || (wlObj && wlObj.portaEst2) || (c && window.CarbonEngine && window.CarbonEngine.buildPortaEst2Checklist ? window.CarbonEngine.buildPortaEst2Checklist(c, tec) : null);
-  if (p4 && Array.isArray(p4.luzes) && p4.luzes.length && !(posObj && posObj.quantum)) {
-    h += `<div class="p4-m-box">
-      <div class="p4-m-hd"><span>4 Luzes da Porta Est. 2</span><span>${p4.acesas}/${p4.total}${p4.pronta ? ' · Liberada' : ''}</span></div>
-      <div class="p4-m-grid">${p4.luzes.map(lz => `<div class="p4-m-it ${lz.ok?'ok':'no'}"><span><b>${lz.ok?'✓':'✕'}</b> ${esc(lz.rotulo)}</span><span style="font-weight:400;opacity:.88">${esc(lz.valor||lz.detalhe||'')}</span></div>`).join('')}</div>
-    </div>`;
-  }
-  if (c && c.explain) h += `<div class="expl">${esc(c.explain)}</div>`;
-  if (c) h += histMobBox(c.baseHistorica);
-  if (c && c.status === 'OK') {
-    const isVetoDet = mobModelVer === 'v3' && Boolean(c.trapMotivo);
-    h += `<div class="kv"><span class="k">Valor Justo · P/VJ</span><span class="v">${isVetoDet ? `<span class="neg-c">VJ vetado</span> <span style="font-weight:400;color:var(--gray)">(bruto ${fU(c.valorJusto,1)})</span>` : `${fU(c.valorJusto,1)} (${fX(c.pvJusto)})`}</span></div>`;
-    h += `<div class="kv"><span class="k">Cone 12m [P15 · P50 · P85]</span><span class="v">${fU(c.p15,1)} · ${fU(c.p50,1)} · ${fU(c.p85,1)}</span></div>`;
-    h += `<div class="kv"><span class="k">Assimetria · ΔEPS 90d</span><span class="v">${isVetoDet ? '<span class="neg-c">Veto (fora do ranking)</span>' : fX(c.assimetria)} · ${ok(c.rev90)?fP(c.rev90*100):'sem 90d'}</span></div>`;
-    if (ok(tec.sma200) || ok(tec.chandelierStop)) {
-      h += `<div class="kv"><span class="k">MM200 · Trava ATR</span><span class="v">${ok(tec.sma200)?fU(tec.sma200,1):'s/ MM200'} · ${ok(tec.chandelierStop)?fU(tec.chandelierStop,1):'—'}</span></div>`;
+  if (mobModelVer === 'mc' && c && !(posObj && posObj.quantum)) {
+    ensureMobileMc33();
+    const t1w = c.tecnicoSemanal || {};
+    const st = c.sinaisTaticos || {};
+    const f33 = c.ficha33 || null;
+    const c1w = t1w.candles1W || {};
+    const c1m = t1w.candle1M || null;
+    const sup = t1w.suporteInstitucional || t1w.proximoSuporteAbaixo;
+    const teto = t1w.tetoInstitucional;
+    const anc = t1w.ancorasInstitucionais || {};
+    const tr = c.travaTrimestral || {};
+    const pil = c.pilaresQualidade || {};
+    const isVetoSolv = c.portaoSolvencia === 'VETO_SOLVENCIA';
+    const actTxt = posObj
+      ? `<b>Carteira (${f1(posObj.peso)}%):</b> ${esc(posObj.vereditoPosicao)} — ${esc(posObj.motivoPosicao)}`
+      : `<b>Sinal 2b:</b> ${esc(st.sinal2bForaCarteira || c.vereditoOperacional || '—')} — ${esc(st.detalhe2b || '')}`;
+    h += `<div class="expl">${actTxt}</div>`;
+    h += histMobBox(c.baseHistorica);
+    h += `<div style="margin-top:4px;font-weight:700;color:var(--navy)">1. Candles Táticos Semanais (2a–2d)</div>`;
+    h += `<div class="kv"><span class="k">Fase Semanal (2d)</span><span class="v">${esc(String(t1w.fase2d||'—').replace('FASE_1_BASE','Fase 1 · Base').replace('FASE_2_ALTA','Fase 2 · Alta').replace('FASE_3_TOPO_LATERAL','Fase 3 · Lateral').replace('FASE_4_QUEDA','Fase 4 · Queda'))}${ok(t1w.semanasNaFase)?' ('+t1w.semanasNaFase+'s)':''}</span></div>`;
+    h += `<div class="kv"><span class="k">Candle 1W · 1M</span><span class="v ${c1w.temComprador?'pos-c':(c1w.temVendedor?'neg-c':'')}">${esc(c1w.resumoCandle1W||'Neutro')}${ok(c1w.volRatio1W)?' ('+c1w.volRatio1W.toFixed(1)+'×)':''}${c1m&&c1m.codigo?' · 1M '+esc(c1m.codigo):''}</span></div>`;
+    h += `<div class="kv"><span class="k">Suporte Confluente 1W</span><span class="v ${sup&&sup.confluente?'pos-c':''}">${sup&&ok(sup.precoMedio)?fU(sup.precoMedio,2)+' ('+(sup.nomes||[]).slice(0,2).join(' + ')+')':'—'}</span></div>`;
+    h += `<div class="kv"><span class="k">Teto 1W · Chandelier 1W</span><span class="v">${teto&&ok(teto.precoMedio)?fU(teto.precoMedio,2):'Livre'} · ${ok(anc.chandelierSemanal)?fU(anc.chandelierSemanal,2):'—'}</span></div>`;
+    h += `<div class="kv"><span class="k">RS Mansfield vs ${esc(t1w.benchEtf||'SPY')} · Teto Vol</span><span class="v">${ok(t1w.rsMansfield)?fP(t1w.rsMansfield,1):'—'} · ${ok(c.pesoMaxSugeridoPct)?'máx '+f1(c.pesoMaxSugeridoPct)+'%':'—'}</span></div>`;
+    if (st.acionouProtecao2c) {
+      const isHard2cM = c.portaoSolvencia === 'VETO_SOLVENCIA' || Boolean(c.quarentenaSec);
+      h += `<div class="kv"><span class="k">Proteção Estrutural (2c)</span><span class="v ${isHard2cM?'neg-c':''}" style="${isHard2cM?'':'color:#9A3412'}">${esc(st.sinal2cProtecaoSaida)}${st.detalhe2c ? ' — ' + esc(st.detalhe2c) : ''}</span></div>`;
     }
-    if (c.trapMotivo) h += `<div class="kv"><span class="k">Trava Anti-Armadilha</span><span class="v neg-c">${esc(c.trapMotivo)}</span></div>`;
+
+    h += `<div style="margin-top:7px;font-weight:700;color:var(--navy)">2. Régua 90d &amp; Multi-Critério (${ok(c.scoreQualidade)?f1(c.scoreQualidade):'—'}/100)</div>`;
+    h += `<div class="kv"><span class="k">Régua [Piso · Justo · Teto]</span><span class="v">${isVetoSolv ? `<span class="neg-c">Vetado Solv.</span> (${fU(c.valorPiso,0)}·${fU(c.valorJusto,0)}·${fU(c.valorTeto,0)})` : `<b>${fU(c.valorPiso,1)} · ${fU(c.valorJusto,1)} · ${fU(c.valorTeto,1)}</b>`}</span></div>`;
+    h += `<div class="kv"><span class="k">P/Justo · DCF Reverso (10a)</span><span class="v">${ok(c.pvJusto)?fX(c.pvJusto)+' ('+pvDescMob(c.pvJusto)+')':'—'} · ${ok(c.dcfReversoPct)?fP(c.dcfReversoPct,1)+' a.a.':'Lastro patrim.'}</span></div>`;
+    h += `<div class="kv"><span class="k">Assimetria 90d (Ganho÷Risco)</span><span class="v">${isVetoSolv || c.quarentenaSec ? '<span class="neg-c">Bloqueada (Veto/SEC)</span>' : (ok(c.pSobreTeto) && c.pSobreTeto > 1.0 ? `<span class="mut-c">Acima do Teto (${fX(c.pSobreTeto)})</span>` : `<b class="${(c.assimetria90d||0)>=2?'pos-c':''}">${fmtAssimMobMc(c, false)}</b>${ok(c.ganhoPotencialPct)&&ok(c.riscoEstruturalPct)?` (+${f1(c.ganhoPotencialPct)}% / −${f1(c.riscoEstruturalPct)}%)`:''}`)}</span></div>`;
+    h += `<div class="kv"><span class="k">Trava Trimestral (~90d)</span><span class="v">${esc(tr.anchorQuarter||'atual')}${ok(tr.anchorUs10y)?' · US10Y '+f1(tr.anchorUs10y)+'%':''} (${tr.destravou?'destravou':'congelada'})</span></div>`;
+    const pCards = [['Valuation', c.pilarValuation], ['Rentab.', pil.rentabilidade], ['Cresc.', pil.crescimento], ['Solvência', pil.solvencia], ['Caixa/Ef.', pil.caixaEficiencia], ['Cap./SBC', pil.acionario]];
+    h += `<div class="mc-pilars-m">${pCards.map(([l, v]) => {
+      const vn = ok(v) ? Math.max(0, Math.min(100, v)) : 0;
+      return `<div class="mc-pilar-m"><div style="display:flex;justify-content:space-between"><span>${esc(l)}</span><b>${ok(v)?Math.round(v):'—'}</b></div><div class="mc-pbar-m"><div class="mc-pfill-m" style="width:${vn}%;background:${vn>=68?'#1D7A68':(vn>=45?'#2366A8':'#C9831C')}"></div></div></div>`;
+    }).join('')}</div>`;
+    if (f33) {
+      h += `<div class="mc-kings-m">${(f33.indicadoresReis||[]).map(kg => `<div class="mc-king-m"><span class="mk-k">${esc(kg.k)}</span><span class="mk-v">${esc(fmtMcIndMob(kg))}</span></div>`).join('')}</div>`;
+      const blks = f33.blocos8 || [];
+      const nInds = blks.reduce((a, b) => a + ((b.itens||[]).length), 0);
+      h += `<details style="margin:6px 0"><summary style="cursor:pointer;font-weight:700;color:var(--azul)">Todos os ${nInds} Indicadores SEC (8 Blocos) ▾</summary>` +
+        blks.map(b => `<div class="mc-bttl-m">${esc(b.titulo)}</div>` + (b.itens||[]).map(it => `<div class="kv"><span class="k">${esc(it.k)}</span><span class="v">${esc(fmtMcIndMob(it))}</span></div>`).join('')).join('') +
+        `</details>`;
+    } else if (MC33_PEND) {
+      h += `<div class="mut-c" style="font-size:10.5px;margin:4px 0">Decifrando shard de 33+ indicadores SEC…</div>`;
+    }
+
+    h += `<div style="margin-top:7px;font-weight:700;color:var(--navy)">3. Portão Solvência (${ok(c.notaSolvencia)?Math.round(c.notaSolvencia):'—'}/100) &amp; 6 Red Flags</div>`;
+    const svCls = c.portaoSolvencia === 'VETO_SOLVENCIA' ? 'trp' : (c.portaoSolvencia === 'ATENCAO' ? 'str' : 'buy');
+    h += `<div class="kv"><span class="k">Status Solvência</span><span class="v"><span class="vrd ${svCls}">${esc(c.portaoSolvencia||'APROVADO')}</span></span></div>`;
+    if (c.motivoSolvencia) h += `<div style="font-size:10.3px;color:var(--gray);margin:2px 0 4px">${esc(c.motivoSolvencia)}</div>`;
+    if (f33 && f33.solvenciaDecomposicao) {
+      const svM = f33.solvenciaDecomposicao;
+      h += `<div class="kv"><span class="k">Caixa · Dív. c/ Arrend. ASC 842</span><span class="v">${fBi(svM.caixaEstrito)} · ${fBi(svM.dividaTotalComArrendamentos)}</span></div>`;
+      h += `<div class="kv"><span class="k">Dív. Líq. · DL / EBITDA</span><span class="v">${fBi(svM.dividaLiquidaCompleta)} · ${ok(svM.dividaLiquidaEbitda)?fX(svM.dividaLiquidaEbitda,1):'Caixa líq.'}</span></div>`;
+      h += `<div class="kv"><span class="k">Cob. Juros (EBIT / EBITDA)</span><span class="v">${ok(svM.coberturaJurosEbit)?fX(svM.coberturaJurosEbit,1):'—'} / ${ok(svM.coberturaJurosEbitda)?fX(svM.coberturaJurosEbitda,1):'—'}</span></div>`;
+      h += `<div class="kv"><span class="k">FCF Limpo · FCF Pós-SBC (12m)</span><span class="v">${fBi(svM.fcfLimpoTtm)} · <b class="${(svM.fcfPosSbcTtm||0)>=0?'pos-c':'neg-c'}">${fBi(svM.fcfPosSbcTtm)}</b></span></div>`;
+      h += `<div class="kv"><span class="k">Var. Ações Diluídas YoY</span><span class="v ${(svM.variacaoAcoesDiluidasYoy||0)<=0?'pos-c':'neg-c'}">${ok(svM.variacaoAcoesDiluidasYoy)?fP(svM.variacaoAcoesDiluidasYoy*100,1):'—'}</span></div>`;
+      if (ok(svM.rpoBacklog) && svM.rpoBacklog > 0) {
+        h += `<div class="kv"><span class="k">Backlog Contratado (RPO)</span><span class="v pos-c">${fBi(svM.rpoBacklog)}</span></div>`;
+      }
+    }
+    const rfs = c.redFlagsAtivos || [];
+    const n2 = (c.notasInformativasSec || []).find(n => String(n.codigo||'').startsWith('RF4'));
+    const rfCatM = [
+      ['RF1', 'RF1 · Controles ICFR / Auditor'],
+      ['RF2', 'RF2 · Investigação SEC / DOJ'],
+      ['RF3', 'RF3 · Atraso NT / Restatement'],
+      ['RF4', 'RF4 · Saída CEO/CFO/Auditor (2 Nív.)'],
+      ['RF5', 'RF5 · Adiant. OCF / Arrend. Off-BS'],
+      ['RF6', 'RF6 · Backlog Conc. c/ Dívida & Queima'],
+    ];
+    const fmtRfMob = item => {
+      const desc = String(item.descricao || item.titulo || item.resumo || item.codigo || '').trim();
+      const dtS = item.data ? fmtData(item.data) : '';
+      if (!dtS || desc.includes(dtS) || (item.data && desc.includes(item.data))) return esc(desc);
+      return `${dtS} — ${esc(desc)}`;
+    };
+    for (const [fam, lbl] of rfCatM) {
+      const hits = rfs.filter(r => String(r.codigo || '').startsWith(fam));
+      if (hits.length) {
+        const isQ = hits.some(x => x.severidade === 'QUARENTENA');
+        const allRev = hits.every(x => Boolean(x.revisado));
+        const bTxt = isQ ? (fam === 'RF4' ? 'NÍVEL 1 · QUARENTENA' : 'QUARENTENA') : (allRev ? 'TETO 4% (REV.)' : 'TETO 4%');
+        h += `<div class="rf-it-m"><div style="min-width:0"><b>${esc(lbl)}</b>${hits.map(ht => `<div style="color:${ht.severidade==='QUARENTENA'?'#8E211E':'#875308'};font-size:10px">${fmtRfMob(ht)}</div>`).join('')}</div><span class="vrd ${isQ?'trp':'str'}">${bTxt}</span></div>`;
+      } else if (fam === 'RF4' && n2) {
+        h += `<div class="rf-it-m"><div style="min-width:0"><b>${esc(lbl)}</b><div style="color:#1A4F85;font-size:10px">${fmtRfMob(n2)}</div></div><span class="vrd wait">NÍVEL 2 · NOTA</span></div>`;
+      } else {
+        h += `<div class="rf-it-m"><span>${esc(lbl)}</span><span class="vrd buy" style="padding:1.5px 5px;font-size:8.5px">LIMPO</span></div>`;
+      }
+    }
+  } else {
+    const p4 = (posObj && posObj.portaEst2) || (wlObj && wlObj.portaEst2) || (c && window.CarbonEngine && window.CarbonEngine.buildPortaEst2Checklist ? window.CarbonEngine.buildPortaEst2Checklist(c, tec) : null);
+    if (p4 && Array.isArray(p4.luzes) && p4.luzes.length && !(posObj && posObj.quantum)) {
+      h += `<div class="p4-m-box">
+        <div class="p4-m-hd"><span>4 Luzes da Porta Est. 2</span><span>${p4.acesas}/${p4.total}${p4.pronta ? ' · Liberada' : ''}</span></div>
+        <div class="p4-m-grid">${p4.luzes.map(lz => `<div class="p4-m-it ${lz.ok?'ok':'no'}"><span><b>${lz.ok?'✓':'✕'}</b> ${esc(lz.rotulo)}</span><span style="font-weight:400;opacity:.88">${esc(lz.valor||lz.detalhe||'')}</span></div>`).join('')}</div>
+      </div>`;
+    }
+    if (c && c.explain) h += `<div class="expl">${esc(c.explain)}</div>`;
+    if (c) h += histMobBox(c.baseHistorica);
+    if (c && c.status === 'OK') {
+      const isVetoDet = mobModelVer === 'v3' && Boolean(c.trapMotivo);
+      h += `<div class="kv"><span class="k">Valor Justo · P/VJ</span><span class="v">${isVetoDet ? `<span class="neg-c">VJ vetado</span> <span style="font-weight:400;color:var(--gray)">(bruto ${fU(c.valorJusto,1)})</span>` : `${fU(c.valorJusto,1)} (${fX(c.pvJusto)})`}</span></div>`;
+      h += `<div class="kv"><span class="k">Cone 12m [P15 · P50 · P85]</span><span class="v">${fU(c.p15,1)} · ${fU(c.p50,1)} · ${fU(c.p85,1)}</span></div>`;
+      h += `<div class="kv"><span class="k">Assimetria · ΔEPS 90d</span><span class="v">${isVetoDet ? '<span class="neg-c">Veto (fora do ranking)</span>' : fX(c.assimetria)} · ${ok(c.rev90)?fP(c.rev90*100):'sem 90d'}</span></div>`;
+      if (ok(tec.sma200) || ok(tec.chandelierStop)) {
+        h += `<div class="kv"><span class="k">MM200 · Trava ATR</span><span class="v">${ok(tec.sma200)?fU(tec.sma200,1):'s/ MM200'} · ${ok(tec.chandelierStop)?fU(tec.chandelierStop,1):'—'}</span></div>`;
+      }
+      if (c.trapMotivo) h += `<div class="kv"><span class="k">Trava Anti-Armadilha</span><span class="v neg-c">${esc(c.trapMotivo)}</span></div>`;
+    }
   }
   if (sent.revisaoTese || (sent.fatos && sent.fatos.length) || (sent.contagio && sent.contagio.length)) {
     h += `<div style="margin-top:6px;font-weight:700;color:var(--navy)">Sentinela de Tese & SEC</div>`;
@@ -1830,6 +2499,9 @@ function placeMobMatrixLabels(ctx, labelItems, allCircles) {
       { lx: it.cx - gap - tw, ly: it.cy + 3 },
       { lx: it.cx - tw / 2, ly: it.cy - it.r - 3.5 },
       { lx: it.cx - tw / 2, ly: it.cy + it.r + 9 },
+      { lx: it.cx + gap * 0.65, ly: it.cy - it.r - 2.5 },
+      { lx: it.cx + gap * 0.65, ly: it.cy + it.r + 8 },
+      { lx: it.cx - tw - gap * 0.45, ly: it.cy - it.r - 2.5 },
     ];
     let best = null, bestScore = 1e9;
     for (const cd of cands) {
@@ -1867,11 +2539,199 @@ function drawMobQuadrante() {
   let pts = (LIVE.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') pts = pts.filter(p => p.tenho);
   else if (mobQuadFilter !== 'all') pts = pts.filter(p => p.layer === mobQuadFilter);
-  if (mobQuadZone !== 'all') pts = pts.filter(p => p.quad === mobQuadZone);
+  if (mobModelVer === 'mc') pts = pts.filter(mobMcPointVisible);
+  else if (mobQuadZone !== 'all') pts = pts.filter(p => p.quad === mobQuadZone);
   pts.sort((a, b) => (a.tenho === b.tenho ? 0 : (a.tenho ? 1 : -1)));
   mobQuadPts = [];
 
-  if (mobModelVer === 'v2') {
+  if (mobModelVer === 'mc') {
+    const MOB_AXIS_SPEC = {
+      assim: {
+        nobleMin: 66.0, midMin: 42.0, nobleShort: '≥2,0×',
+        ticks: [
+          { v: 9.5, l: '>Teto' },
+          { v: 18.0, l: '0×', guide: true },
+          { v: 42.0, l: '1×', guide: true },
+          { v: 66.0, l: '2×', guide: true, noble: true },
+          { v: 83.0, l: '3×' },
+          { v: 95.0, l: '5×+' }
+        ]
+      },
+      qual: {
+        nobleMin: 67.38, midMin: 48.07, nobleShort: 'Q≥75',
+        ticks: [
+          { v: 22.3, l: '40' },
+          { v: 48.07, l: '60', guide: true },
+          { v: 67.38, l: '75', guide: true, noble: true },
+          { v: 86.7, l: '90' }
+        ]
+      },
+      fase: {
+        nobleMin: 75.0, midMin: 50.0, nobleShort: 'F2 Alta',
+        ticks: [
+          { v: 14.5, l: 'F4' },
+          { v: 25.0, l: '', guide: true },
+          { v: 37.5, l: 'F3' },
+          { v: 50.0, l: '', guide: true },
+          { v: 62.5, l: 'F1' },
+          { v: 75.0, l: '', guide: true, noble: true },
+          { v: 86.5, l: 'F2' }
+        ]
+      }
+    };
+    const spX = MOB_AXIS_SPEC[mobMcAxes.x] || MOB_AXIS_SPEC.assim;
+    const spY = MOB_AXIS_SPEC[mobMcAxes.y] || MOB_AXIS_SPEC.qual;
+    const hasLat = pts.some(p => p.painelLateral);
+    const padL = 26, padR = 8, padT = 14, padB = 22;
+    const latW = hasLat ? 48 : 0;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const xPlotL = padL + latW;
+    const mainW = Math.max(120, pw - latW);
+    const inPadX = 6, inPadYTop = 12, inPadYBot = 13;
+    const pxOf = x => xPlotL + inPadX + (Math.max(0, Math.min(100, x)) / 100) * (mainW - 2 * inPadX);
+    const pyOf = y => padT + ph - inPadYBot - (Math.max(0, Math.min(100, y)) / 100) * (ph - inPadYTop - inPadYBot);
+
+    ctx.fillStyle = '#F8FAFD'; ctx.fillRect(xPlotL, padT, mainW, ph);
+    if (hasLat) {
+      ctx.fillStyle = '#FAF2F4'; ctx.fillRect(padL, padT, latW, ph);
+    }
+    if (mobMcAxes.x === 'assim') {
+      const xT0 = pxOf(18.0);
+      ctx.fillStyle = '#FFF9EE'; ctx.fillRect(xPlotL, padT, xT0 - xPlotL, ph);
+    }
+    const xNob = pxOf(spX.nobleMin), yNob = pyOf(spY.nobleMin), yMid = pyOf(spY.midMin);
+    ctx.fillStyle = '#E8F7F0'; ctx.fillRect(xNob, padT, xPlotL + mainW - xNob, yNob - padT);
+    ctx.fillStyle = '#EEF5FF'; ctx.fillRect(xNob, yNob, xPlotL + mainW - xNob, yMid - yNob);
+
+    ctx.strokeStyle = '#C8D2E0'; ctx.lineWidth = 1; ctx.strokeRect(padL, padT, pw, ph);
+    if (hasLat) {
+      ctx.strokeStyle = '#D9B8BF';
+      ctx.beginPath(); ctx.moveTo(xPlotL, padT); ctx.lineTo(xPlotL, padT + ph); ctx.stroke();
+      ctx.font = '700 7.2px sans-serif'; ctx.fillStyle = '#992825'; ctx.fillText('VETO', padL + 5, padT + 10);
+    }
+
+    for (const tkX of spX.ticks) {
+      const xx = pxOf(tkX.v);
+      if (tkX.guide) {
+        ctx.save(); ctx.strokeStyle = tkX.noble ? 'rgba(14,124,97,0.55)' : '#CBD5E1'; ctx.lineWidth = tkX.noble ? 1.2 : 1;
+        ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT + ph); ctx.stroke(); ctx.restore();
+      }
+      if (tkX.l) {
+        ctx.font = tkX.noble ? '700 7.8px sans-serif' : '7.6px sans-serif';
+        ctx.fillStyle = tkX.noble ? '#0D6852' : '#5B6677';
+        ctx.textAlign = 'center'; ctx.fillText(tkX.l, xx, h - 6);
+      }
+    }
+    for (const tkY of spY.ticks) {
+      const yy = pyOf(tkY.v);
+      if (tkY.guide) {
+        ctx.save(); ctx.strokeStyle = tkY.noble ? 'rgba(14,124,97,0.55)' : '#CBD5E1'; ctx.lineWidth = tkY.noble ? 1.2 : 1;
+        ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xPlotL, yy); ctx.lineTo(padL + pw, yy); ctx.stroke(); ctx.restore();
+      }
+      if (tkY.l) {
+        ctx.font = tkY.noble ? '700 7.8px sans-serif' : '7.6px sans-serif';
+        ctx.fillStyle = tkY.noble ? '#0D6852' : '#5B6677';
+        ctx.textAlign = 'right'; ctx.fillText(tkY.l, padL - 3, yy + 3);
+      }
+    }
+    ctx.textAlign = 'right'; ctx.font = '700 7.4px sans-serif'; ctx.fillStyle = '#0D6852';
+    ctx.fillText(`${spX.nobleShort} + ${spY.nobleShort}`, padL + pw - 4, padT + 10);
+    if (mobMcAxes.x === 'assim') {
+      ctx.textAlign = 'left'; ctx.fillStyle = '#9A4D06'; ctx.fillText('>TETO', xPlotL + 3, padT + 10);
+    }
+    ctx.textAlign = 'left';
+
+    if (!pts.length) {
+      ctx.save(); ctx.fillStyle = '#475569'; ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('0 papéis ativos no Corte Z atual', xPlotL + mainW / 2, padT + ph / 2); ctx.restore();
+    }
+
+    const latPos = {};
+    if (hasLat) {
+      const latPts = pts.filter(p => p.painelLateral).slice().sort((a, b) => (b.y || 0) - (a.y || 0) || String(a.tk).localeCompare(String(b.tk)));
+      latPts.forEach((p, idx) => {
+        const lx = padL + 13 + (idx % 2) * 21;
+        const yUse = 90 - (idx / Math.max(1, latPts.length - 1)) * 80;
+        latPos[p.tk] = { cx: lx, cy: pyOf(yUse) };
+      });
+    }
+
+    const zCatsCur = MOB_MC_Z_CATS[mobMcAxes.z] || [];
+    const isSliced = mobMcZActive[mobMcAxes.z].size < zCatsCur.length || mobMcOnlyPiso;
+    const allCirclesMC = [], labelItemsMC = [];
+    const drawTriM = (cx, cy, r, fill, stroke) => {
+      const s = r + 0.95;
+      ctx.beginPath(); ctx.moveTo(cx - s, cy - s * 0.78); ctx.lineTo(cx + s, cy - s * 0.78); ctx.lineTo(cx, cy + s * 1.05); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.05; ctx.strokeStyle = stroke; ctx.stroke();
+    };
+
+    for (const p of pts) {
+      const mk = p.markerTipo || '';
+      const isLat = Boolean(p.painelLateral);
+      const xv = mobMcCoordOf(p, mobMcAxes.x);
+      const yv = mobMcCoordOf(p, mobMcAxes.y);
+      const cx = isLat ? (latPos[p.tk] ? latPos[p.tk].cx : padL + latW / 2) : pxOf(xv);
+      const cy = isLat ? (latPos[p.tk] ? latPos[p.tk].cy : pyOf(50)) : pyOf(yv);
+      const sel = mobQuadSelTk === p.tk;
+      const inNoble = !isLat && xv >= spX.nobleMin && yv >= spY.nobleMin;
+      const r = p.tenho ? 5.3 : (inNoble || p.temDefesaPiso1W || isSliced ? 4.4 : 3.8);
+      const rOuter = p.tenho ? r + 2.3 : (p.temDefesaPiso1W ? r + 2.2 : r + 0.7);
+      const fBucket = mobMcBucketOf(p, 'fase');
+
+      if (sel) {
+        ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(35, 102, 168, 0.22)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#2366A8'; ctx.stroke();
+      }
+      if (p.tenho) {
+        ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.lineWidth = 1.8; ctx.strokeStyle = '#C8A24B'; ctx.stroke();
+      }
+      if (!isLat && p.temDefesaPiso1W) {
+        ctx.beginPath(); ctx.arc(cx, cy, r + 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(13,148,136,0.25)'; ctx.fill();
+        ctx.lineWidth = 1.15; ctx.strokeStyle = '#0D9488'; ctx.stroke();
+      }
+
+      if (isLat) {
+        if (mk === 'OPCAO_DIAMANTE_ROXO') {
+          const s = r + 0.9;
+          ctx.beginPath(); ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s, cy); ctx.closePath();
+          ctx.fillStyle = '#7C3AED'; ctx.fill();
+        } else {
+          const s = r * 0.86;
+          ctx.save(); ctx.strokeStyle = mk === 'QUARENTENA_SEC_X' ? '#C2410C' : '#B91C1C'; ctx.lineWidth = 1.95; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(cx - s, cy - s); ctx.lineTo(cx + s, cy + s); ctx.moveTo(cx + s, cy - s); ctx.lineTo(cx - s, cy + s); ctx.stroke(); ctx.restore();
+        }
+      } else if (fBucket === 'F2') {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#0E7C61'; ctx.fill();
+      } else if (fBucket === 'F1') {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#2563EB'; ctx.fill();
+      } else if (fBucket === 'F4') {
+        drawTriM(cx, cy, r, '#DC2626', '#991B1B');
+      } else {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#D97706'; ctx.fill();
+      }
+
+      allCirclesMC.push({ tk: p.tk, cx, cy, rad: rOuter });
+      if (isSliced || sel || p.tenho || inNoble || p.temDefesaPiso1W) {
+        const prio = sel ? 0 : (p.tenho ? 1 : (inNoble ? 2 : 3));
+        labelItemsMC.push({
+          tk: p.tk, cx, cy, r: rOuter, prio,
+          mustShow: sel || Boolean(p.tenho) || (inNoble && fBucket === 'F2'),
+          minX: isLat ? (padL + 2) : (xPlotL + 2),
+          maxX: isLat ? (xPlotL - 2) : (padL + pw - 2),
+          minY: padT + 12,
+          maxY: padT + ph - 10,
+          color: isLat ? '#7F1D1D' : '#0B1F3A',
+          haloColor: 'rgba(255,255,255,0.90)'
+        });
+      }
+      mobQuadPts.push({ cx, cy, p });
+    }
+    placeMobMatrixLabels(ctx, labelItemsMC, allCirclesMC);
+  } else if (mobModelVer === 'v2') {
     const padL = 32, padR = 10, padT = 14, padB = 22;
     const pw = w - padL - padR, ph = h - padT - padB;
     const inPadX = 5, inPadY = 5;
@@ -2123,10 +2983,11 @@ function renderApp() {
   </div>`;
   if (mobEspaco === 'cl') {
     h += `<div class="m-mod-bar">
-      <span class="m-mod-lbl">Modelo de Ranking</span>
+      <span class="m-mod-lbl">Modelo</span>
       <div class="m-mod-sw">
-        <button class="m-mod-b${mobModelVer==='v2'?' on':''}" data-mmodel="v2">V2 Clássico</button>
-        <button class="m-mod-b${mobModelVer==='v3'?' on':''}" data-mmodel="v3">V3 Calibrado</button>
+        <button class="m-mod-b${mobModelVer==='mc'?' on':''}" data-mmodel="mc">Multi-Critério · 1W</button>
+        <button class="m-mod-b${mobModelVer==='v3'?' on':''}" data-mmodel="v3">V3</button>
+        <button class="m-mod-b${mobModelVer==='v2'?' on':''}" data-mmodel="v2">V2</button>
       </div>
     </div>`;
   }
@@ -2226,7 +3087,10 @@ function renderApp() {
             x: { type: 'linear', min: new Date('2026-01-01').getTime(), max: new Date('2051-06-30').getTime(), ticks: { callback: v => new Date(v).getFullYear(), maxTicksLimit: 7, font: { size: 9 } } },
             y: { ticks: { callback: v => hideVals ? '•••' : ((v / 1e6).toFixed(0) + 'M'), font: { size: 9 } } }
           },
-          plugins: { legend: { display: false } }
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { title: it => it.length ? new Date(it[0].parsed.x).toLocaleDateString('pt-BR') : '', label: x => `${x.dataset.label}: ${hideVals ? 'R$ ••••••' : fB(x.parsed.y)}` } }
+          }
         }
       });
     }
@@ -2275,15 +3139,16 @@ function renderApp() {
     ${mobVisOpen ? renderAllocPerfBlocksHTML(d, mobAllocMode) : ''}
   </div>`;
 
-  // Carbon Matrix (V2 Clássico 3 Zonas vs V3 Calibrado pós-Fable) sempre acessível no celular
+  // Carbon Matrix (Multi-Critério 1W vs V3 Calibrado vs V2 Clássico) sempre acessível no celular
+  const isMobMc = mobModelVer === 'mc';
   const isMobV2 = mobModelVer === 'v2';
   let mqBase = (d.quadrante || []).slice();
   if (mobQuadFilter === 'tenho') mqBase = mqBase.filter(p => p.tenho);
   else if (mobQuadFilter !== 'all') mqBase = mqBase.filter(p => p.layer === mobQuadFilter);
-  const mqCnt = { NOBRE: 0, ANTECAMARA: 0, CONTRARIAN: 0, QUALIDADE_PRECIFICADA: 0, ESTICADA: 0, CAUTELA_OU_ARMADILHA: 0 };
+  const mqCnt = { NOBRE: 0, ANTECAMARA: 0, PRECIFICADA: 0, CONTRARIAN: 0, QUALIDADE_PRECIFICADA: 0, ESTICADA: 0, CAUTELA_OU_ARMADILHA: 0, VETO_QUARENTENA: 0 };
   for (const p of mqBase) if (mqCnt[p.quad] != null) mqCnt[p.quad]++;
-  const mqVis = mobQuadZone === 'all' ? mqBase : mqBase.filter(p => p.quad === mobQuadZone);
-  const mqSorted = mqVis.slice().sort((a, b) => (b.tenho - a.tenho) || ((b.x || 0) - (a.x || 0)));
+  const mqVis = isMobMc ? mqBase.filter(mobMcPointVisible) : (mobQuadZone === 'all' ? mqBase : mqBase.filter(p => p.quad === mobQuadZone));
+  const mqSorted = mqVis.slice().sort((a, b) => (b.tenho - a.tenho) || (isMobMc ? ((b.assimetria90d || -1) - (a.assimetria90d || -1)) : ((b.x || 0) - (a.x || 0))));
   const mqBtns = isMobV2
     ? [
         ['all', `Todos (${mqBase.length})`],
@@ -2302,12 +3167,50 @@ function renderApp() {
         ['ESTICADA', `Esticada (${mqCnt.ESTICADA})`],
         ['CAUTELA_OU_ARMADILHA', `Veto (${mqCnt.CAUTELA_OU_ARMADILHA})`]
       ];
-  const mqTitle = isMobV2 ? 'Carbon Matrix · V2 (3 Zonas · Assimetria)' : 'Carbon Matrix · V3 (Desc. vs VJ × Médias)';
-  const mqLegHtml = isMobV2
-    ? `<span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antec.</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#B03A37"></i>Armad.</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
-    : `<span><i style="background:#117A65"></i>Est.2</span><span><i style="background:#2563EB"></i>Antec.</span><span><b style="color:#D97706">▼</b>Est.4</span><span><i style="background:#fff;border:1.4px solid #64748B"></i>Neutra</span><span><b style="color:#992825">✕</b>Veto</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`;
+  const mqTitle = isMobMc
+    ? `Matrix · ${MOB_MC_DIM_LBL[mobMcAxes.x]} × ${MOB_MC_DIM_LBL[mobMcAxes.y]}`
+    : (isMobV2 ? 'Carbon Matrix · V2 (3 Zonas · Assimetria)' : 'Carbon Matrix · V3 (Desc. vs VJ × Médias)');
+  const mqLegHtml = isMobMc
+    ? `<span><i style="background:#0E7C61"></i>F2 Alta</span><span><i style="background:#2563EB"></i>F1 Base</span><span><i style="background:#D97706"></i>F3 Lat.</span><span><b style="color:#DC2626">▼</b>F4 Queda</span><span><i style="background:#0D9488;box-shadow:0 0 0 2px rgba(13,148,136,.3)"></i>Def.Piso 1W</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
+    : (isMobV2
+      ? `<span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antec.</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#B03A37"></i>Armad.</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
+      : `<span><i style="background:#117A65"></i>Est.2</span><span><i style="background:#2563EB"></i>Antec.</span><span><b style="color:#D97706">▼</b>Est.4</span><span><i style="background:#fff;border:1.4px solid #64748B"></i>Neutra</span><span><b style="color:#992825">✕</b>Veto</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`);
   const qSelPt = mobQuadSelTk ? mqVis.find(q => q.tk === mobQuadSelTk) : null;
   const qOpts = (d.grupos || []).map(g => `<option value="${esc(g.id)}"${mobQuadFilter===g.id?' selected':''}>${esc(g.nome)}</option>`).join('');
+  let mobMcControlsHtml = '';
+  let mobMcShowSlice = false;
+  if (isMobMc) {
+    const zDimM = mobMcAxes.z;
+    const zCatsM = MOB_MC_Z_CATS[zDimM] || [];
+    const actM = mobMcZActive[zDimM];
+    const zCntM = {};
+    for (const [ck] of zCatsM) zCntM[ck] = 0;
+    let nH = 0, nV = 0, nP1 = 0;
+    for (const p of mqBase) {
+      if (p.painelLateral) { nV++; continue; }
+      nH++;
+      if (p.temDefesaPiso1W) nP1++;
+      const bk = mobMcBucketOf(p, zDimM);
+      if (zCntM[bk] != null) zCntM[bk]++;
+    }
+    const allMOn = actM.size === zCatsM.length && !mobMcOnlyPiso && !mobMcShowVeto;
+    mobMcShowSlice = !allMOn;
+    const axOptsM = cur => ['assim','qual','fase'].map(k => `<option value="${k}"${cur===k?' selected':''}>${MOB_MC_DIM_LBL[k]}</option>`).join('');
+    mobMcControlsHtml = `<div class="mc-ax-m">
+      <label>X:<select data-mob-mcaxis="x">${axOptsM(mobMcAxes.x)}</select></label>
+      <label>Y:<select data-mob-mcaxis="y">${axOptsM(mobMcAxes.y)}</select></label>
+      <label>Z:<select data-mob-mcaxis="z">${axOptsM(mobMcAxes.z)}</select></label>
+    </div>
+    <div class="quad-m-zbar">
+      <button class="qmz-btn${allMOn?' on':''}" data-mmcz-all="1">Todas (${nH})</button>
+      ${zCatsM.map(([ck, cl, col]) => {
+        const on = actM.has(ck);
+        return `<button class="qmz-btn${on?' on':' mcz-off'}" style="${on?`background:${col};border-color:${col};color:#fff`:''}" data-mmcz-tog="${ck}">${on?'✓ ':''}${cl} (${zCntM[ck]||0})</button>`;
+      }).join('')}
+      ${(nP1 > 0 || mobMcOnlyPiso) ? `<button class="qmz-btn${mobMcOnlyPiso?' on':''}" style="${mobMcOnlyPiso?'background:#0D9488;border-color:#0D9488;color:#fff':''}" data-mmcz-piso="1">◯ Piso 1W (${nP1})</button>` : ''}
+      <button class="qmz-btn${mobMcShowVeto?' on':' mcz-off'}" style="${mobMcShowVeto?'background:#992825;border-color:#992825;color:#fff':''}" data-mmcz-veto="1">${mobMcShowVeto?'✓ ':''}✕ Veto (${nV})</button>
+    </div>`;
+  }
   h += `<div class="card">
     <div class="quad-m-hd">
       <b style="font:700 13px Georgia,serif;color:var(--navy)">${mqTitle}</b>
@@ -2316,11 +3219,11 @@ function renderApp() {
         <button class="fbtn" id="btn-quad-tog">${mobQuadOpen ? '▴' : '▾'}</button>
       </div>
     </div>
-    ${mobQuadOpen ? `<div class="quad-m-zbar">${mqBtns.map(([zk, zl]) => `<button class="qmz-btn${mobQuadZone===zk?' on':''}" data-mqz="${zk}">${zl}</button>`).join('')}</div>
+    ${mobQuadOpen ? `${isMobMc ? mobMcControlsHtml : `<div class="quad-m-zbar">${mqBtns.map(([zk, zl]) => `<button class="qmz-btn${mobQuadZone===zk?' on':''}" data-mqz="${zk}">${zl}</button>`).join('')}</div>`}
       <div class="quad-m-box"><canvas id="mobQuadCv"></canvas></div>
       <div class="quad-m-leg">${mqLegHtml}</div>
-      ${mobQuadZone !== 'all' && mqSorted.length ? `<div class="quad-m-zlist">${mqSorted.map(p => `<button class="qmz-tk${p.tenho?' tenho':''}" data-mqsel="${esc(p.tk)}">${esc(p.tk)} <span style="font-weight:400;color:${p.vetoArmadilha?'#992825':'#64748B'}">${p.vetoArmadilha?'Veto':fX(p.pvJusto)}</span></button>`).join('')}</div>` : ''}
-      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(isMobV2 ? qSelPt.veredito : (qSelPt.vereditoOperacional||qSelPt.veredito))}${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · ${qSelPt.vetoArmadilha ? '<b class="neg-c">VJ vetado</b>' : ('P/VJ ' + fX(qSelPt.pvJusto))}${!isMobV2 && ok(qSelPt.margemPiorMediaPct) ? ' · Médias ' + fP(qSelPt.margemPiorMediaPct) : ''} · Δ90d ${qSelPt.rev90Pct!=null?fP(qSelPt.rev90Pct):'sem 90d'}${qSelPt.yFallback?` · <span style="color:#1D528A">${esc(qSelPt.yFallback)}</span>`:''}${qSelPt.trapMotivo?` · <span class="neg-c">${esc(qSelPt.trapMotivo)}</span>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : ''}` : ''}
+      ${((isMobMc && mobMcShowSlice) || (!isMobMc && mobQuadZone !== 'all')) && mqSorted.length ? `<div class="quad-m-zlist">${mqSorted.map(p => `<button class="qmz-tk${p.tenho?' tenho':''}" data-mqsel="${esc(p.tk)}">${esc(p.tk)} <span style="font-weight:400;color:${p.vetoArmadilha||p.painelLateral?'#992825':'#64748B'}">${isMobMc ? (p.painelLateral?'Veto':`${fmtAssimMobMc(p,true)}·Q${Math.round(p.scoreQualidade||0)}`) : (p.vetoArmadilha?'Veto':fX(p.pvJusto))}</span></button>`).join('')}</div>` : ''}
+      ${qSelPt ? `<div class="quad-m-sel"><span><b>${esc(qSelPt.tk)}</b> · ${esc(isMobV2 ? qSelPt.veredito : ((qSelPt.vereditoOperacional==='DEFESA PISO 1W'?'DEFESA PISO 1W · ACUMULAÇÃO':qSelPt.vereditoOperacional)||qSelPt.veredito))}${isMobMc ? ` · Assim. <b>${fmtAssimMobMc(qSelPt,false)}</b> · Qual. <b>${ok(qSelPt.scoreQualidade)?Math.round(qSelPt.scoreQualidade)+'/100':'—'}</b> · Régua [${fU(qSelPt.valorPiso,0)}·${fU(qSelPt.valorJusto,0)}·${fU(qSelPt.valorTeto,0)}]` : `${qSelPt.estagio?` · ${esc(qSelPt.estagio.replace('ESTAGIO_','Est.'))}${ok(qSelPt.semanasEstagio)?' '+qSelPt.semanasEstagio+'s':''}`:''} · ${qSelPt.vetoArmadilha ? '<b class="neg-c">VJ vetado</b>' : ('P/VJ ' + fX(qSelPt.pvJusto))}${!isMobV2 && ok(qSelPt.margemPiorMediaPct) ? ' · Médias ' + fP(qSelPt.margemPiorMediaPct) : ''} · Δ90d ${qSelPt.rev90Pct!=null?fP(qSelPt.rev90Pct):'sem 90d'}`}${qSelPt.trapMotivo?` · <span class="neg-c">${esc(qSelPt.trapMotivo)}</span>`:''}</span><button class="fbtn on" data-mob-jump="${esc(qSelPt.tk)}">Abrir Raio-X ▾</button></div>` : ''}` : ''}
   </div>`;
 
   h += `<div class="tabs">${[
@@ -2331,15 +3234,21 @@ function renderApp() {
     h += `<div class="lista">${d.pos.map(p => {
       const ab = abertos.has('P:'+p.tk);
       const c = p.carbon;
-      const isPosVetoM = !isMobV2 && !p.quantum && c && Boolean(c.trapMotivo);
+      const isPosVetoM = !p.quantum && c && ((isMobMc && c.portaoSolvencia === 'VETO_SOLVENCIA') || (!isMobMc && !isMobV2 && Boolean(c.trapMotivo)));
       const ddPos = ok(p.dday) ? `<span class="dd ${p.dday>=0?'pos-c':'neg-c'}">${fP(p.dday)}</span>` : '';
+      const rMetricMob = isMobMc
+        ? `${isPosVetoM ? '<b class="neg-c">Veto</b>' : `<b>${fmtAssimMobMc(c,true)}</b> · Q <b>${c&&ok(c.scoreQualidade)?Math.round(c.scoreQualidade):'—'}</b>`}`
+        : `Assim. <b>${isPosVetoM ? '<span class="neg-c">Veto</span>' : (c&&ok(c.assimetria)?fX(c.assimetria):'—')}</b>`;
+      const floorMobTxt = isMobMc
+        ? (c && ok(c.proximoSuporteUsd) ? 'Sup ' + fU(c.proximoSuporteUsd, 0) : (ok(p.pisoRevisao) ? 'Piso ' + fU(p.pisoRevisao, 0) : ''))
+        : (ok(p.pisoRevisao) ? 'Piso ' + fU(p.pisoRevisao, 0) : '');
       return `<div class="row tenho${ab?' aberta':''}" data-open="P:${esc(p.tk)}">
-        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) + picoMobBadge(c.margem5a) : ''}<span class="nm">${esc(p.layer||'')} · ${f1(p.peso)}%</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
+        <div class="r1"><div class="r1-l"><span class="tk">${esc(p.tk)}</span>${sentMobMicro(p.sentinela)}${!p.quantum && c ? histMobBadge(c.baseHistorica) + picoMobBadge(c.margem5a) : ''}<span class="nm">${f1(p.peso)}%${p.layer?' · '+esc(p.layer):''}</span></div><span class="px-w"><span class="px">${fU(p.price,2)}</span>${ddPos}</span>${vrdBadge(p.vereditoPosicao)}</div>
         ${p.quantum ? `<div class="r3"><span>Sleeve Quantum · opção 0,5–2%</span><span class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">G/P ${maskP(fP(p.gpp))}</span></div>`
-          : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">Assim. <b>${isPosVetoM ? '<span class="neg-c">Veto</span>' : (c&&ok(c.assimetria)?fX(c.assimetria):'—')}</b></span></div>
+          : `<div class="r2">${coneBarHTML(c)}<span style="white-space:nowrap">${rMetricMob}</span></div>
              ${c&&c.implied?`<div class="imp-1l ${esc(c.implied.tom||'neutro')}">${esc(c.implied.resumoCurto)}</div>`:''}
              ${momMobHTML(p.tecnico)}
-             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span>${ok(p.pisoRevisao)?'Piso '+fU(p.pisoRevisao,0):''}</span></div>`}
+             <div class="r3"><span>${hideVals?'Valor ••••':fU(p.val)} · G/P <b class="${hideVals?'':(p.gpp>=0?'pos-c':'neg-c')}">${maskP(fP(p.gpp))}</b></span><span>${floorMobTxt}</span></div>`}
       </div>${ab ? detCardHTML('P:'+p.tk, p.tk, p, null) : ''}`;
     }).join('')}</div>`;
   } else if (tab === 'wl') {
@@ -2364,10 +3273,21 @@ function renderApp() {
       }
     }
     const nCompraM = d.wl.filter(w => w.veredito === 'COMPRA ASSIMÉTRICA').length;
+    const nFase2M = d.wl.filter(w => w.vereditoOperacional === 'COMPRA · FASE 2').length;
+    const nGat1WM = d.wl.filter(w => w.vereditoOperacional === 'DEFESA PISO 1W' || w.vereditoOperacional === 'GATILHO PISO 1W').length;
     const nEst2M = d.wl.filter(w => isMobV2 ? w.quad === 'NOBRE' : w.vereditoOperacional === 'COMPRA · EST. 2').length;
-    const nAntM = d.wl.filter(w => isMobV2 ? w.quad === 'ANTECAMARA' : w.vereditoOperacional === 'ANTECÂMARA').length;
+    const nAntM = d.wl.filter(w => isMobMc ? w.vereditoOperacional === 'ANTECÂMARA' : (isMobV2 ? w.quad === 'ANTECAMARA' : w.vereditoOperacional === 'ANTECÂMARA')).length;
     const etfFilObj = wlEtfMobFilter ? etfsM.find(e => e.tk === wlEtfMobFilter) : null;
-    const wlBtnsM = isMobV2
+    const wlBtnsM = isMobMc
+      ? [
+          ['oport','Oportunidades'],
+          ['est2',`Fase 2 (${nFase2M})`],
+          ['gat1w',`Defesa Piso 1W (${nGat1WM})`],
+          ['antec',`Antecâmara (${nAntM})`],
+          ['evitar','Veto / SEC'],
+          ['todos',`Todos (${d.wl.length})`]
+        ]
+      : (isMobV2
       ? [
           ['oport','Oportunidades'],
           ['compra',`Compra (${nCompraM})`],
@@ -2382,7 +3302,7 @@ function renderApp() {
           ['antec',`Antecâmara (${nAntM})`],
           ['evitar','Veto / Evitar'],
           ['todos',`Todos (${d.wl.length})`]
-        ];
+        ]);
     h += `<div class="filtros">${wlBtnsM.map(([k,l]) => `<button class="fbtn${!wlEtfMobFilter && wlFilter===k?' on':''}" data-wf="${k}">${l}</button>`).join('')}
     ${etfFilObj ? `<button class="fbtn on" data-metf="">Maré: ${esc(etfFilObj.tk)} ×</button>` : ''}</div><div class="lista">`;
 
@@ -2395,6 +3315,13 @@ function renderApp() {
         if (wlEtfMobFilter) return true;
         if (wlFilter === 'todos' || openGroups.has(g.id)) return true;
         const vOp = w.vereditoOperacional || w.veredito;
+        if (isMobMc) {
+          if (wlFilter === 'est2') return vOp === 'COMPRA · FASE 2';
+          if (wlFilter === 'gat1w') return vOp === 'DEFESA PISO 1W' || vOp === 'GATILHO PISO 1W';
+          if (wlFilter === 'antec') return vOp === 'ANTECÂMARA';
+          if (wlFilter === 'evitar') return vOp === 'VETADO' || vOp === 'QUARENTENA SEC';
+          return vOp === 'COMPRA · FASE 2' || vOp === 'DEFESA PISO 1W' || vOp === 'GATILHO PISO 1W' || vOp === 'ANTECÂMARA' || w.tenho;
+        }
         if (wlFilter === 'compra') return w.veredito === 'COMPRA ASSIMÉTRICA';
         if (wlFilter === 'est2') return isMobV2 ? w.quad === 'NOBRE' : vOp === 'COMPRA · EST. 2';
         if (wlFilter === 'antec') return isMobV2 ? w.quad === 'ANTECAMARA' : vOp === 'ANTECÂMARA';
@@ -2410,10 +3337,15 @@ function renderApp() {
         const ddWl = ok(w.dday) ? `<span class="dd ${w.dday>=0?'pos-c':'neg-c'}">${fP(w.dday)}</span>` : '';
         const vOp = w.vereditoOperacional || w.veredito;
         const badgeWl = isMobV2 ? w.veredito : vOp;
-        const isWlVetoM = !isMobV2 && (vOp === 'EVITAR' || Boolean(w.trapMotivo));
+        const isWlVetoM = isMobMc
+          ? (vOp === 'VETADO' || w.portaoSolvencia === 'VETO_SOLVENCIA')
+          : (!isMobV2 && (vOp === 'EVITAR' || Boolean(w.trapMotivo)));
+        const rWlMetric = isMobMc
+          ? `${isWlVetoM || w.quarentenaSec ? `<b class="neg-c">${w.quarentenaSec&&!isWlVetoM?'Quar.':'Veto'}</b>` : `<b>${fmtAssimMobMc(w,true)}</b> · Q <b>${ok(w.scoreQualidade)?Math.round(w.scoreQualidade):'—'}</b>`}`
+          : `Assim. <b>${isWlVetoM ? '<span class="neg-c">Veto</span>' : (ok(w.assimetria)?fX(w.assimetria):'—')}</b>`;
         h += `<div class="row${w.tenho?' tenho':''}${ab?' aberta':''}" data-open="W:${esc(w.tk)}">
           <div class="r1"><div class="r1-l"><span class="tk">${esc(w.tk)}</span>${sentMobMicro(w.sentinela)}${histMobBadge(w.baseHistorica)}${picoMobBadge(w.margem5a)}<span class="nm">${esc(w.nome||'')}</span></div><span class="px-w"><span class="px">${fU(w.preco,2)}</span>${ddWl}</span>${vrdBadge(badgeWl)}</div>
-          <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">Assim. <b>${isWlVetoM ? '<span class="neg-c">Veto</span>' : (ok(w.assimetria)?fX(w.assimetria):'—')}</b></span></div>
+          <div class="r2">${coneBarHTML(w)}<span style="white-space:nowrap">${rWlMetric}</span></div>
           ${w.implied?`<div class="imp-1l ${esc(w.implied.tom||'neutro')}">${esc(w.implied.resumoCurto)}</div>`:''}
           ${momMobHTML(w.tecnico)}
         </div>${ab ? detCardHTML('W:'+w.tk, w.tk, null, w) : ''}`;
@@ -2483,6 +3415,9 @@ function renderApp() {
 
   const mqs = document.getElementById('mob-quad-sel');
   if (mqs) mqs.onchange = e => { mobQuadFilter = e.target.value; renderApp(); };
+  document.querySelectorAll('select[data-mob-mcaxis]').forEach(sel => {
+    sel.onchange = e => { setMobMcAxis(sel.dataset.mobMcaxis, e.target.value); renderApp(); };
+  });
   const mat = document.getElementById('mob-aud-t0');
   if (mat) mat.onchange = e => { audMobT0 = e.target.value; renderApp(); };
 
@@ -2510,7 +3445,23 @@ async function fetchLiveQuotes(tickers) {
         prev = last / (1 + cp / 100);
       }
       const hi52 = parseNum(q.yrhiprice);
-      if (q.code === 0 && ok(last) && last > 0) out[q.symbol] = { last, prev, max52: ok(hi52) && hi52 > 0 ? hi52 : null };
+      const qOpen = parseNum(q.open);
+      const qHigh = parseNum(q.high);
+      const qLow = parseNum(q.low);
+      const qVol = parseNum(q.volume);
+      const ltMatch = typeof q.last_time === 'string' ? /^(\d{4}-\d{2}-\d{2})/.exec(q.last_time) : null;
+      if (q.code === 0 && ok(last) && last > 0) {
+        out[q.symbol] = {
+          last,
+          prev,
+          max52: ok(hi52) && hi52 > 0 ? hi52 : null,
+          dt: ltMatch ? ltMatch[1] : null,
+          open: ok(qOpen) && qOpen > 0 ? qOpen : null,
+          high: ok(qHigh) && qHigh > 0 ? qHigh : null,
+          low: ok(qLow) && qLow > 0 ? qLow : null,
+          vol: ok(qVol) && qVol >= 0 ? qVol : null,
+        };
+      }
     }
   }
   return out;
@@ -2525,7 +3476,13 @@ async function atualizarAoVivo() {
     for (const grp of RAW_FEED.layers) for (const p of grp.papeis) tks.add(p.tk);
     for (const tkE of (RAW_FEED.publicExtraTickers || [])) tks.add(tkE);
     for (const eCfg of (RAW_FEED.etfCatalog || [])) if (eCfg && eCfg.tk) tks.add(eCfg.tk);
-    quotesOverride = await fetchLiveQuotes(Array.from(tks));
+    ensureMobileMc33();
+    const [qMap] = await Promise.all([
+      fetchLiveQuotes(Array.from(tks)),
+      ensureAllMobile5yShards(),
+      MC33_PEND || Promise.resolve(),
+    ]);
+    quotesOverride = qMap;
     aoVivo = true;
     recomputeAll();
     renderApp();
@@ -2547,6 +3504,24 @@ document.getElementById('root').addEventListener('click', async e => {
   if (mexp) { mrxModalTk = mexp.dataset.mrxExpand; ensureMobile5yTicker(mrxModalTk); return syncMobRxModal(); }
   const mtf = e.target.closest('[data-mrx-tf]'); if (mtf) { mrxTf = mtf.dataset.mrxTf; return renderApp(); }
   if (e.target.id === 'btn-quad-tog') { mobQuadOpen = !mobQuadOpen; return renderApp(); }
+  const mmczAll = e.target.closest('[data-mmcz-all]');
+  if (mmczAll) {
+    const zd = mobMcAxes.z;
+    mobMcZActive[zd] = new Set((MOB_MC_Z_CATS[zd] || []).map(c => c[0]));
+    mobMcOnlyPiso = false; mobMcShowVeto = false;
+    return renderApp();
+  }
+  const mmczTog = e.target.closest('[data-mmcz-tog]');
+  if (mmczTog) {
+    const ck = mmczTog.dataset.mmczTog;
+    const act = mobMcZActive[mobMcAxes.z];
+    if (act.has(ck)) act.delete(ck); else act.add(ck);
+    return renderApp();
+  }
+  const mmczP = e.target.closest('[data-mmcz-piso]');
+  if (mmczP) { mobMcOnlyPiso = !mobMcOnlyPiso; return renderApp(); }
+  const mmczV = e.target.closest('[data-mmcz-veto]');
+  if (mmczV) { mobMcShowVeto = !mobMcShowVeto; return renderApp(); }
   const mqz = e.target.closest('[data-mqz]');
   if (mqz) {
     const z = mqz.dataset.mqz;
@@ -2572,12 +3547,17 @@ document.getElementById('root').addEventListener('click', async e => {
   const msf = e.target.closest('[data-msf]'); if (msf) { sentMobFilter = msf.dataset.msf; return renderApp(); }
   const mmod = e.target.closest('[data-mmodel]');
   if (mmod) {
-    const nextM = mmod.dataset.mmodel === 'v2' ? 'v2' : 'v3';
+    const rawM = mmod.dataset.mmodel;
+    const nextM = (rawM === 'v2' || rawM === 'v3' || rawM === 'mc') ? rawM : 'mc';
     if (nextM !== mobModelVer) {
       mobModelVer = nextM;
       localStorage.setItem('cl_carbon_model_ver', mobModelVer);
-      if (mobModelVer === 'v3' && wlFilter === 'compra') wlFilter = 'oport';
+      if (mobModelVer !== 'v2' && wlFilter === 'compra') wlFilter = 'oport';
+      if (mobModelVer !== 'mc' && wlFilter === 'gat1w') wlFilter = 'oport';
+      if (mobModelVer === 'mc' && (mobQuadZone === 'CONTRARIAN' || mobQuadZone === 'QUALIDADE_PRECIFICADA' || mobQuadZone === 'CAUTELA_OU_ARMADILHA')) mobQuadZone = 'all';
+      if (mobModelVer !== 'mc' && (mobQuadZone === 'PRECIFICADA' || mobQuadZone === 'VETO_QUARENTENA')) mobQuadZone = 'all';
       if (mobModelVer === 'v2' && mobQuadZone === 'ESTICADA') mobQuadZone = 'all';
+      if (mobModelVer === 'mc') ensureMobileMc33();
       recomputeAll();
       renderApp();
     }
@@ -2647,6 +3627,7 @@ function renderLock(errMsg) {
         await clearStoredKey();
       }
       await ensureChartJS();
+      ensureMobileMc33();
       recomputeAll();
       renderApp();
     } catch (e) {
@@ -2668,6 +3649,7 @@ function renderLock(errMsg) {
         AES_KEY = savedKey;
         RAW_FEED = await tryDecryptWithKey(AES_KEY);
         await ensureChartJS();
+        ensureMobileMc33();
         recomputeAll();
         renderApp();
         return;
