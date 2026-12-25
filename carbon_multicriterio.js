@@ -2365,56 +2365,73 @@ function computeMatrixPointMC(fEv, tec1W, tatico, posInfo) {
   const tenhoPeso = (posInfo && isNum(posInfo.peso)) ? round(posInfo.peso, 1) : null;
   const vPos = (posInfo && posInfo.vereditoPosicao) ? posInfo.vereditoPosicao : null;
 
-  // Coordenadas contínuas [0..100] e cortes discretos Z para a Matriz X/Y/Z (Assimetria × Qualidade × Fases)
+  // Coordenadas contínuas e cortes discretos Z para a Matriz X/Y/Z (Assimetria × Qualidade [c/ base negativa Veto/SEC] × Fases)
   const assimObj = calcularAssimetriaEst90d(px, vPiso, vJusto, vTeto, op.painelLateral);
+  const assimReguaObj = op.painelLateral ? calcularAssimetriaEst90d(px, vPiso, vJusto, vTeto, false) : assimObj;
   const assimVal = assimObj.assimetria90d;
-  const pSobreTeto = assimObj.pSobreTeto;
+  const assimReguaVal = assimReguaObj.assimetria90d;
+  const pSobreTeto = assimReguaObj.pSobreTeto;
   const temDefesaPiso1W = Boolean(op.subQuad === 'GATILHO_PISO_1W');
 
   let coordAssim = null;
-  if (!op.painelLateral && isNum(px) && isNum(vTeto) && vTeto > 0 && isNum(assimVal)) {
+  if (isNum(px) && isNum(vTeto) && vTeto > 0 && isNum(assimReguaVal)) {
     if (px > vTeto) {
-      const over = Math.min(1, Math.log(px / vTeto) / Math.log(3.5));
-      coordAssim = clamp(round(18.0 - over * 15.2, 2), 2.5, 17.85);
-    } else if (assimVal <= 1.0) {
-      coordAssim = clamp(round(18.0 + (assimVal / 1.0) * 24.0, 2), 18.0, 42.0);
-    } else if (assimVal <= 2.0) {
-      coordAssim = clamp(round(42.0 + ((assimVal - 1.0) / 1.0) * 24.0, 2), 42.0, 66.0);
-    } else if (assimVal <= 3.0) {
-      coordAssim = clamp(round(66.0 + ((assimVal - 2.0) / 1.0) * 17.0, 2), 66.0, 83.0);
+      const ratio = px / vTeto;
+      if (ratio <= 3.5) {
+        const over1 = Math.log(ratio) / Math.log(3.5);
+        coordAssim = clamp(round(17.85 - over1 * 10.35, 2), 7.5, 17.85);
+      } else {
+        const over2 = Math.min(1, Math.log(ratio / 3.5) / Math.log(120));
+        coordAssim = clamp(round(7.5 - over2 * 5.2, 2), 2.3, 7.5);
+      }
+    } else if (assimReguaVal <= 1.0) {
+      coordAssim = clamp(round(18.0 + (assimReguaVal / 1.0) * 24.0, 2), 18.0, 42.0);
+    } else if (assimReguaVal <= 2.0) {
+      coordAssim = clamp(round(42.0 + ((assimReguaVal - 1.0) / 1.0) * 24.0, 2), 42.0, 66.0);
+    } else if (assimReguaVal <= 3.0) {
+      coordAssim = clamp(round(66.0 + ((assimReguaVal - 2.0) / 1.0) * 17.0, 2), 66.0, 83.0);
     } else {
-      const tail = Math.min(1, (assimVal - 3.0) / 4.2);
+      const tail = Math.min(1, (assimReguaVal - 3.0) / 4.2);
       coordAssim = clamp(round(83.0 + tail * 14.5, 2), 83.0, 97.5);
     }
   }
 
-  const coordQual = op.painelLateral
-    ? null
-    : clamp(round(3.0 + ((qual - 25.0) / 73.0) * 94.0, 2), 3.0, 97.5);
+  let coordQual = null;
+  if (op.painelLateral) {
+    // Compliance / Solvência / Pré-Receita elimina a Qualidade investível -> faixa negativa [-18.0 .. -3.0] na base
+    if (op.subQuad === 'OPCAO_PRE_RECEITA') {
+      coordQual = clamp(round(-4.5 + clamp(osc, -40, 40) * 0.03, 2), -6.2, -3.0);
+    } else if (op.subQuad === 'QUARENTENA_SEC') {
+      coordQual = clamp(round(-8.8 + clamp(osc, -40, 40) * 0.04, 2), -10.8, -6.8);
+    } else {
+      const nSolv = clamp(isNum(f.notaSolvencia) ? f.notaSolvencia : 15, 0, 45);
+      coordQual = clamp(round(-17.2 + (nSolv / 45) * 5.6 + clamp(osc, -50, 50) * 0.02, 2), -18.0, -11.2);
+    }
+  } else {
+    coordQual = clamp(round(3.0 + ((qual - 25.0) / 73.0) * 94.0, 2), 3.0, 97.5);
+  }
 
   const rsNorm = clamp(rs, -35, 35) / 35.0;
   let coordFase = null;
-  if (!op.painelLateral) {
-    if (fase === 'FASE_4_QUEDA') {
-      coordFase = clamp(round(14.5 + rsNorm * 8.5, 2), 5.0, 23.5);
-    } else if (fase === 'FASE_2_ALTA') {
-      coordFase = clamp(round(86.5 + rsNorm * 8.5, 2), 77.0, 96.0);
-    } else if (fase === 'FASE_1_BASE') {
-      coordFase = clamp(round((temDefesaPiso1W ? 69.5 : 61.5) + rsNorm * 4.5, 2), 52.0, 73.5);
-    } else {
-      coordFase = clamp(round((temDefesaPiso1W ? 44.5 : 36.5) + rsNorm * 4.5, 2), 27.0, 48.5);
-    }
+  if (fase === 'FASE_4_QUEDA') {
+    coordFase = clamp(round(14.5 + rsNorm * 8.5, 2), 5.0, 23.5);
+  } else if (fase === 'FASE_2_ALTA') {
+    coordFase = clamp(round(86.5 + rsNorm * 8.5, 2), 77.0, 96.0);
+  } else if (fase === 'FASE_1_BASE') {
+    coordFase = clamp(round((temDefesaPiso1W ? 69.5 : 61.5) + rsNorm * 4.5, 2), 52.0, 73.5);
+  } else {
+    coordFase = clamp(round((temDefesaPiso1W ? 44.5 : 36.5) + rsNorm * 4.5, 2), 27.0, 48.5);
   }
 
-  const zFase = op.painelLateral
-    ? 'VETO'
-    : (fase === 'FASE_2_ALTA' ? 'F2' : (fase === 'FASE_1_BASE' ? 'F1' : (fase === 'FASE_4_QUEDA' ? 'F4' : 'F3')));
+  const zFaseReal = fase === 'FASE_2_ALTA' ? 'F2' : (fase === 'FASE_1_BASE' ? 'F1' : (fase === 'FASE_4_QUEDA' ? 'F4' : 'F3'));
+  const zAssimRegua = (isNum(px) && isNum(vTeto) && px > vTeto)
+    ? 'A_TETO'
+    : ((isNum(assimReguaVal) && assimReguaVal >= 2.0) ? 'A_FORTE' : ((isNum(assimReguaVal) && assimReguaVal >= 1.0) ? 'A_JUSTA' : 'A_CARA'));
+  const zFase = op.painelLateral ? 'VETO' : zFaseReal;
   const zQual = op.painelLateral
     ? 'VETO'
     : (qual >= 75 ? 'Q_ELITE' : (qual >= 60 ? 'Q_SOLIDA' : 'Q_FRACA'));
-  const zAssim = op.painelLateral
-    ? 'VETO'
-    : ((isNum(px) && isNum(vTeto) && px > vTeto) ? 'A_TETO' : (assimVal >= 2.0 ? 'A_FORTE' : (assimVal >= 1.0 ? 'A_JUSTA' : 'A_CARA')));
+  const zAssim = op.painelLateral ? 'VETO' : zAssimRegua;
 
   return {
     tk: f.tk,
@@ -2430,15 +2447,20 @@ function computeMatrixPointMC(fEv, tec1W, tatico, posInfo) {
     y,
     yRaw: round(qual, 1),
     assimetria90d: assimVal,
+    assimetriaRegua90d: assimReguaVal,
     pSobreTeto,
     ganhoPotencialPct: assimObj.ganhoPotencialPct,
     riscoEstruturalPct: assimObj.riscoEstruturalPct,
+    ganhoPotencialBrutoPct: assimReguaObj.ganhoPotencialPct,
+    riscoEstruturalBrutoPct: assimReguaObj.riscoEstruturalPct,
     coordAssim,
     coordQual,
     coordFase,
     zFase,
+    zFaseReal,
     zQual,
     zAssim,
+    zAssimRegua,
     temDefesaPiso1W,
     preco: px,
     valorPiso: vPiso,
