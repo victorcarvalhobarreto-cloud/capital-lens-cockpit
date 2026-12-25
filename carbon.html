@@ -299,7 +299,7 @@ table.perf-tb-m th{background:#F4F7FC;color:var(--navy);font-weight:700}
 <div id="mrx-modal" class="mrx-modal" hidden></div>
 <script src="./carbon_engine.js?v=a4e5b108e8"></script>
 <script src="./carbon_technical.js?v=0af81b726b"></script>
-<script src="./carbon_multicriterio.js?v=730f680460"></script>
+<script src="./carbon_multicriterio.js?v=cb41f34a2e"></script>
 <script src="./carbon_candles_1w.js?v=c12b637072"></script>
 <script src="./chart.umd.js?v=b7929ad4d5"></script>
 <script>
@@ -616,7 +616,7 @@ function ensureMobileMc33() {
   if (MC33_DOC || MC33_PEND || !AES_KEY) return;
   MC33_PEND = (async () => {
     try {
-      const r = await fetch('./carbon_mc33.enc.json?v=0103c8051a', { cache: 'no-store' });
+      const r = await fetch('./carbon_mc33.enc.json?v=cd5f81bff1', { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       MC33_DOC = await tryDecryptEnvelope(env, AES_KEY);
@@ -636,7 +636,7 @@ function loadMobile5yShard(sIdx) {
   if (OHLCV_SHARDS_PEND[sIdx]) return OHLCV_SHARDS_PEND[sIdx];
   OHLCV_SHARDS_PEND[sIdx] = (async () => {
     try {
-      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=6a243de099`, { cache: 'no-store' });
+      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=2eb3b4e23d`, { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       const dec = await tryDecryptEnvelope(env, AES_KEY);
@@ -3941,7 +3941,7 @@ function renderLock(errMsg) {
   try {
     // Remover eventuais chaves antigas exportáveis de localStorage
     try { localStorage.removeItem(KEY_NS); } catch (_) {}
-    const r = await fetch('./carbon_feed.enc.json?v=0257e10c2d', { cache: 'no-store' });
+    const r = await fetch('./carbon_feed.enc.json?v=1699b8848e', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ENC = await r.json();
     const savedKey = await loadCryptoKey(ENC.sal);

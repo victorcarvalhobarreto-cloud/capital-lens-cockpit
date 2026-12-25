@@ -2252,50 +2252,100 @@ function computeFronteiraEGatilhosMC(fEv, tec1W, tatico) {
   const vJusto = f.valorJusto;
   const vTeto = f.valorTeto;
   const anc = t.ancorasInstitucionais || {};
+  const med = t.medias || {};
   const c1w = t.candles1W || {};
   const s2b = st.sinal2bForaCarteira || '';
   const fase = t.fase2d || 'HIST_CURTO';
-
-  const supObj = (t.suporteInstitucional && isNum(t.suporteInstitucional.precoMedio))
-    ? t.suporteInstitucional
-    : t.proximoSuporteAbaixo;
-  const supUsd = isNum(st.proximoSuporteUsd)
-    ? st.proximoSuporteUsd
-    : (supObj && isNum(supObj.precoMedio) ? supObj.precoMedio : null);
-  const resObj = t.tetoInstitucional;
-  const resUsd = isNum(st.tetoTecnicoUsd)
-    ? st.tetoTecnicoUsd
-    : (resObj && isNum(resObj.precoMedio) ? resObj.precoMedio : null);
   const peak12w = anc.peak12w;
+  const atr10w = (isNum(anc.atr10w) && anc.atr10w > 0) ? anc.atr10w : (isNum(px) && px > 0 ? px * 0.05 : 1.0);
+
+  // 1. Níveis estritamente direcionais 100% gráficos 1W: Suporte <= Preço < Resistência (zero vazamento de Piso/Justo/Teto da Régua!)
+  const supInstVal = (t.suporteInstitucional && isNum(t.suporteInstitucional.precoMedio)) ? t.suporteInstitucional.precoMedio : null;
+  const supBelowVal = (t.proximoSuporteAbaixo && isNum(t.proximoSuporteAbaixo.precoMedio)) ? t.proximoSuporteAbaixo.precoMedio : null;
+  const resInstVal = (t.tetoInstitucional && isNum(t.tetoInstitucional.precoMedio)) ? t.tetoInstitucional.precoMedio : null;
+
+  let supUsd = null;
+  if (isNum(px) && px > 0) {
+    if (isNum(supInstVal) && supInstVal > 0 && supInstVal <= px) {
+      supUsd = supInstVal;
+    } else if (isNum(supBelowVal) && supBelowVal > 0 && supBelowVal <= px) {
+      supUsd = supBelowVal;
+    } else {
+      const belowCands = [
+        anc.valLow, anc.avwapFundo, anc.pocPrice, anc.avwapBalanco,
+        med.sma50, med.sma200, med.sma10w, med.sma30w,
+        !anc.perdeuChandelierSemanal ? anc.chandelierSemanal : null,
+      ].filter(v => isNum(v) && v > 0 && v <= px);
+      supUsd = belowCands.length ? Math.max.apply(null, belowCands) : Math.max(0.05, px - 2.0 * atr10w);
+    }
+  } else if (isNum(st.proximoSuporteUsd)) {
+    supUsd = st.proximoSuporteUsd;
+  }
+
+  let resUsd = null;
+  if (isNum(px) && px > 0) {
+    const minResFloor = isNum(supUsd) ? supUsd * 1.015 : px;
+    if (isNum(resInstVal) && resInstVal >= px && resInstVal > minResFloor) {
+      resUsd = resInstVal;
+    } else {
+      const aboveCands = [
+        peak12w, anc.vahHigh, anc.avwapTopo, anc.pocPrice, anc.avwapBalanco,
+        med.sma50, med.sma200, med.sma10w, med.sma30w,
+      ].filter(v => isNum(v) && v >= px && v > minResFloor);
+      resUsd = aboveCands.length
+        ? Math.min.apply(null, aboveCands)
+        : Math.max(isNum(peak12w) ? peak12w : 0, px + 2.0 * atr10w, px * 1.025);
+    }
+  } else if (isNum(st.tetoTecnicoUsd)) {
+    resUsd = st.tetoTecnicoUsd;
+  }
 
   const isVeto = f.portaoSolvencia === 'VETO_SOLVENCIA';
   const isQuar = Boolean(f.quarentenaSec);
   const isPreRec = f.arquetipo === 'PRE_RECEITA_OPCAO';
   const isLat = isVeto || isQuar || isPreRec;
 
-  // 1. Fronteira Semanal 1W (Critério Híbrido 2A: Suporte/Resistência 1W coerente com a Régua, sem sobreposição)
+  // Fronteira Semanal 1W 100% pura em preço/volume (0.0e+00 dependência da Régua [P · J · T])
   let fronteira1W = 'MEIO';
   let suporteConfirmado1W = false;
   let resistenciaRejeicao1W = false;
 
   if (isLat) {
     fronteira1W = 'VETO';
-  } else if (isNum(px) && px > 0) {
-    const condDefesa = s2b === 'GATILHO TÁTICO EM PISO INSTITUCIONAL';
-    const condSup = isNum(vJusto) && px <= vJusto && (
-      (isNum(supUsd) && supUsd > 0 && Math.abs(px - supUsd) / px <= 0.032 && (!isNum(peak12w) || px <= 0.92 * peak12w)) ||
-      (isNum(vPiso) && vPiso > 0 && px <= 1.10 * vPiso)
+  } else if (isNum(px) && px > 0 && isNum(supUsd) && isNum(resUsd)) {
+    const distSup = (px - supUsd) / px;
+    const distRes = (resUsd - px) / px;
+    const boxSpan = Math.max(1e-6, resUsd - supUsd);
+    const posInBox = (px - supUsd) / boxSpan;
+    const boxWidthPct = boxSpan / px;
+    const tolSup = clamp(0.36 * atr10w / px, 0.015, 0.035);
+    const tolRes = clamp(0.36 * atr10w / px, 0.015, 0.030);
+
+    let nearSup = (
+      (distSup <= tolSup || (Boolean(c1w.temComprador) && distSup <= Math.max(tolSup, 0.038))) &&
+      posInBox <= 0.40 &&
+      (!isNum(peak12w) || px <= 0.94 * peak12w)
     );
-    const condRes = (
-      (isNum(resUsd) && resUsd > 0 && Math.abs(px - resUsd) / px <= 0.028 && (!isNum(peak12w) || px >= 0.95 * peak12w)) ||
-      (isNum(vTeto) && vTeto > 0 && px >= 0.95 * vTeto && px <= 1.05 * vTeto)
+    let nearRes = (
+      distRes <= tolRes &&
+      posInBox >= 0.64 &&
+      boxWidthPct >= 0.025 &&
+      (
+        (isNum(peak12w) && px >= 0.955 * peak12w) ||
+        ((fase === 'FASE_1_BASE' || fase === 'FASE_3_TOPO_LATERAL') && distRes <= 0.020) ||
+        (fase === 'FASE_4_QUEDA' && Boolean(c1w.temVendedor) && distRes <= 0.020)
+      )
     );
-    if (condDefesa || condSup) {
+    if (nearSup && nearRes) {
+      if (distSup <= distRes) nearRes = false;
+      else nearSup = false;
+    }
+    if (nearSup) {
       fronteira1W = 'SUPORTE';
       suporteConfirmado1W = Boolean(c1w.temComprador);
-    } else if (condRes) {
+    } else if (nearRes) {
       fronteira1W = 'RESISTENCIA';
-      resistenciaRejeicao1W = Boolean(c1w.temVendedor || (isNum(vTeto) && px > vTeto));
+      resistenciaRejeicao1W = Boolean(c1w.temVendedor);
     }
   }
 
