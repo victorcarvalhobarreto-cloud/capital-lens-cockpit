@@ -616,7 +616,7 @@ function ensureMobileMc33() {
   if (MC33_DOC || MC33_PEND || !AES_KEY) return;
   MC33_PEND = (async () => {
     try {
-      const r = await fetch('./carbon_mc33.enc.json?v=b26e71c11b', { cache: 'no-store' });
+      const r = await fetch('./carbon_mc33.enc.json?v=0103c8051a', { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       MC33_DOC = await tryDecryptEnvelope(env, AES_KEY);
@@ -636,7 +636,7 @@ function loadMobile5yShard(sIdx) {
   if (OHLCV_SHARDS_PEND[sIdx]) return OHLCV_SHARDS_PEND[sIdx];
   OHLCV_SHARDS_PEND[sIdx] = (async () => {
     try {
-      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=2fb38c5eec`, { cache: 'no-store' });
+      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=6a243de099`, { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       const dec = await tryDecryptEnvelope(env, AES_KEY);
@@ -2581,25 +2581,45 @@ function placeMobMatrixLabels(ctx, labelItems, allCircles) {
     const tw = Math.ceil(ctx.measureText(it.tk).width);
     const th = 8;
     const gap = it.r + 2.8;
+    const clampLx = lx => Math.max(it.minX, Math.min(it.maxX - tw, lx));
     const cands = [
       { lx: it.cx + gap, ly: it.cy + 3 },
       { lx: it.cx - gap - tw, ly: it.cy + 3 },
-      { lx: it.cx - tw / 2, ly: it.cy - it.r - 3.5 },
-      { lx: it.cx - tw / 2, ly: it.cy + it.r + 9 },
+      { lx: clampLx(it.cx - tw / 2), ly: it.cy - it.r - 3.2 },
+      { lx: clampLx(it.cx - tw / 2), ly: it.cy + it.r + 8.8 },
       { lx: it.cx + gap * 0.65, ly: it.cy - it.r - 2.5 },
       { lx: it.cx + gap * 0.65, ly: it.cy + it.r + 8 },
       { lx: it.cx - tw - gap * 0.45, ly: it.cy - it.r - 2.5 },
+      { lx: clampLx(it.cx - tw / 2), ly: it.cy - it.r - 10 },
+      { lx: clampLx(it.cx - tw / 2), ly: it.cy + it.r + 15.5 },
     ];
     let best = null, bestScore = 1e9;
     for (const cd of cands) {
       const bx = { x0: cd.lx, x1: cd.lx + tw, y0: cd.ly - th + 1, y1: cd.ly + 1, lx: cd.lx, ly: cd.ly };
       if (bx.x0 < it.minX || bx.x1 > it.maxX || bx.y0 < it.minY || bx.y1 > it.maxY) continue;
       if (placedBoxes.some(pb => boxHitsBox(bx, pb))) continue;
-      const cScore = circleOverlapScore(bx, it.tk);
+      let cScore = circleOverlapScore(bx, it.tk);
+      if (it.prefMinX != null && bx.x0 < it.prefMinX) cScore += 1.8;
+      if (it.prefMaxX != null && bx.x1 > it.prefMaxX) cScore += 1.8;
       if (cScore === 0) { best = bx; bestScore = 0; break; }
       if (cScore < bestScore) { best = bx; bestScore = cScore; }
     }
-    if (best && (bestScore === 0 || it.mustShow || (it.prio <= 2 && bestScore < 4.0))) {
+    if (best && (bestScore === 0 || it.mustShow || (it.prio <= 2 && bestScore < 5.0))) {
+      const nearNeighbor = allCircles.some(c => c.tk !== it.tk && Math.hypot(c.cx - it.cx, c.cy - it.cy) < 17);
+      const nx = Math.max(best.x0, Math.min(it.cx, best.x1));
+      const ny = Math.max(best.y0, Math.min(it.cy, best.y1));
+      const distEdge = Math.hypot(nx - it.cx, ny - it.cy);
+      if (nearNeighbor || distEdge > it.r + 4.5) {
+        const ang = Math.atan2(ny - it.cy, nx - it.cx);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(11,31,58,0.34)';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.moveTo(it.cx + Math.cos(ang) * (it.r + 0.4), it.cy + Math.sin(ang) * (it.r + 0.4));
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.lineWidth = 2.2;
       ctx.lineJoin = 'round';
@@ -2883,13 +2903,38 @@ function drawMobQuadrante() {
         allCirclesMC.push({ tk: p.tk, cx, cy, rad: rOuter });
         if (hasFocM ? inFoc : (isSliced || sel || p.tenho || inNoble || p.temDefesaPiso1W)) {
           const prio = sel ? 0 : (p.tenho ? 1 : (inNoble ? 2 : 3));
+          const xBandId = mobMcDimBandOf(p, mobMcAxes.x);
+          const yBandId = mobMcDimBandOf(p, mobMcAxes.y);
+          let lMinX = padL + 2, lMaxX = padL + pw - 2;
+          let lMinY = padT + 2, lMaxY = padT + ph - 4;
+          if (mobMcAxes.x === 'assim') {
+            const xEuf = pxBand(18.0);
+            if (xBandId === 'A_TETO') lMaxX = Math.min(lMaxX, xEuf - 1.5);
+            else lMinX = Math.max(lMinX, xEuf + 1.5);
+          } else if (mobMcAxes.x === 'qual' && showVetoBandM) {
+            const xVet = pxBand(0.0);
+            if (isLat) lMaxX = Math.min(lMaxX, xVet - 1.5);
+            else lMinX = Math.max(lMinX, xVet + 1.5);
+          }
+          if (mobMcAxes.y === 'assim') {
+            const yEuf = pyBand(18.0);
+            if (yBandId === 'A_TETO') lMinY = Math.max(lMinY, yEuf + 1.5);
+            else lMaxY = Math.min(lMaxY, yEuf - 1.5);
+          } else if (mobMcAxes.y === 'qual' && showVetoBandM) {
+            const yVet = pyBand(0.0);
+            if (isLat) lMinY = Math.max(lMinY, yVet + 1.5);
+            else lMaxY = Math.min(lMaxY, yVet - 1.5);
+          }
+          const xbOwn = spX.bands.find(b => b.id === xBandId);
           labelItemsMC.push({
             tk: p.tk, cx, cy, r: rOuter, prio,
             mustShow: sel || Boolean(p.tenho) || (inNoble && fBucket === 'F2') || (hasFocM && inFoc && pts.filter(mobMcFocusMatches).length <= 14),
-            minX: padL + 2,
-            maxX: padL + pw - 2,
-            minY: padT + 10,
-            maxY: padT + ph - 8,
+            minX: lMinX,
+            maxX: lMaxX,
+            minY: lMinY,
+            maxY: lMaxY,
+            prefMinX: xbOwn ? pxBand(xbOwn.lo) + 1 : lMinX,
+            prefMaxX: xbOwn ? pxBand(xbOwn.hi) - 1 : lMaxX,
             color: isLat ? '#881337' : '#0B1F3A',
             haloColor: isLat ? 'rgba(253,242,244,0.92)' : 'rgba(255,255,255,0.90)'
           });
@@ -3896,7 +3941,7 @@ function renderLock(errMsg) {
   try {
     // Remover eventuais chaves antigas exportáveis de localStorage
     try { localStorage.removeItem(KEY_NS); } catch (_) {}
-    const r = await fetch('./carbon_feed.enc.json?v=201c087d94', { cache: 'no-store' });
+    const r = await fetch('./carbon_feed.enc.json?v=0257e10c2d', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ENC = await r.json();
     const savedKey = await loadCryptoKey(ENC.sal);
