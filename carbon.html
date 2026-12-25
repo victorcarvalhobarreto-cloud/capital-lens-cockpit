@@ -391,12 +391,14 @@ const _savedMobVer = localStorage.getItem('cl_carbon_model_ver');
 let mobModelVer = (_savedMobVer === 'v2' || _savedMobVer === 'v3' || _savedMobVer === 'mc') ? _savedMobVer : 'mc';
 let MC33_DOC = null, MC33_PEND = null;
 let mobQuadOpen = true, mobQuadFilter = 'all', mobQuadZone = 'all', mobQuadSelTk = null, mobQuadPts = [];
-const MOB_MC_DIM_LBL = { assim: 'Assimetria', qual: 'Qualidade', fase: 'Fases' };
+const MOB_ICO_SUP = '<svg width="9" height="9" viewBox="0 0 10 10" style="vertical-align:-1px;margin-right:2px;flex:none"><circle cx="5" cy="3.6" r="2.4" fill="currentColor"/><path d="M1.4 8.3H8.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const MOB_ICO_RES = '<svg width="9" height="9" viewBox="0 0 10 10" style="vertical-align:-1px;margin-right:2px;flex:none"><path d="M1.4 1.7H8.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="5" cy="6.4" r="2.4" fill="currentColor"/></svg>';
+const MOB_MC_DIM_LBL = { assim: 'Assimetria', qual: 'Qualidade', fase: 'Tendência' };
 const MOB_MC_Z_CATS = {
   fase: [
     ['F2', 'F2 · Alta', '#0E7C61'],
-    ['F1', 'F1 · Base', '#2563EB'],
-    ['F3', 'F3 · Lat.', '#B45309'],
+    ['F1', 'F1 · Lat. Pós-Queda', '#2563EB'],
+    ['F3', 'F3 · Lat. Pós-Alta', '#B45309'],
     ['F4', 'F4 · Queda', '#DC2626']
   ],
   qual: [
@@ -421,8 +423,8 @@ const MOB_BAND_META = {
   Q_SOLIDA: ['Sólida', '#1D528A'],
   Q_ELITE: ['Elite', '#0E7C61'],
   F4: ['F4 Queda', '#DC2626'],
-  F3: ['F3 Lat.', '#B45309'],
-  F1: ['F1 Base', '#2563EB'],
+  F3: ['Lat. Pós-Alta', '#B45309'],
+  F1: ['Lat. Pós-Queda', '#2563EB'],
   F2: ['F2 Alta', '#0E7C61']
 };
 let mobMcAxes = (() => {
@@ -616,7 +618,7 @@ function ensureMobileMc33() {
   if (MC33_DOC || MC33_PEND || !AES_KEY) return;
   MC33_PEND = (async () => {
     try {
-      const r = await fetch('./carbon_mc33.enc.json?v=ee561522d5', { cache: 'no-store' });
+      const r = await fetch('./carbon_mc33.enc.json?v=e089628650', { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       MC33_DOC = await tryDecryptEnvelope(env, AES_KEY);
@@ -636,7 +638,7 @@ function loadMobile5yShard(sIdx) {
   if (OHLCV_SHARDS_PEND[sIdx]) return OHLCV_SHARDS_PEND[sIdx];
   OHLCV_SHARDS_PEND[sIdx] = (async () => {
     try {
-      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=b489e41339`, { cache: 'no-store' });
+      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=1cb3eabf6a`, { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       const dec = await tryDecryptEnvelope(env, AES_KEY);
@@ -742,7 +744,7 @@ function buildMobTecAdapterMC(tec1w, stTat, vhObj) {
   const c1w = t.candles1W || {};
   const fNum = t.faseNum;
   const estStr = [1, 2, 3, 4].includes(fNum) ? `ESTAGIO_${fNum}` : 'IPO_RECENTE';
-  const faseCurta = ({ 1: 'Fase 1 · Base', 2: 'Fase 2 · Alta', 3: 'Fase 3 · Lateral', 4: 'Fase 4 · Queda' })[fNum] || 'Base Curta';
+  const faseCurta = ({ 1: 'Lateral Pós-Queda', 2: 'Alta', 3: 'Lateral Pós-Alta', 4: 'Queda' })[fNum] || 'Histórico Curto';
   const cLbl = shortenCandle1WMob(c1w.resumoCandle1W);
   const vrTxt = (cLbl && ok(c1w.volRatio1W)) ? ` ${c1w.volRatio1W.toFixed(1)}×` : '';
   const etiq = cLbl ? `${faseCurta} · ${cLbl}${vrTxt}` : faseCurta;
@@ -2311,7 +2313,7 @@ function detCardHTML(cardKey, tk, posObj, wlObj) {
     h += `<div class="expl">${actTxt}</div>`;
     h += histMobBox(c.baseHistorica);
     h += `<div style="margin-top:4px;font-weight:700;color:var(--navy)">1. Candles Táticos Semanais (2a–2d)</div>`;
-    h += `<div class="kv"><span class="k">Fase Semanal (2d)</span><span class="v">${esc(String(t1w.fase2d||'—').replace('FASE_1_BASE','Fase 1 · Base').replace('FASE_2_ALTA','Fase 2 · Alta').replace('FASE_3_TOPO_LATERAL','Fase 3 · Lateral').replace('FASE_4_QUEDA','Fase 4 · Queda'))}${ok(t1w.semanasNaFase)?' ('+t1w.semanasNaFase+'s)':''}</span></div>`;
+    h += `<div class="kv"><span class="k">Tendência Semanal (2d)</span><span class="v">${esc(String(t1w.fase2d||'—').replace('FASE_1_BASE','F1 · Lateral Pós-Queda').replace('FASE_2_ALTA','F2 · Alta').replace('FASE_3_TOPO_LATERAL','F3 · Lateral Pós-Alta').replace('FASE_4_QUEDA','F4 · Queda'))}${ok(t1w.semanasNaFase)?' ('+t1w.semanasNaFase+'s)':''}</span></div>`;
     h += `<div class="kv"><span class="k">Candle 1W · 1M</span><span class="v ${c1w.temComprador?'pos-c':(c1w.temVendedor?'neg-c':'')}">${esc(c1w.resumoCandle1W||'Neutro')}${ok(c1w.volRatio1W)?' ('+c1w.volRatio1W.toFixed(1)+'×)':''}${c1m&&c1m.codigo?' · 1M '+esc(c1m.codigo):''}</span></div>`;
     h += `<div class="kv"><span class="k">Suporte Confluente 1W</span><span class="v ${sup&&sup.confluente?'pos-c':''}">${sup&&ok(sup.precoMedio)?fU(sup.precoMedio,2)+' ('+(sup.nomes||[]).slice(0,2).join(' + ')+')':'—'}</span></div>`;
     h += `<div class="kv"><span class="k">Teto 1W · Chandelier 1W</span><span class="v">${teto&&ok(teto.precoMedio)?fU(teto.precoMedio,2):'Livre'} · ${ok(anc.chandelierSemanal)?fU(anc.chandelierSemanal,2):'—'}</span></div>`;
@@ -2694,12 +2696,12 @@ function drawMobQuadrante() {
         return { minV: showVetoBandM ? -20.0 : 0.0, maxV: 100.0, nobleMin: 67.38, nobleShort: 'ELITE', bands, ticks };
       }
       return {
-        minV: 0, maxV: 100, nobleMin: 75.0, nobleShort: 'F2 ALTA',
+        minV: 0, maxV: 100, nobleMin: 75.0, nobleShort: 'ALTA',
         bands: [
-          { id: 'F4', lo: 0, hi: 25.0, short: 'F4', sub: 'Queda', col: '#DC2626', score: 0 },
-          { id: 'F3', lo: 25.0, hi: 50.0, short: 'F3', sub: 'Lat.', col: '#B45309', score: 1 },
-          { id: 'F1', lo: 50.0, hi: 75.0, short: 'F1', sub: 'Base', col: '#2563EB', score: 1.5 },
-          { id: 'F2', lo: 75.0, hi: 100.0, short: 'F2', sub: 'Alta', col: '#0E7C61', score: 2 }
+          { id: 'F4', lo: 0, hi: 25.0, short: 'QUEDA', sub: 'F4', col: '#DC2626', score: 0 },
+          { id: 'F3', lo: 25.0, hi: 50.0, short: 'PÓS-ALTA', sub: 'Lat.', col: '#B45309', score: 1 },
+          { id: 'F1', lo: 50.0, hi: 75.0, short: 'PÓS-QUEDA', sub: 'Lat.', col: '#2563EB', score: 1.5 },
+          { id: 'F2', lo: 75.0, hi: 100.0, short: 'ALTA', sub: 'F2', col: '#0E7C61', score: 2 }
         ],
         ticks: [
           { v: 12.5, l: 'F4' }, { v: 25.0, l: '', guide: true },
@@ -3393,7 +3395,7 @@ function renderApp() {
     ? `Matrix · ${MOB_MC_DIM_LBL[mobMcAxes.x]} × ${MOB_MC_DIM_LBL[mobMcAxes.y]}`
     : (isMobV2 ? 'Carbon Matrix · V2 (3 Zonas · Assimetria)' : 'Carbon Matrix · V3 (Desc. vs VJ × Médias)');
   const mqLegHtml = isMobMc
-    ? `<span><i style="background:#0E7C61"></i>F2 Alta</span><span><i style="background:#2563EB"></i>F1 Base</span><span><i style="background:#D97706"></i>F3 Lat.</span><span><i style="background:#DC2626"></i>F4 Queda</span><span><b class="ico-sup" style="color:#0D9488">●</b>Suporte</span><span><b class="ico-res" style="color:#334155">●</b>Resist.</span><span><b style="color:#B91C1C">✕</b>Veto/SEC</span><span><b style="color:#7C3AED">◆</b>Opção</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
+    ? `<span><i style="background:#0E7C61"></i>Alta</span><span><i style="background:#2563EB"></i>Lat. Pós-Queda</span><span><i style="background:#D97706"></i>Lat. Pós-Alta</span><span><i style="background:#DC2626"></i>Queda</span><span style="color:#0D9488">${MOB_ICO_SUP}<span style="color:var(--gray)">Suporte</span></span><span style="color:#334155">${MOB_ICO_RES}<span style="color:var(--gray)">Resist.</span></span><span><b style="color:#B91C1C">✕</b>Veto/SEC</span><span><b style="color:#7C3AED">◆</b>Opção</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
     : (isMobV2
       ? `<span><i style="background:#117A65"></i>Nobre</span><span><i style="background:#DBEAFE;border:1.5px solid #1D528A"></i>Antec.</span><span><i style="background:#3B5478"></i>Neutra</span><span><i style="background:#B03A37"></i>Armad.</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`
       : `<span><i style="background:#117A65"></i>Est.2</span><span><i style="background:#2563EB"></i>Antec.</span><span><b style="color:#D97706">▼</b>Est.4</span><span><i style="background:#fff;border:1.4px solid #64748B"></i>Neutra</span><span><b style="color:#992825">✕</b>Veto</span><span><i style="background:#fff;border:1.5px solid #C8A24B"></i>Carteira</span>`);
@@ -3432,8 +3434,8 @@ function renderApp() {
         const on = actM.has(ck);
         return `<button class="qmz-btn${on?' on':' mcz-off'}" style="${on?`background:${col};border-color:${col};color:#fff`:''}" data-mmcz-tog="${ck}">${on?'✓ ':''}${cl} (${zCntM[ck]||0})</button>`;
       }).join('')}
-      <button class="qmz-btn${mobMcFrontFilter==='SUPORTE'?' on':''}" style="${mobMcFrontFilter==='SUPORTE'?'background:#0D9488;border-color:#0D9488;color:#fff':''}" data-mmcz-front="SUPORTE"><b class="ico-sup">●</b> Suporte (${nSupM})</button>
-      <button class="qmz-btn${mobMcFrontFilter==='RESISTENCIA'?' on':''}" style="${mobMcFrontFilter==='RESISTENCIA'?'background:#475569;border-color:#475569;color:#fff':''}" data-mmcz-front="RESISTENCIA"><b class="ico-res">●</b> Resist. (${nResM})</button>
+      <button class="qmz-btn${mobMcFrontFilter==='SUPORTE'?' on':''}" style="${mobMcFrontFilter==='SUPORTE'?'background:#0D9488;border-color:#0D9488;color:#fff':''}" data-mmcz-front="SUPORTE">${MOB_ICO_SUP}Suporte (${nSupM})</button>
+      <button class="qmz-btn${mobMcFrontFilter==='RESISTENCIA'?' on':''}" style="${mobMcFrontFilter==='RESISTENCIA'?'background:#475569;border-color:#475569;color:#fff':''}" data-mmcz-front="RESISTENCIA">${MOB_ICO_RES}Resist. (${nResM})</button>
       <button class="qmz-btn${mobMcShowVeto?' on':' mcz-off'}" style="${mobMcShowVeto?'background:#992825;border-color:#992825;color:#fff':''}" data-mmcz-veto="1">${mobMcShowVeto?'✓ ':''}✕ Veto (${nV})</button>
       ${hasFocM ? `<button class="qmz-btn on" style="background:#0B1F3A;border-color:#C8A24B;color:#FFE7AD" data-mmcz-clrfoc="1">× ${esc(focDescM)}</button>` : ''}
     </div>`;
@@ -3478,14 +3480,14 @@ function renderApp() {
     const t1 = item.tecnicoSemanal || {};
     const fNum = t1.faseNum;
     const dCol = ({ 1: '#2563EB', 2: '#0E7C61', 3: '#D97706', 4: '#DC2626' })[fNum] || '#64748B';
-    const fLbl = ({ 1: 'Fase 1 · Base', 2: 'Fase 2 · Alta', 3: 'Fase 3 · Lateral', 4: 'Fase 4 · Queda' })[fNum] || 'Base Curta';
+    const fLbl = ({ 1: 'Lateral Pós-Queda', 2: 'Alta', 3: 'Lateral Pós-Alta', 4: 'Queda' })[fNum] || 'Hist. Curto';
     const supU = ok(item.suporte1WUsd) ? item.suporte1WUsd : item.proximoSuporteUsd;
     const resU = ok(item.resistencia1WUsd) ? item.resistencia1WUsd : item.tetoTecnicoUsd;
     let sr = '';
     if (item.portaoSolvencia === 'VETO_SOLVENCIA' || item.quarentenaSec) sr = `<span class="sr-bm veto">✕ Veto/SEC</span>`;
     else if (item.arquetipo === 'PRE_RECEITA_OPCAO') sr = `<span class="sr-bm opc">◆ Pré-Receita</span>`;
-    else if (item.fronteira1W === 'SUPORTE') sr = `<span class="sr-bm sup"><b class="ico-sup">●</b> Suporte${ok(supU)?' '+fmtShortMobU(supU):''}</span>`;
-    else if (item.fronteira1W === 'RESISTENCIA') sr = `<span class="sr-bm res"><b class="ico-res">●</b> Resist.${ok(resU)?' '+fmtShortMobU(resU):''}</span>`;
+    else if (item.fronteira1W === 'SUPORTE') sr = `<span class="sr-bm sup">${MOB_ICO_SUP}Suporte${ok(supU)?' '+fmtShortMobU(supU):''}</span>`;
+    else if (item.fronteira1W === 'RESISTENCIA') sr = `<span class="sr-bm res">${MOB_ICO_RES}Resist.${ok(resU)?' '+fmtShortMobU(resU):''}</span>`;
     else sr = `<span style="font-size:10px;color:var(--gray)">${[ok(supU)?'Sup '+fmtShortMobU(supU):'', ok(resU)?'Res '+fmtShortMobU(resU):''].filter(Boolean).join(' · ')}</span>`;
     return `<span class="f1w-m"><i class="f1w-dot-m" style="background:${dCol}"></i>${fLbl}</span> ${sr}`;
   };
@@ -3566,8 +3568,8 @@ function renderApp() {
           ['est2',`Fase 2 (${nFase2M})`],
           ['base1w',`Em Base 1W (${nBase1WM})`],
           ['form1w',`Base em Form. (${nFormM})`],
-          ['sup1w',`<b class="ico-sup">●</b> Suporte (${nSupWlM})`],
-          ['res1w',`<b class="ico-res">●</b> Resist. (${nResWlM})`],
+          ['sup1w',`${MOB_ICO_SUP}Suporte (${nSupWlM})`],
+          ['res1w',`${MOB_ICO_RES}Resist. (${nResWlM})`],
           ['evitar','Veto / SEC'],
           ['todos',`Todos (${d.wl.length})`]
         ]
@@ -3941,7 +3943,7 @@ function renderLock(errMsg) {
   try {
     // Remover eventuais chaves antigas exportáveis de localStorage
     try { localStorage.removeItem(KEY_NS); } catch (_) {}
-    const r = await fetch('./carbon_feed.enc.json?v=3f2f2a91bc', { cache: 'no-store' });
+    const r = await fetch('./carbon_feed.enc.json?v=7d5801bac6', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ENC = await r.json();
     const savedKey = await loadCryptoKey(ENC.sal);
