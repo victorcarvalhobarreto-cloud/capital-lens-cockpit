@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -276,11 +277,11 @@ table.perf-tb-m th{background:#F4F7FC;color:var(--navy);font-weight:700}
 </div>
 
 <div id="mrx-modal" class="mrx-modal" hidden></div>
-<script src="./carbon_engine.js"></script>
-<script src="./carbon_technical.js"></script>
-<script src="./carbon_multicriterio.js"></script>
-<script src="./carbon_candles_1w.js"></script>
-<script src="./chart.umd.js"></script>
+<script src="./carbon_engine.js?v=a4e5b108e8"></script>
+<script src="./carbon_technical.js?v=0af81b726b"></script>
+<script src="./carbon_multicriterio.js?v=42a7fda4eb"></script>
+<script src="./carbon_candles_1w.js?v=c12b637072"></script>
+<script src="./chart.umd.js?v=b7929ad4d5"></script>
 <script>
 const KEY_NS = 'cl_carbon_key_v1';
 const CNBC = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&symbols=';
@@ -552,7 +553,7 @@ function ensureMobileMc33() {
   if (MC33_DOC || MC33_PEND || !AES_KEY) return;
   MC33_PEND = (async () => {
     try {
-      const r = await fetch('./carbon_mc33.enc.json', { cache: 'no-store' });
+      const r = await fetch('./carbon_mc33.enc.json?v=b78c22d1b1', { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       MC33_DOC = await tryDecryptEnvelope(env, AES_KEY);
@@ -572,7 +573,7 @@ function loadMobile5yShard(sIdx) {
   if (OHLCV_SHARDS_PEND[sIdx]) return OHLCV_SHARDS_PEND[sIdx];
   OHLCV_SHARDS_PEND[sIdx] = (async () => {
     try {
-      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json`, { cache: 'no-store' });
+      const r = await fetch(`./carbon_ohlcv_${sIdx}.enc.json?v=3fa7411022`, { cache: 'no-store' });
       if (!r.ok) return;
       const env = await r.json();
       const dec = await tryDecryptEnvelope(env, AES_KEY);
@@ -3640,7 +3641,7 @@ function renderLock(errMsg) {
   try {
     // Remover eventuais chaves antigas exportáveis de localStorage
     try { localStorage.removeItem(KEY_NS); } catch (_) {}
-    const r = await fetch('./carbon_feed.enc.json', { cache: 'no-store' });
+    const r = await fetch('./carbon_feed.enc.json?v=6613174a6e', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ENC = await r.json();
     const savedKey = await loadCryptoKey(ENC.sal);
